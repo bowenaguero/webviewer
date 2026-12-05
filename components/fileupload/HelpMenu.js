@@ -90,6 +90,22 @@ export default function HelpMenu() {
         <DropdownMenuSeparator />
 
         <div className="px-4 py-3 space-y-2">
+          <p className="text-sm font-medium text-gray-300">Search</p>
+          <p className="text-xs text-gray-400 leading-5">
+            Search is literal until Regex is on. A field narrows one column:
+            host, apex, url, title, type, ext, or referrer. Quote a phrase, and
+            put a minus before a field to exclude it. host:example.com ext:zip
+            -type:Visit
+          </p>
+          <p className="text-xs text-gray-500 leading-5">
+            Press / to focus search, ] and [ for the next and previous page, and
+            Escape to clear filters.
+          </p>
+        </div>
+
+        <DropdownMenuSeparator />
+
+        <div className="px-4 py-3 space-y-2">
           {UPLOAD_WARNINGS.map((warning) => (
             <div key={warning} className="flex items-start gap-2.5">
               <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />

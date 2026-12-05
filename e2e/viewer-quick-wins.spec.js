@@ -37,8 +37,8 @@ test.describe('Viewer quick wins', () => {
   });
 
   test('shows the download file name and the chain URL', async ({ page }) => {
-    await page.getByRole('button', { name: 'Filter results' }).click();
-    await page.locator('[data-radix-popper-content-wrapper]').getByText('Download', { exact: true }).click();
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    await page.locator('#history-filters').getByText('Download', { exact: true }).click();
     await page.keyboard.press('Escape');
 
     await expect(page.getByText('invoice-attachment.zip').first()).toBeVisible();

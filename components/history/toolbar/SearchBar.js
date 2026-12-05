@@ -57,8 +57,10 @@ export default function SearchBar() {
         <FaSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500" />
         <Input
           value={inputValue}
-          placeholder="Search"
+          id="history-search"
+          placeholder="Search, or host:example.com"
           aria-label="Search history"
+          title="Field search: host, apex, url, title, type, ext, referrer. Prefix a field with - to exclude it. Quote phrases."
           className={`rounded-sm border-2 bg-transparent pl-9 pr-9 ${
             search ? 'border-gray-300' : 'border-gray-800'
           } hover:border-gray-700 focus-visible:border-gray-600`}

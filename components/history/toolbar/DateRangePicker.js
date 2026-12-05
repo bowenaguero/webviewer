@@ -53,13 +53,12 @@ const DateRangePicker = memo(function DateRangePicker() {
           <Button
             variant="ghost"
             aria-label="Filter by date"
-            className={`justify-between gap-2 ${
-              hasDateFilter
-                ? 'border-gray-300 text-gray-300'
-                : 'border-gray-800 text-gray-500'
-            } hover:border-gray-700 hover:bg-transparent`}
+            className={`h-9 gap-2 px-2 ${
+              hasDateFilter ? 'text-gray-200' : 'text-gray-500'
+            } hover:bg-transparent hover:text-gray-200`}
           >
             <CalendarIcon className="size-4" />
+            <span>Dates</span>
             {hasDateFilter && (
               <span className="tabular-nums">{`${calendarDayKey(startDate)} – ${calendarDayKey(endDate)}`}</span>
             )}

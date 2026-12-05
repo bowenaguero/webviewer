@@ -14,7 +14,7 @@ import HighlightedText from './HighlightedText';
 import { useItemDetails } from '@/hooks';
 
 const HistoryRow = memo(function HistoryRow({ item }) {
-  const { search, regex, timeZone } = useHistoryFilters();
+  const { search, regex, timeZone, showField } = useHistoryFilters();
   const { hasEventDetails, hasAdditionalFields, hasDetails, detailsText } =
     useItemDetails(item);
   const when = formatTimestamp(item.visitTime, timeZone);
@@ -62,10 +62,43 @@ const HistoryRow = memo(function HistoryRow({ item }) {
                 regex={regex}
                 className="block truncate text-sm text-gray-300"
               />
-              {item.eventType === 'Download' && item.referrer && (
-                <span className="mt-0.5 block truncate text-[10px] text-gray-600">
+              <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                {item.domain && item.domain !== 'Unknown' && (
+                  <button
+                    type="button"
+                    className="text-xs text-gray-500 hover:text-gray-200"
+                    aria-label={`Show host ${item.domain}`}
+                    onClick={() => showField('host', item.domain)}
+                  >
+                    {item.domain}
+                  </button>
+                )}
+                {item.apexDomain && item.apexDomain !== item.domain && item.apexDomain !== 'Unknown' && (
+                  <button
+                    type="button"
+                    className="text-xs text-gray-500 hover:text-gray-200"
+                    aria-label={`Show apex ${item.apexDomain}`}
+                    onClick={() => showField('apex', item.apexDomain)}
+                  >
+                    {item.apexDomain}
+                  </button>
+                )}
+                {(item.domain_first_visit || item.domain_last_visit) && (
+                  <span className="text-[11px] text-gray-600 tabular-nums">
+                    {item.domain_first_visit ? `First ${formatTimestamp(item.domain_first_visit, timeZone)}` : ''}
+                    {item.domain_last_visit ? ` Last ${formatTimestamp(item.domain_last_visit, timeZone)}` : ''}
+                  </span>
+                )}
+              </span>
+              {item.referrer && (
+                <button
+                  type="button"
+                  className="mt-0.5 block max-w-full truncate text-left text-[11px] text-gray-600 hover:text-gray-300"
+                  aria-label={`Show referrer ${item.referrer}`}
+                  onClick={() => showField('referrer', item.referrer)}
+                >
                   Referrer {item.referrer}
-                </span>
+                </button>
               )}
             </span>
           </TooltipTrigger>
