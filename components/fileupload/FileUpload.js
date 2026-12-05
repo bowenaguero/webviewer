@@ -1,6 +1,5 @@
 'use client';
 
-import HelpMenu from './HelpMenu';
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
@@ -153,10 +152,6 @@ const FileUpload = memo(function FileUpload() {
 
   return (
     <div className="flex w-[300px] flex-col items-stretch gap-4 sm:w-[400px] md:w-[500px]">
-      <div className="flex justify-end">
-        <HelpMenu />
-      </div>
-
       <div
         {...getRootProps({ 'aria-label': 'Upload browser history file' })}
         className="flex h-[200px] w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 hover:border-blue-500 hover:bg-gray-900 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent sm:h-[250px] md:h-[300px]"

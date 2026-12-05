@@ -7,6 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { AlertTriangle } from 'lucide-react';
 import { FaQuestionCircle } from 'react-icons/fa';
 import {
@@ -20,17 +21,21 @@ import {
 export default function HelpMenu() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-gray-500 hover:bg-gray-800 hover:text-gray-200"
-          aria-label="Help"
-        >
-          <FaQuestionCircle className="size-3.5" aria-hidden="true" />
-          Help
-        </Button>
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Help"
+              className="size-[30px] text-muted-foreground hover:bg-transparent hover:text-foreground"
+            >
+              <FaQuestionCircle className="size-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Help</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="end" className="w-80 sm:w-96 p-0">
         <div className="px-4 py-3">
           <p className="text-sm text-gray-400">

@@ -28,9 +28,10 @@ test.describe('Chrome History Upload', () => {
     await expect(footer.getByRole('link', { name: 'GitHub' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Coffee' })).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Help' })).toHaveCount(0);
     await expect(dropzone.first()).not.toContainText('places.sqlite');
 
-    await page.getByRole('button', { name: 'Help' }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Help' }).click();
     const help = page.getByRole('menu');
     await expect(help.getByText('places.sqlite')).toBeVisible();
     await expect(help.getByText('History.db')).toBeVisible();
