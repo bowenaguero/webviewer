@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { test, expect } from '@playwright/test';
 import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad, getVisibleRowCount } from './helpers/fixtures.js';
 
@@ -104,13 +105,27 @@ test.describe('Chrome History Upload', () => {
     expect(hasUrlContent).toBeTruthy();
   });
 
+  test('accepts an extensionless History file', async ({ page }) => {
+    await page.goto('/');
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'History',
+      mimeType: 'application/octet-stream',
+      buffer: readFileSync(fixtures.chromeHistory),
+    });
+
+    await waitForProcessingComplete(page);
+    await expect(page).toHaveURL(/\/viewer/);
+    await waitForTableLoad(page);
+    expect(await getVisibleRowCount(page)).toBeGreaterThan(0);
+  });
+
   test('should handle invalid file gracefully', async ({ page }) => {
     await page.goto('/');
 
     const fileInput = page.locator('input[type="file"]');
 
-    // The dropzone only accepts .db and .sqlite files, so a .txt file should be rejected
-    // or show an error if it gets through
+    // A non-SQLite file should be rejected before parsing.
     await fileInput.setInputFiles({
       name: 'not-a-database.txt',
       mimeType: 'text/plain',

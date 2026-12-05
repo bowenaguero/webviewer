@@ -13,12 +13,14 @@ import { HELP_STEPS, SUPPORTED_BROWSERS, UPLOAD_WARNINGS } from './config';
 import { ChevronRight, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { FaGithub, FaCoffee, FaQuestionCircle } from 'react-icons/fa';
+import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 
 const HomeNavBar = memo(function HomeNavBar() {
   const { hasData } = useHasStoredHistory();
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-0 items-center w-[300px] sm:w-[400px] md:w-[500px]">
+    <div className="flex flex-col items-center gap-2 w-[300px] sm:w-[420px] md:w-[520px]">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-0 items-center w-full">
       {/* GitHub link */}
       <div className="flex justify-center sm:justify-start">
         <Link href="https://github.com/bowenaguero/webviewer" target="_blank">
@@ -146,6 +148,8 @@ const HomeNavBar = memo(function HomeNavBar() {
           )}
         </Button>
       </div>
+    </div>
+    {hasData && <WipeDataButton />}
     </div>
   );
 });
