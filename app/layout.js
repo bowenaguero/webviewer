@@ -36,9 +36,9 @@ export default function RootLayout({ children }) {
           enableSystem={false}
         >
           <Toaster />
-          <div className="min-h-screen bg-gray-900">
+          <div className="flex min-h-dvh flex-col bg-gray-900">
             <Topbar />
-            {children}
+            <div className="flex flex-1 flex-col">{children}</div>
           </div>
         </ThemeProvider>
       </body>

@@ -7,6 +7,7 @@ export function useHistoryWorker() {
   const workerRef = useRef(null);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
+  const [summary, setSummary] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
@@ -38,9 +39,10 @@ export function useHistoryWorker() {
           break;
 
         case 'COMPLETE':
+          setSummary(payload.summary || { total: payload.totalProcessed || 0 });
           setProgress({
             stage: 'complete',
-            message: 'Processing complete!',
+            message: 'Ready',
             percent: 100,
             processedRows: payload.totalProcessed,
           });
@@ -75,7 +77,8 @@ export function useHistoryWorker() {
 
     setIsProcessing(true);
     setError(null);
-    setProgress({ stage: 'reading', message: 'Reading file...', percent: 0 });
+    setSummary(null);
+    setProgress({ stage: 'reading', message: 'Reading the file…', percent: 2 });
 
     await db.history.clear();
 
@@ -95,11 +98,20 @@ export function useHistoryWorker() {
     setProgress(null);
   }, []);
 
+  const reset = useCallback(() => {
+    setSummary(null);
+    setProgress(null);
+    setError(null);
+    setIsProcessing(false);
+  }, []);
+
   return {
     parseHistory,
     cancel,
+    reset,
     progress,
     error,
+    summary,
     isProcessing,
   };
 }

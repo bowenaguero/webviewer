@@ -3,6 +3,7 @@
 
 import { WORKER_CHUNK_SIZE } from '../../lib/constants/browser';
 import { collectHistoryRows, estimateTotalRows } from '../../lib/browser-parser';
+import { summarizeRows } from '../../lib/upload-summary';
 import { buildStats, attachStats } from './stats';
 
 // Global SQL instance. The loader and wasm are copied from node_modules/sql.js
@@ -136,7 +137,10 @@ const parseHistory = async (data, wasmUrl) => {
 
     self.postMessage({
       type: 'COMPLETE',
-      payload: { totalProcessed: streamedRows },
+      payload: {
+        totalProcessed: streamedRows,
+        summary: summarizeRows(allRows),
+      },
     });
   } catch (error) {
     let message = error.message;
