@@ -4,6 +4,7 @@ import { Button } from '../../ui/button';
 import {
   HistoryProvider,
   useHistoryData,
+  useHistoryFilters,
   useHistoryPagination,
 } from '../context/HistoryContext';
 import ToolBar from '../toolbar/ToolBar';
@@ -21,24 +22,21 @@ import HistoryCard from './HistoryCard';
 import HistoryRow from './HistoryRow';
 import PaginationMenu from './PaginationMenu';
 import ViewerShortcuts from '../ViewerShortcuts';
-import { Loader2 } from 'lucide-react';
+import CommandPalette from '../CommandPalette';
 
 // Hoisted static component - avoids recreation on parent re-renders
-const SearchingRow = (
-  <TableRow>
-    <TableCell colSpan={5} className="py-8 bg-gray-900">
-      <div className="flex justify-center items-center">
-        <Loader2 className="size-6 animate-spin text-gray-500 motion-reduce:animate-none" />
-      </div>
-    </TableCell>
-  </TableRow>
-);
-
-const MobileSearchingSpinner = (
-  <div className="flex justify-center py-8">
-    <Loader2 className="size-6 animate-spin text-gray-500 motion-reduce:animate-none" />
-  </div>
-);
+function SkeletonRows() {
+  return (
+    <>
+      {Array.from({ length: 8 }, (_, index) => (
+        <div
+          key={index}
+          className="h-8 animate-pulse rounded-sm bg-white/[0.04] motion-reduce:animate-none"
+        />
+      ))}
+    </>
+  );
+}
 
 export default function HistoryTable() {
   return (
@@ -52,8 +50,9 @@ function HistoryGate() {
   const { ready, dbTotal } = useHistoryData();
   if (!ready) {
     return (
-      <div className="flex items-center justify-center h-[calc(100vh-120px)]" role="status">
-        <Loader2 className="size-12 animate-spin text-gray-500 motion-reduce:animate-none" />
+      <div className="mx-auto flex w-full flex-col gap-2 px-3 pt-8 md:w-[90%] md:px-0" role="status">
+        <div className="h-10 animate-pulse rounded-sm bg-white/[0.05] motion-reduce:animate-none" />
+        <SkeletonRows />
         <span className="sr-only">Loading history</span>
       </div>
     );
@@ -61,7 +60,7 @@ function HistoryGate() {
   if (dbTotal === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-120px)] gap-4 px-6 text-center">
-        <h1 className="text-xl font-medium">No history loaded</h1>
+        <h1 className="text-xl font-medium text-gray-50">No history loaded</h1>
         <p className="max-w-md text-sm text-gray-400">
           Upload a browser history file on the home page. Parsing stays in this
           browser.
@@ -77,11 +76,13 @@ function HistoryGate() {
 
 function HistoryTableContent() {
   const { currentItems, totalCount, searching, queryMs, searchReady } = useHistoryData();
+  const { clearFilters } = useHistoryFilters();
   const { page, setPage, itemsPerPage } = useHistoryPagination();
 
   return (
     <>
       <ViewerShortcuts />
+      <CommandPalette />
       <div
         className="mx-auto w-full px-3 md:w-[90%] md:px-0"
         data-query-ms={queryMs ?? ''}
@@ -92,56 +93,79 @@ function HistoryTableContent() {
 
       {/* Desktop: Table view (md and up) */}
       <div className="mx-auto hidden w-full px-3 md:block md:w-[90%] md:px-0">
-      <div className="bg-gray-950 border border-gray-800 rounded-md overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-transparent border-gray-800 hover:bg-transparent">
-              <TableHead className={COL_WIDTHS.actions} />
-              <TableHead
-                className={`${COL_WIDTHS.time} text-gray-500 text-sm px-3`}
-              >
+      <div className="overflow-hidden rounded-md border border-white/8 bg-gray-950">
+        <Table containerClassName="overflow-visible">
+          <TableHeader className="sticky top-0 z-20 bg-gray-950">
+            <TableRow className="border-white/8 hover:bg-transparent">
+              <TableHead className={`${COL_WIDTHS.actions} text-xs font-medium text-gray-500`} />
+              <TableHead className={`${COL_WIDTHS.time} px-3 text-xs font-medium text-gray-500`}>
                 Time
               </TableHead>
-              <TableHead
-                className={`${COL_WIDTHS.type} text-gray-500 text-sm px-2`}
-              >
+              <TableHead className={`${COL_WIDTHS.type} px-2 text-xs font-medium text-gray-500`}>
                 Type
               </TableHead>
-              <TableHead
-                className={`${COL_WIDTHS.url} text-gray-500 text-sm px-3`}
-              >
+              <TableHead className={`${COL_WIDTHS.url} px-3 text-xs font-medium text-gray-500`}>
                 URL
               </TableHead>
-              <TableHead
-                className={`${COL_WIDTHS.title} text-gray-500 text-sm px-3`}
-              >
+              <TableHead className={`${COL_WIDTHS.title} px-3 text-xs font-medium text-gray-500`}>
                 Title
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {searching && currentItems.length === 0
-              ? SearchingRow
-              : currentItems.map((item, index) => (
-                  <HistoryRow
-                    key={`${item.url}-${item.visitTime}-${index}`}
-                    item={item}
-                  />
-                ))}
+            {searching && currentItems.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="space-y-2 py-3">
+                  <SkeletonRows />
+                </TableCell>
+              </TableRow>
+            ) : totalCount === 0 ? null : (
+              currentItems.map((item, index) => (
+                <HistoryRow
+                  key={`${item.url}-${item.visitTime}-${index}`}
+                  item={item}
+                />
+              ))
+            )}
           </TableBody>
         </Table>
+        {totalCount === 0 && !searching && (
+          <div className="px-4 py-10 text-center">
+            <p className="text-sm text-gray-200">No rows match</p>
+            <p className="mt-1 text-sm text-gray-500">
+              Clear the query or filters to see the full history.
+            </p>
+            <button
+              type="button"
+              className="mt-4 h-9 rounded-sm border border-white/15 px-3 text-sm text-gray-100 hover:border-white/30"
+              onClick={clearFilters}
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
       </div>
       </div>
 
-      <div className="mx-auto w-full space-y-3 px-3 md:hidden">
-        {searching && currentItems.length === 0
-          ? MobileSearchingSpinner
-          : currentItems.map((item, index) => (
-              <HistoryCard
-                key={`card-${item.url}-${item.visitTime}-${index}`}
-                item={item}
-              />
-            ))}
+      <div className="mx-auto w-full space-y-2 px-3 md:hidden">
+        {searching && currentItems.length === 0 ? (
+          <div role="status">
+            <SkeletonRows />
+            <span className="sr-only">Searching</span>
+          </div>
+        ) : totalCount === 0 ? (
+          <div className="rounded-lg border border-white/8 px-4 py-8 text-center">
+            <p className="text-sm text-gray-200">No rows match</p>
+            <p className="mt-1 text-sm text-gray-500">Clear the query or filters to see the full history.</p>
+          </div>
+        ) : (
+          currentItems.map((item, index) => (
+            <HistoryCard
+              key={`card-${item.url}-${item.visitTime}-${index}`}
+              item={item}
+            />
+          ))
+        )}
       </div>
 
       <div className="mx-auto mb-4 mt-4 flex w-full justify-center px-3 md:w-[90%] md:px-0">

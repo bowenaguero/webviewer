@@ -80,9 +80,7 @@ export default function SearchBar() {
           aria-label="Search history"
           title="Type host:example.com and it becomes a chip. Backspace in an empty box removes the last chip."
           onKeyDown={handleKeyDown}
-          className={`rounded-sm border-2 bg-transparent pl-9 pr-9 ${
-            search ? 'border-gray-300' : 'border-gray-800'
-          } hover:border-gray-700 focus-visible:border-gray-600`}
+          className="h-11 rounded-md border border-white/10 bg-white/[0.03] pl-9 pr-9 text-sm text-gray-100 placeholder:text-gray-500 hover:border-white/20 focus-visible:border-gray-400 md:h-10"
           onChange={handleChange}
         />
         {inputValue && (
@@ -104,7 +102,7 @@ export default function SearchBar() {
         aria-pressed={regex}
         aria-label={regex ? 'Regex search on' : 'Regex search off'}
         onClick={handleRegex}
-        className={`h-9 shrink-0 px-2 text-xs ${
+        className={`h-11 shrink-0 px-2 text-xs md:h-10 ${
           regex ? 'text-gray-100' : 'text-gray-500'
         } hover:bg-transparent hover:text-gray-200`}
       >

@@ -46,9 +46,113 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   dialog,
-  dialog::backdrop {
+  dialog::backdrop,
+  .motion-safe {
     transition: none;
+    animation: none;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip-in {
+    animation: chip-in 140ms ease-out;
+  }
+
+  .detail-in {
+    animation: detail-in 140ms ease-out;
+  }
+
+  .sheet-in {
+    animation: sheet-in 160ms ease-out;
+  }
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.ledger-mark {
+  border-radius: 2px;
+  background: #6b5420;
+  color: #fff4d2;
+  padding: 0 2px;
+}
+
+dialog.bottom-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: fit-content;
+  max-height: min(85dvh, 100%);
+  margin: 0;
+  padding: 12px 16px 28px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px 16px 0 0;
+  background: #16161a;
+  color: #f4f4f5;
+  box-shadow: 0 -16px 48px rgb(0 0 0 / 0.65);
+  overflow: auto;
+}
+
+dialog.bottom-sheet::backdrop {
+  background: rgb(0 0 0 / 0.72);
+}
+
+dialog.bottom-sheet.filter-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  max-height: min(92dvh, 100%);
+}
+
+dialog.bottom-sheet.filter-sheet .sheet-header {
+  flex: none;
+  padding: 8px 16px 12px;
+  background: #16161a;
+}
+
+dialog.bottom-sheet.filter-sheet .sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 16px 16px;
+}
+
+dialog.bottom-sheet.filter-sheet .sheet-footer {
+  flex: none;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: #16161a;
 }
 
 @theme inline {

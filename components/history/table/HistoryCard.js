@@ -1,31 +1,37 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useRef } from 'react';
 import { GeistMono } from 'geist/font/mono';
-import EventIcon from '../../event/EventIcon';
 import ActionsMenu from './ActionsMenu';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
+import TypeBadge from './TypeBadge';
 import { useHistoryFilters } from '../context/HistoryContext';
-import { useDensity } from '../useDensity';
-import { capitalizeFirstLetter } from '@/lib/helpers';
 import { formatTimestamp } from '@/lib/time';
 
 const HistoryCard = memo(function HistoryCard({ item }) {
   const { search, regex, timeZone } = useHistoryFilters();
-  const { density } = useDensity();
-  const [open, setOpen] = useState(false);
+  const dialogRef = useRef(null);
   const when = formatTimestamp(item.visitTime, timeZone);
   const title = item.fileName || item.title || 'Untitled';
+
+  const openSheet = () => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  };
 
   return (
     <article
       data-history-row
       tabIndex={0}
+      onClick={(event) => {
+        if (event.target.closest('button, a, input, [role="menuitem"]')) return;
+        openSheet();
+      }}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          setOpen((value) => !value);
+          openSheet();
         }
         if (event.key === 'ArrowDown') {
           event.preventDefault();
@@ -36,41 +42,43 @@ const HistoryCard = memo(function HistoryCard({ item }) {
           moveHistoryRow(event.currentTarget, -1);
         }
       }}
-      className={`rounded-lg border border-gray-800 bg-gray-950 focus-visible:border-gray-600 ${
-        density === 'comfortable' ? 'space-y-3 p-4' : 'space-y-2 p-3'
-      } ${GeistMono.className}`}
+      className="cursor-pointer rounded-md border border-white/10 bg-[#121214] p-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <EventIcon size="sm" eventType={item.eventType} />
-            <span className="text-xs text-gray-400">{capitalizeFirstLetter(item.eventType)}</span>
-            <span className="text-xs text-gray-500 tabular-nums">{when}</span>
-          </div>
-          <HighlightedText
-            text={title}
-            query={search}
-            regex={regex}
-            className="mt-1 block truncate text-sm text-gray-200"
-          />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <TypeBadge eventType={item.eventType} />
+          <span className={`truncate text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>{when}</span>
         </div>
         <ActionsMenu event={item} />
       </div>
+      <p className="mt-1 truncate text-sm text-gray-100">{title}</p>
       <HighlightedText
         text={item.url}
         query={search}
         regex={regex}
-        className="block truncate text-xs text-gray-400"
+        className={`mt-0.5 block truncate text-xs text-gray-300 ${GeistMono.className}`}
       />
-      <button
-        type="button"
-        className="text-xs text-gray-500 hover:text-gray-200"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+      <dialog
+        ref={dialogRef}
+        aria-label="Row detail"
+        className="bottom-sheet"
+        onClick={(event) => {
+          if (event.target === dialogRef.current) dialogRef.current?.close();
+        }}
       >
-        {open ? 'Hide details' : 'Details'}
-      </button>
-      {open && <RowDetail item={item} />}
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#8a8a96]" aria-hidden="true" />
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-sm font-medium text-gray-100">{title}</p>
+          <button
+            type="button"
+            className="h-11 shrink-0 px-2 text-sm text-gray-300"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Close
+          </button>
+        </div>
+        <RowDetail item={item} />
+      </dialog>
     </article>
   );
 });

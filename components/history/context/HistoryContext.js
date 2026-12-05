@@ -141,6 +141,22 @@ export function HistoryProvider({ children }) {
   }, []);
   const setStartDate = useCallback((value) => writeView({ from: calendarDayKey(value), page: 1 }), []);
   const setEndDate = useCallback((value) => writeView({ to: calendarDayKey(value), page: 1 }), []);
+  const setDateBounds = useCallback(
+    (from, to) => writeView({ from: from || null, to: to || null, page: 1 }),
+    [],
+  );
+  const resetListing = useCallback(
+    () => writeView({
+      types: [],
+      from: null,
+      to: null,
+      once: false,
+      sort: 'desc',
+      per: 15,
+      page: 1,
+    }),
+    [],
+  );
   const setFilteredEventTypes = useCallback(
     (value) => writeView({ types: value?.value || [], page: 1 }),
     [],
@@ -196,6 +212,8 @@ export function HistoryProvider({ children }) {
       setStartDate,
       endDate,
       setEndDate,
+      setDateBounds,
+      resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
       rangeFilters: view.ranges,
@@ -218,6 +236,8 @@ export function HistoryProvider({ children }) {
       setStartDate,
       endDate,
       setEndDate,
+      setDateBounds,
+      resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
       view.ranges,

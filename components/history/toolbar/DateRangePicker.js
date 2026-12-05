@@ -1,94 +1,89 @@
 'use client';
 
 import { memo, useCallback } from 'react';
-import dynamic from 'next/dynamic';
-import {
-  useHistoryData,
-  useHistoryFilters,
-  useHistoryPagination,
-} from '../context/HistoryContext';
-import { Button } from '../../ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '../../ui/popover';
-import { CalendarIcon, X } from 'lucide-react';
-import { calendarDayKey } from '@/lib/time';
+import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
+import { calendarDayKey, matchingPreset, presetRange } from '@/lib/time';
 
-const Calendar = dynamic(
-  () => import('../../ui/calendar').then((m) => m.Calendar),
-  { ssr: false },
-);
+const PRESETS = [
+  { id: '24h', label: '24h' },
+  { id: '7d', label: '7d' },
+  { id: '30d', label: '30d' },
+  { id: 'all', label: 'All' },
+];
 
-const DateRangePicker = memo(function DateRangePicker() {
+const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }) {
   const { dateRange } = useHistoryData();
-  const { startDate, setStartDate, endDate, setEndDate } = useHistoryFilters();
-  const { setPage } = useHistoryPagination();
-  const hasDateFilter = startDate && endDate;
+  const { startDate, endDate, setDateBounds } = useHistoryFilters();
+  const fromKey = calendarDayKey(startDate) || '';
+  const toKey = calendarDayKey(endDate) || '';
+  const active = matchingPreset(fromKey || null, toKey || null, dateRange.maxDate);
+  const height = size === 'touch' ? 'min-h-11' : 'h-8';
 
-  const handleSelect = useCallback(
-    (range) => {
-      setStartDate(range?.from || null);
-      setEndDate(range?.to || null);
-      setPage(1);
+  const applyPreset = useCallback(
+    (preset) => {
+      const range = presetRange(preset, dateRange.maxDate);
+      setDateBounds(range.from, range.to);
     },
-    [setStartDate, setEndDate, setPage],
+    [dateRange.maxDate, setDateBounds],
   );
 
-  const handleClear = useCallback(
-    (e) => {
-      e.stopPropagation();
-      setStartDate(null);
-      setEndDate(null);
-      setPage(1);
+  const commit = useCallback(
+    (from, to) => {
+      if (!from && !to) {
+        setDateBounds(null, null);
+        return;
+      }
+      let nextFrom = from || to;
+      let nextTo = to || from;
+      if (nextFrom > nextTo) {
+        [nextFrom, nextTo] = [nextTo, nextFrom];
+      }
+      setDateBounds(nextFrom, nextTo);
     },
-    [setStartDate, setEndDate, setPage],
+    [setDateBounds],
   );
 
   return (
-    <Popover>
-      <div className="flex items-center gap-1">
-        <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            aria-label="Filter by date"
-            className={`h-9 gap-2 px-2 ${
-              hasDateFilter ? 'text-gray-200' : 'text-gray-500'
-            } hover:bg-transparent hover:text-gray-200`}
-          >
-            <CalendarIcon className="size-4" />
-            <span>Dates</span>
-            {hasDateFilter && (
-              <span className="tabular-nums">{`${calendarDayKey(startDate)} – ${calendarDayKey(endDate)}`}</span>
-            )}
-          </Button>
-        </PopoverTrigger>
-        {hasDateFilter && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={handleClear}
-            className="text-gray-400 hover:text-gray-200"
-            aria-label="Clear date range"
-          >
-            <X className="size-4" />
-          </Button>
-        )}
+    <div className="flex flex-col gap-2">
+      <div role="group" aria-label="Date presets" className="flex rounded-md border border-white/15 bg-[#1c1c22] p-1">
+        {PRESETS.map((preset) => {
+          const pressed = active === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={pressed}
+              onClick={() => applyPreset(preset.id)}
+              className={`flex-1 rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] ${height} ${
+                pressed ? 'bg-[#3f3f4a] text-white' : 'text-[#d4d4d8] hover:text-white'
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
       </div>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          key={`${dateRange.minDate.getTime()}-${dateRange.maxDate.getTime()}`}
-          mode="range"
-          defaultMonth={dateRange.maxDate}
-          startMonth={dateRange.minDate}
-          endMonth={dateRange.maxDate}
-          selected={{ from: startDate, to: endDate }}
-          onSelect={handleSelect}
-          numberOfMonths={1}
-        />
-      </PopoverContent>
-    </Popover>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-xs font-medium text-[#d4d4d8]">
+          From
+          <input
+            type="date"
+            value={fromKey}
+            onChange={(event) => commit(event.target.value, toKey)}
+            className="min-h-11 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-sm text-[#f4f4f5] [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-[#d4d4d8]">
+          To
+          <input
+            type="date"
+            value={toKey}
+            onChange={(event) => commit(fromKey, event.target.value)}
+            className="min-h-11 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-sm text-[#f4f4f5] [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+          />
+        </label>
+      </div>
+    </div>
   );
 });
 

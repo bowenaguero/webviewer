@@ -6,10 +6,11 @@ import { cn } from "@/lib/utils"
 
 function Table({
   className,
+  containerClassName,
   ...props
 }) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-hidden">
+    <div data-slot="table-container" className={cn("relative w-full overflow-hidden", containerClassName)}>
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm table-fixed", className)}
@@ -63,8 +64,6 @@ function TableRow({
       data-slot="table-row"
       className={cn(
         "hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors",
-        // content-visibility for rendering performance on long tables
-        "content-visibility-auto contain-intrinsic-size-[auto_40px]",
         className
       )}
       {...props} />
