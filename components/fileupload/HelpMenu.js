@@ -1,14 +1,9 @@
 'use client';
 
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { FaQuestionCircle } from 'react-icons/fa';
 import {
   HELP_FILE_NOTE,
@@ -19,101 +14,108 @@ import {
 } from './config';
 
 export default function HelpMenu() {
+  const dialogRef = useRef(null);
+
+  const open = () => dialogRef.current?.show();
+  const close = () => dialogRef.current?.close();
+
   return (
-    <DropdownMenu>
+    <>
       <Tooltip>
         <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Help"
-              className="size-[30px] text-muted-foreground hover:bg-transparent hover:text-foreground"
-            >
-              <FaQuestionCircle className="size-4" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Help"
+            aria-haspopup="dialog"
+            onClick={open}
+            className="size-[30px] text-muted-foreground hover:bg-transparent hover:text-foreground"
+          >
+            <FaQuestionCircle className="size-4" aria-hidden="true" />
+          </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom">Help</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end" className="w-80 sm:w-96 p-0">
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="help-title"
+        className="fixed inset-y-0 right-0 left-auto m-0 hidden h-dvh max-h-dvh w-[min(22rem,100vw)] overflow-y-auto border-l border-gray-800 bg-gray-950 p-0 text-gray-200 shadow-2xl open:block"
+      >
+        <div className="sticky top-0 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-4 py-3">
+          <h2 id="help-title" className="text-sm font-medium text-gray-100">
+            Help
+          </h2>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close help"
+            onClick={close}
+            className="text-gray-400 hover:bg-transparent hover:text-gray-100"
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+
         <div className="px-4 py-3">
           <p className="text-sm text-gray-400">
             Parsed in this browser. The file is not uploaded.
           </p>
         </div>
-
-        <DropdownMenuSeparator />
-
-        <div className="px-4 py-3">
-          <p className="text-sm font-medium text-gray-300 mb-3">Steps</p>
+        <div className="border-t border-gray-800 px-4 py-3">
+          <p className="mb-3 text-sm font-medium text-gray-300">Steps</p>
           <div className="space-y-3">
             {HELP_STEPS.map((step) => (
               <div key={step.label} className="flex items-start gap-3">
-                <div className="flex items-center justify-center w-7 h-7 rounded-full bg-gray-800 shrink-0">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-800">
                   <step.icon className="size-3.5 text-gray-400" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 pt-0.5">
-                  <span className="text-sm font-medium text-gray-200">
-                    {step.label}
-                  </span>
-                  <span className="text-sm text-gray-500 ml-1.5">
-                    {step.desc}
-                  </span>
+                  <span className="text-sm font-medium text-gray-200">{step.label}</span>
+                  <span className="ml-1.5 text-sm text-gray-500">{step.desc}</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
-
-        <DropdownMenuSeparator />
-
-        <div className="px-4 py-3">
-          <p className="text-sm font-medium text-gray-300 mb-3">Files</p>
+        <div className="border-t border-gray-800 px-4 py-3">
+          <p className="mb-3 text-sm font-medium text-gray-300">Files</p>
           <div className="space-y-2">
             {HELP_FILES.map((item) => (
-              <div
-                key={item.file}
-                className="flex items-baseline justify-between gap-3"
-              >
-                <span className="text-xs text-gray-400 min-w-0">{item.browsers}</span>
-                <span className="text-xs text-gray-200 shrink-0 whitespace-nowrap" translate="no">
+              <div key={item.file} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 text-xs text-gray-400">{item.browsers}</span>
+                <span className="shrink-0 whitespace-nowrap text-xs text-gray-200" translate="no">
                   {item.file}
                 </span>
               </div>
             ))}
           </div>
-          <p className="text-xs text-gray-500 mt-3">{HELP_FILE_NOTE}</p>
-          <p className="text-xs text-gray-500 mt-2">{HELP_LABELING}</p>
+          <p className="mt-3 text-xs text-gray-500">{HELP_FILE_NOTE}</p>
+          <p className="mt-2 text-xs text-gray-500">{HELP_LABELING}</p>
         </div>
-
-        <DropdownMenuSeparator />
-
-        <div className="px-4 py-3 space-y-2">
+        <div className="space-y-2 border-t border-gray-800 px-4 py-3">
           <p className="text-sm font-medium text-gray-300">Search</p>
-          <p className="text-xs text-gray-400 leading-5">
-            Search is literal until Regex is on. A field narrows one column:
-            host, apex, url, title, type, ext, or referrer. Quote a phrase, and
+          <p className="text-xs leading-5 text-gray-400">
+            Search is literal until Regex is on. Type a field, such as
+            host:example.com, and it leaves the box as a chip. The fields are
+            host, apex, url, title, type, ext, and referrer. Quote a phrase, and
             put a minus before a field to exclude it. host:example.com ext:zip
-            -type:Visit
+            -type:Visit. Backspace in an empty box removes the last chip.
           </p>
-          <p className="text-xs text-gray-500 leading-5">
-            Press / to focus search, ] and [ for the next and previous page, and
-            Escape to clear filters.
+          <p className="text-xs leading-5 text-gray-500">
+            Press / to focus search, ] and [ for the next and previous page,
+            Enter to open a row, and Escape to clear filters. Arrow keys move
+            between rows.
           </p>
         </div>
-
-        <DropdownMenuSeparator />
-
-        <div className="px-4 py-3 space-y-2">
+        <div className="space-y-2 border-t border-gray-800 px-4 py-3">
           {UPLOAD_WARNINGS.map((warning) => (
             <div key={warning} className="flex items-start gap-2.5">
-              <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
               <span className="text-xs text-gray-400">{warning}</span>
             </div>
           ))}
         </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </dialog>
+    </>
   );
 }

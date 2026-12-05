@@ -40,14 +40,16 @@ const ExportMenu = memo(function ExportMenu() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="h-9 px-2 text-gray-500 hover:bg-transparent hover:text-gray-200"
+          className="h-9 px-2 text-gray-300 hover:bg-transparent hover:text-gray-100"
         >
-          Export
+          {`Export ${processedHistory.length.toLocaleString()} ${
+            processedHistory.length === 1 ? 'result' : 'results'
+          }`}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => exportAs('csv')}>CSV</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => exportAs('json')}>JSON</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => exportAs('csv')}>Download CSV</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => exportAs('json')}>Download JSON</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

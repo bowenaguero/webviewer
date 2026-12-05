@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { useHistoryData, useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 import DateRangePicker from './DateRangePicker';
+import DensityToggle from './DensityToggle';
 import ExportMenu from './ExportMenu';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
@@ -28,6 +29,7 @@ const ToolBar = memo(function ToolBar() {
           <FilterBy />
           <SortBy sortBy={sortBy} setSortBy={setSortBy} />
           <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} />
+          <DensityToggle />
         </div>
         <div className="flex items-center gap-1 sm:pt-0">
           <span className="mr-2 text-xs text-gray-500 tabular-nums">

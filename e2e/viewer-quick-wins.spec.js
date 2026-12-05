@@ -43,6 +43,7 @@ test.describe('Viewer quick wins', () => {
 
     await expect(page.getByText('invoice-attachment.zip').first()).toBeVisible();
     await expect(page.getByText('https://example.com/files/invoice-attachment.zip').first()).toBeVisible();
+    await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'invoice-attachment.zip' }).click();
     await expect(page.getByText('Referrer https://example.com/invoice-portal').first()).toBeVisible();
   });
 });

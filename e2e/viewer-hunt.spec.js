@@ -11,7 +11,8 @@ test.describe('Viewer hunt and pivot', () => {
   });
 
   test('pivots to a host from the row and shows a removable chip', async ({ page }) => {
-    await page.getByRole('button', { name: 'Show host github.com' }).first().click();
+    await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'github.com' }).first().click();
+    await page.getByRole('button', { name: 'Show host github.com' }).click();
     await expect(page).toHaveURL(/host(?:%3A|:)github\.com/);
     await expect(page.getByRole('button', { name: 'Remove Host: github.com' })).toBeVisible();
     await expect(page.locator('table tbody').getByText('github.com').first()).toBeVisible();
@@ -29,8 +30,8 @@ test.describe('Viewer hunt and pivot', () => {
     await expect(page.getByRole('textbox', { name: 'Search history' })).toBeFocused();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export' }).click();
-    await page.getByRole('menuitem', { name: 'JSON' }).click();
+    await page.getByRole('button', { name: /Export \d+ results/ }).click();
+    await page.getByRole('menuitem', { name: 'Download JSON' }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.json$/);
   });
