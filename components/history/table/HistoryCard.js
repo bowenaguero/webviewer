@@ -6,9 +6,14 @@ import EventIcon from '../../event/EventIcon';
 import ActionsMenu from './ActionsMenu';
 import { useItemDetails } from '@/hooks';
 import { capitalizeFirstLetter } from '@/lib/helpers';
+import { formatTimestamp } from '@/lib/time';
+import { useHistoryFilters } from '../context/HistoryContext';
+import HighlightedText from './HighlightedText';
 
 const HistoryCard = memo(function HistoryCard({ item }) {
+  const { search, regex, timeZone } = useHistoryFilters();
   const { hasDetails, detailsText } = useItemDetails(item);
+  const when = formatTimestamp(item.visitTime, timeZone);
 
   return (
     <div
@@ -23,21 +28,31 @@ const HistoryCard = memo(function HistoryCard({ item }) {
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500">{item.visitTimeFormatted}</span>
+          <span className="text-xs text-gray-500 tabular-nums">{when}</span>
           <ActionsMenu event={item} />
         </div>
       </div>
 
       {/* Title */}
       <div className="min-w-0">
-        <p className="text-sm text-gray-300 truncate">
-          {item.title || 'Untitled'}
-        </p>
+        <HighlightedText
+          text={item.fileName || item.title || 'Untitled'}
+          query={search}
+          regex={regex}
+          className="block truncate text-sm text-gray-300"
+        />
       </div>
 
-      {/* URL */}
       <div className="min-w-0">
-        <p className="text-xs text-gray-500 truncate">{item.url}</p>
+        <HighlightedText
+          text={item.url}
+          query={search}
+          regex={regex}
+          className="block truncate text-xs text-gray-500"
+        />
+        {item.eventType === 'Download' && item.referrer && (
+          <p className="mt-1 truncate text-[10px] text-gray-600">Referrer {item.referrer}</p>
+        )}
       </div>
 
       {/* Details (if any) */}
