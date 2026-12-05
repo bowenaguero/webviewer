@@ -26,7 +26,7 @@ const ToolBar = memo(function ToolBar() {
         <SearchBar />
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <p role="status" className="flex min-w-0 items-baseline gap-2">
-            <span className="text-base font-medium tabular-nums text-gray-50">
+            <span className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
               {totalCount.toLocaleString()} {totalCount === 1 ? 'result' : 'results'}
             </span>
             {timing && (
@@ -35,13 +35,10 @@ const ToolBar = memo(function ToolBar() {
               </span>
             )}
           </p>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <FilterBy variant="mobile" />
             <ExportMenu />
-            <MobileMore />
-            <span className="hidden md:inline-flex">
-              <WipeDataButton />
-            </span>
+            <MoreMenu />
           </div>
         </div>
       </div>
@@ -67,11 +64,11 @@ const ToolBar = memo(function ToolBar() {
   );
 });
 
-function MobileMore() {
+function MoreMenu() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="relative md:hidden">
+    <div className="relative">
       <IconTooltip label="More actions">
         <button
           type="button"
@@ -79,19 +76,14 @@ function MobileMore() {
           title="More actions"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+          className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-9"
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />
         </button>
       </IconTooltip>
-      {open && (
-        <div className="absolute right-0 z-40 mt-1 w-44 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl">
-          <WipeDataButton
-            className="h-11 w-full justify-start px-3 text-sm text-[#f4f4f5] hover:text-white"
-            onWiped={() => setOpen(false)}
-          />
-        </div>
-      )}
+      <div className={open ? 'absolute right-0 z-40 mt-1 w-56 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl' : 'hidden'}>
+        <WipeDataButton className="w-full" onWiped={() => setOpen(false)} />
+      </div>
     </div>
   );
 }

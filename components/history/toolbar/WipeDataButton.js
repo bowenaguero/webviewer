@@ -32,9 +32,12 @@ export default function WipeDataButton({
   return (
     <>
       <Button
-        variant="destructive"
+        variant="ghost"
         data-wipe-trigger
-        className={cn('h-11 bg-red-600 px-3 text-white hover:bg-red-500 md:h-9', className)}
+        className={cn(
+          'h-11 justify-start px-3 text-red-400 hover:bg-red-500/10 hover:text-red-300 md:h-9',
+          className,
+        )}
         onClick={open}
       >
         <Trash2 className="size-4" aria-hidden="true" />
