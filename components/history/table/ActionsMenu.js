@@ -15,8 +15,10 @@ import { COPY_TYPES, SEND_TO_PROVIDERS } from './config';
 import { FaEllipsisV, FaCopy, FaExternalLinkAlt } from 'react-icons/fa';
 import { toast } from 'sonner';
 import { capitalizeFirstLetter } from '@/lib';
+import { useHistoryFilters } from '../context/HistoryContext';
 
 const ActionsMenu = memo(function ActionsMenu({ event }) {
+  const { showField } = useHistoryFilters();
   const handleCopy = useCallback(
     (type) => {
       const config = COPY_TYPES[type];
@@ -54,6 +56,21 @@ const ActionsMenu = memo(function ActionsMenu({ event }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
+        {event.domain && (
+          <DropdownMenuItem onClick={() => showField('host', event.domain)}>
+            Show this host
+          </DropdownMenuItem>
+        )}
+        {event.apexDomain && event.apexDomain !== event.domain && (
+          <DropdownMenuItem onClick={() => showField('apex', event.apexDomain)}>
+            Show this apex
+          </DropdownMenuItem>
+        )}
+        {event.referrer && (
+          <DropdownMenuItem onClick={() => showField('referrer', event.referrer)}>
+            Show this referrer
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Copy</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>

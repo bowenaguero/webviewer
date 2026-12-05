@@ -18,6 +18,7 @@ import { COL_WIDTHS } from './config';
 import HistoryCard from './HistoryCard';
 import HistoryRow from './HistoryRow';
 import PaginationMenu from './PaginationMenu';
+import ViewerShortcuts from '../ViewerShortcuts';
 import { Loader2 } from 'lucide-react';
 
 // Hoisted static component - avoids recreation on parent re-renders
@@ -51,6 +52,7 @@ function HistoryTableContent() {
 
   return (
     <>
+      <ViewerShortcuts />
       <div className="w-full mb-4">
         <ToolBar />
       </div>

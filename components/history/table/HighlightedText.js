@@ -1,14 +1,25 @@
 'use client';
 
 import { useMemo } from 'react';
+import { queryNeedles } from '@/lib/query';
 import { highlightParts } from '@/lib/search';
+
+function highlightMany(text, needles, regex) {
+  let parts = [{ text, match: false }];
+  for (const needle of needles) {
+    parts = parts.flatMap((part) =>
+      part.match ? [part] : highlightParts(part.text, needle, { regex }),
+    );
+  }
+  return parts.filter((part) => part.text);
+}
 
 export default function HighlightedText({ text, query, regex = false, className }) {
   const source = text == null || text === '' ? '' : String(text);
-  const parts = useMemo(
-    () => (query ? highlightParts(source, query, { regex }) : null),
-    [source, query, regex],
-  );
+  const parts = useMemo(() => {
+    const needles = query ? queryNeedles(query) : [];
+    return needles.length ? highlightMany(source, needles, regex) : null;
+  }, [source, query, regex]);
 
   if (!parts) {
     return <span className={className}>{source}</span>;

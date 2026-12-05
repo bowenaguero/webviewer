@@ -6,18 +6,20 @@ import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
 import { useCallback, useRef, useState } from 'react';
 import { FaSearch } from 'react-icons/fa';
 import { X } from 'lucide-react';
+import { mergeQuery, parseQuery, removeClause } from '@/lib/query';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 
 export default function SearchBar() {
   const { search, setSearch, regex, setRegex } = useHistoryFilters();
   const { setPage } = useHistoryPagination();
-  const [inputValue, setInputValue] = useState(search);
-  const [trackedSearch, setTrackedSearch] = useState(search);
+  const freeText = parseQuery(search).text;
+  const [inputValue, setInputValue] = useState(freeText);
+  const [trackedSearch, setTrackedSearch] = useState(freeText);
   const timeoutRef = useRef(null);
 
-  if (search !== trackedSearch) {
-    setTrackedSearch(search);
-    setInputValue(search);
+  if (freeText !== trackedSearch) {
+    setTrackedSearch(freeText);
+    setInputValue(freeText);
   }
 
   const handleChange = useCallback(
@@ -30,11 +32,15 @@ export default function SearchBar() {
       }
 
       timeoutRef.current = setTimeout(() => {
-        setSearch(value);
+        const next = mergeQuery(search, value);
+        const text = parseQuery(next).text;
+        setTrackedSearch(text);
+        setInputValue(text);
+        setSearch(next);
         setPage(1);
       }, SEARCH_DEBOUNCE_MS);
     },
-    [setSearch, setPage],
+    [search, setSearch, setPage],
   );
 
   const handleClear = useCallback(() => {
@@ -45,6 +51,18 @@ export default function SearchBar() {
     setSearch('');
     setPage(1);
   }, [setSearch, setPage]);
+
+  const handleKeyDown = useCallback(
+    (event) => {
+      if (event.key !== 'Backspace' || inputValue) return;
+      const parsed = parseQuery(search);
+      if (!parsed.clauses.length) return;
+      event.preventDefault();
+      setSearch(removeClause(search, parsed.clauses.length - 1));
+      setPage(1);
+    },
+    [inputValue, search, setPage, setSearch],
+  );
 
   const handleRegex = useCallback(() => {
     setRegex(!regex);
@@ -57,8 +75,11 @@ export default function SearchBar() {
         <FaSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500" />
         <Input
           value={inputValue}
-          placeholder="Search"
+          id="history-search"
+          placeholder="Search, or host:example.com"
           aria-label="Search history"
+          title="Type host:example.com and it becomes a chip. Backspace in an empty box removes the last chip."
+          onKeyDown={handleKeyDown}
           className={`rounded-sm border-2 bg-transparent pl-9 pr-9 ${
             search ? 'border-gray-300' : 'border-gray-800'
           } hover:border-gray-700 focus-visible:border-gray-600`}

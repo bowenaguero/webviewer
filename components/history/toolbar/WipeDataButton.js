@@ -29,7 +29,7 @@ export default function WipeDataButton({
     <>
       <Button
         variant="ghost"
-        className={`h-8 px-2 text-xs text-gray-600 hover:bg-transparent hover:text-gray-400 ${className}`}
+        className={`h-8 px-2 text-xs text-gray-700 hover:bg-transparent hover:text-gray-500 ${className}`}
         onClick={open}
       >
         {label}

@@ -1,67 +1,77 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import EventIcon from '../../event/EventIcon';
 import ActionsMenu from './ActionsMenu';
-import { useItemDetails } from '@/hooks';
+import HighlightedText from './HighlightedText';
+import RowDetail, { moveHistoryRow } from './RowDetail';
+import { useHistoryFilters } from '../context/HistoryContext';
+import { useDensity } from '../useDensity';
 import { capitalizeFirstLetter } from '@/lib/helpers';
 import { formatTimestamp } from '@/lib/time';
-import { useHistoryFilters } from '../context/HistoryContext';
-import HighlightedText from './HighlightedText';
 
 const HistoryCard = memo(function HistoryCard({ item }) {
   const { search, regex, timeZone } = useHistoryFilters();
-  const { hasDetails, detailsText } = useItemDetails(item);
+  const { density } = useDensity();
+  const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
+  const title = item.fileName || item.title || 'Untitled';
 
   return (
-    <div
-      className={`bg-gray-950 border border-gray-800 rounded-lg p-4 space-y-3 ${GeistMono.className}`}
+    <article
+      data-history-row
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          setOpen((value) => !value);
+        }
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          moveHistoryRow(event.currentTarget, 1);
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          moveHistoryRow(event.currentTarget, -1);
+        }
+      }}
+      className={`rounded-lg border border-gray-800 bg-gray-950 focus-visible:border-gray-600 ${
+        density === 'comfortable' ? 'space-y-3 p-4' : 'space-y-2 p-3'
+      } ${GeistMono.className}`}
     >
-      {/* Header: Event type + Time + Actions */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <EventIcon size="sm" eventType={item.eventType} />
-          <span className="text-xs text-gray-500">
-            {capitalizeFirstLetter(item.eventType)}
-          </span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <EventIcon size="sm" eventType={item.eventType} />
+            <span className="text-xs text-gray-400">{capitalizeFirstLetter(item.eventType)}</span>
+            <span className="text-xs text-gray-500 tabular-nums">{when}</span>
+          </div>
+          <HighlightedText
+            text={title}
+            query={search}
+            regex={regex}
+            className="mt-1 block truncate text-sm text-gray-200"
+          />
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500 tabular-nums">{when}</span>
-          <ActionsMenu event={item} />
-        </div>
+        <ActionsMenu event={item} />
       </div>
-
-      {/* Title */}
-      <div className="min-w-0">
-        <HighlightedText
-          text={item.fileName || item.title || 'Untitled'}
-          query={search}
-          regex={regex}
-          className="block truncate text-sm text-gray-300"
-        />
-      </div>
-
-      <div className="min-w-0">
-        <HighlightedText
-          text={item.url}
-          query={search}
-          regex={regex}
-          className="block truncate text-xs text-gray-500"
-        />
-        {item.eventType === 'Download' && item.referrer && (
-          <p className="mt-1 truncate text-[10px] text-gray-600">Referrer {item.referrer}</p>
-        )}
-      </div>
-
-      {/* Details (if any) */}
-      {hasDetails && (
-        <div className="pt-2 border-t border-gray-800">
-          <p className="text-[10px] text-gray-600 truncate">{detailsText}</p>
-        </div>
-      )}
-    </div>
+      <HighlightedText
+        text={item.url}
+        query={search}
+        regex={regex}
+        className="block truncate text-xs text-gray-400"
+      />
+      <button
+        type="button"
+        className="text-xs text-gray-500 hover:text-gray-200"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? 'Hide details' : 'Details'}
+      </button>
+      {open && <RowDetail item={item} />}
+    </article>
   );
 });
 
