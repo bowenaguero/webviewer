@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import db from '@/lib/db';
 import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
@@ -30,7 +31,11 @@ export default function WipeDataButton({
     <>
       <Button
         variant="ghost"
-        className={`h-8 px-2 text-xs text-gray-700 hover:bg-transparent hover:text-gray-500 ${className}`}
+        data-wipe-trigger
+        className={cn(
+          'h-8 px-2 text-xs text-gray-500 hover:bg-transparent hover:text-gray-300',
+          className,
+        )}
         onClick={open}
       >
         {label}

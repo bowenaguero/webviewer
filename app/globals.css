@@ -127,6 +127,34 @@ dialog.bottom-sheet::backdrop {
   background: rgb(0 0 0 / 0.72);
 }
 
+dialog.bottom-sheet.filter-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  max-height: min(92dvh, 100%);
+}
+
+dialog.bottom-sheet.filter-sheet .sheet-header {
+  flex: none;
+  padding: 8px 16px 12px;
+  background: #16161a;
+}
+
+dialog.bottom-sheet.filter-sheet .sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 16px 16px;
+}
+
+dialog.bottom-sheet.filter-sheet .sheet-footer {
+  flex: none;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: #16161a;
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

@@ -60,6 +60,11 @@ export default function CommandPalette() {
             Focus search
           </PaletteItem>
           <PaletteItem onSelect={() => run(clearFilters)}>Clear filters</PaletteItem>
+          <PaletteItem
+            onSelect={() => run(() => document.querySelector('[data-wipe-trigger]')?.click())}
+          >
+            Wipe saved history
+          </PaletteItem>
           <PaletteItem onSelect={() => run(() => setOnce(!once))}>
             {once ? 'Show every host' : 'Only hosts seen once'}
           </PaletteItem>

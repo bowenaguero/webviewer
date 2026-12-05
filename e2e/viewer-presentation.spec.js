@@ -38,7 +38,7 @@ test.describe('Viewer presentation', () => {
     const sheet = page.getByRole('dialog', { name: 'Filters' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('group', { name: 'Time zone' })).toBeVisible();
-    await expect(sheet.getByText('Seen once')).toBeVisible();
+    await expect(sheet.getByRole('switch', { name: 'Seen once' })).toBeVisible();
     const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('transparent');
     expect(background).not.toBe('rgba(0, 0, 0, 0)');

@@ -1,8 +1,8 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
-import DateRangePicker from './DateRangePicker';
 import DensityToggle from './DensityToggle';
 import ExportMenu from './ExportMenu';
 import FilterBy from './FilterBy';
@@ -37,6 +37,7 @@ const ToolBar = memo(function ToolBar() {
           <div className="flex items-center gap-1">
             <FilterBy variant="mobile" />
             <ExportMenu />
+            <MobileMore />
             <span className="hidden md:inline-flex">
               <WipeDataButton />
             </span>
@@ -45,17 +46,47 @@ const ToolBar = memo(function ToolBar() {
       </div>
       <FilterChips />
       <FilterBy variant="sheet" />
-      <div className="hidden flex-wrap items-center gap-x-1 gap-y-2 border-t border-white/8 pt-2 md:flex">
-        <TimeZoneToggle />
-        <DateRangePicker />
+      <div className="hidden flex-wrap items-center gap-2 border-t border-white/8 pt-2 md:flex">
+        <div className="w-36">
+          <TimeZoneToggle />
+        </div>
         <FilterBy />
-        <span className="mx-1 h-4 w-px bg-white/10" aria-hidden="true" />
-        <SortBy sortBy={sortBy} setSortBy={setSortBy} />
-        <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} />
+        <div className="w-56">
+          <SortBy sortBy={sortBy} setSortBy={setSortBy} />
+        </div>
+        <div className="w-48">
+          <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} />
+        </div>
         <DensityToggle />
       </div>
     </div>
   );
 });
+
+function MobileMore() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="relative md:hidden">
+      <button
+        type="button"
+        aria-label="More actions"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+      >
+        <MoreHorizontal className="size-5" aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="absolute right-0 z-40 mt-1 w-44 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl">
+          <WipeDataButton
+            className="h-11 w-full justify-start px-3 text-sm text-[#f4f4f5] hover:text-white"
+            onWiped={() => setOpen(false)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default ToolBar;
