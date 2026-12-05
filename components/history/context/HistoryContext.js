@@ -129,7 +129,11 @@ export function HistoryProvider({ children, history }) {
   const setRegex = useCallback((value) => writeView({ regex: Boolean(value) }), []);
   const setPage = useCallback((value) => writeView({ page: value }), []);
   const setItemsPerPage = useCallback((value) => writeView({ per: value, page: 1 }), []);
-  const setSortBy = useCallback((value) => writeView({ sort: value, page: 1 }), []);
+  const setSortBy = useCallback((value) => {
+    const current = parseViewState(new URLSearchParams(window.location.search));
+    const sort = typeof value === 'function' ? value(current.sort) : value;
+    writeView({ sort, page: 1 });
+  }, []);
   const setStartDate = useCallback((value) => writeView({ from: calendarDayKey(value), page: 1 }), []);
   const setEndDate = useCallback((value) => writeView({ to: calendarDayKey(value), page: 1 }), []);
   const setFilteredEventTypes = useCallback(
