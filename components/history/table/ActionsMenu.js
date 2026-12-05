@@ -57,12 +57,14 @@ const ActionsMenu = memo(function ActionsMenu({ event }) {
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Copy</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
-            {Object.keys(COPY_TYPES).map((type) => (
-              <DropdownMenuItem key={type} onClick={() => handleCopy(type)}>
-                <FaCopy className="size-3" />
-                {capitalizeFirstLetter(type)}
-              </DropdownMenuItem>
-            ))}
+            {Object.entries(COPY_TYPES)
+              .filter(([, config]) => config.getValue(event))
+              .map(([type, config]) => (
+                <DropdownMenuItem key={type} onClick={() => handleCopy(type)}>
+                  <FaCopy className="size-3" />
+                  {config.label || capitalizeFirstLetter(type)}
+                </DropdownMenuItem>
+              ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub>

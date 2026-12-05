@@ -14,6 +14,7 @@ import {
   PopoverTrigger,
 } from '../../ui/popover';
 import { CalendarIcon, X } from 'lucide-react';
+import { calendarDayKey } from '@/lib/time';
 
 const Calendar = dynamic(
   () => import('../../ui/calendar').then((m) => m.Calendar),
@@ -60,7 +61,7 @@ const DateRangePicker = memo(function DateRangePicker() {
           >
             <CalendarIcon className="size-4" />
             {hasDateFilter && (
-              <span>{`${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}`}</span>
+              <span className="tabular-nums">{`${calendarDayKey(startDate)} – ${calendarDayKey(endDate)}`}</span>
             )}
           </Button>
         </PopoverTrigger>
@@ -78,11 +79,13 @@ const DateRangePicker = memo(function DateRangePicker() {
       </div>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
+          key={`${dateRange.minDate.getTime()}-${dateRange.maxDate.getTime()}`}
           mode="range"
+          defaultMonth={dateRange.maxDate}
+          startMonth={dateRange.minDate}
+          endMonth={dateRange.maxDate}
           selected={{ from: startDate, to: endDate }}
           onSelect={handleSelect}
-          fromDate={dateRange.minDate}
-          toDate={dateRange.maxDate}
           numberOfMonths={1}
         />
       </PopoverContent>

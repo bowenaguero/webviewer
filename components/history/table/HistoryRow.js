@@ -5,14 +5,19 @@ import { GeistMono } from 'geist/font/mono';
 import { TableCell, TableRow } from '../../ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 import { capitalizeFirstLetter } from '@/lib/helpers';
+import { formatTimestamp } from '@/lib/time';
 import EventIcon from '../../event/EventIcon';
+import { useHistoryFilters } from '../context/HistoryContext';
 import ActionsMenu from './ActionsMenu';
 import { COL_WIDTHS } from './config';
+import HighlightedText from './HighlightedText';
 import { useItemDetails } from '@/hooks';
 
 const HistoryRow = memo(function HistoryRow({ item }) {
+  const { search, regex, timeZone } = useHistoryFilters();
   const { hasEventDetails, hasAdditionalFields, hasDetails, detailsText } =
     useItemDetails(item);
+  const when = formatTimestamp(item.visitTime, timeZone);
 
   // Pre-compute formatted dates for tooltip to avoid creating Date objects in render
   const tooltipDates = useMemo(
@@ -35,9 +40,9 @@ const HistoryRow = memo(function HistoryRow({ item }) {
         <ActionsMenu event={item} />
       </TableCell>
       <TableCell
-        className={`${COL_WIDTHS.time} text-gray-500 text-sm px-3 py-1.5 whitespace-nowrap`}
+        className={`${COL_WIDTHS.time} text-gray-500 text-sm px-3 py-1.5 whitespace-nowrap tabular-nums`}
       >
-        <span className="block">{item.visitTimeFormatted}</span>
+        <span className="block">{when}</span>
       </TableCell>
       <TableCell className={`${COL_WIDTHS.type} px-2 py-1.5`}>
         <div className="flex items-center gap-1.5">
@@ -50,15 +55,29 @@ const HistoryRow = memo(function HistoryRow({ item }) {
       <TableCell className={`${COL_WIDTHS.url} px-3 py-1.5`}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <span
-              className={'text-sm text-gray-300 truncate block cursor-default'}
-            >
-              {item.url}
+            <span className="block min-w-0 cursor-default">
+              <HighlightedText
+                text={item.url}
+                query={search}
+                regex={regex}
+                className="block truncate text-sm text-gray-300"
+              />
+              {item.eventType === 'Download' && item.referrer && (
+                <span className="mt-0.5 block truncate text-[10px] text-gray-600">
+                  Referrer {item.referrer}
+                </span>
+              )}
             </span>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="max-w-xl">
             <div className="space-y-2">
               <p className="break-all text-sm">{item.url}</p>
+              {item.referrer && (
+                <p className="break-all text-xs text-gray-400">Referrer {item.referrer}</p>
+              )}
+              {item.filePath && (
+                <p className="break-all text-xs text-gray-400">Path {item.filePath}</p>
+              )}
               <div className="border-t border-gray-700 pt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                 <div>
                   <span className="text-gray-400">URL Visits:</span>{' '}
@@ -94,12 +113,13 @@ const HistoryRow = memo(function HistoryRow({ item }) {
           {/* Line 1: Title */}
           <Tooltip>
             <TooltipTrigger asChild>
-              <span
-                className={
-                  'text-sm text-gray-400 truncate block cursor-default'
-                }
-              >
-                {item.title || 'Untitled'}
+              <span className="block min-w-0 cursor-default">
+                <HighlightedText
+                  text={item.fileName || item.title || 'Untitled'}
+                  query={search}
+                  regex={regex}
+                  className="block truncate text-sm text-gray-400"
+                />
               </span>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-lg">

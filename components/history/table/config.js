@@ -3,10 +3,10 @@ import { EXTERNAL_URLS } from '@/lib/constants/index';
 // Column widths for desktop table (must add up to 100%)
 export const COL_WIDTHS = {
   actions: 'w-[3%]',
-  time: 'w-[18%]',
+  time: 'w-[22%]',
   type: 'w-[12%]',
-  url: 'w-[35%]',
-  title: 'w-[32%]',
+  url: 'w-[33%]',
+  title: 'w-[30%]',
 };
 
 // Copy action configurations for ActionsMenu
@@ -22,6 +22,11 @@ export const COPY_TYPES = {
   domain: {
     getValue: (event) => event.domain,
     description: 'Domain copied to clipboard',
+  },
+  path: {
+    label: 'File path',
+    getValue: (event) => event.filePath || '',
+    description: 'File path copied to clipboard',
   },
 };
 

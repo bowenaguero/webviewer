@@ -59,12 +59,12 @@ test.describe('Search Functionality', () => {
     expect(pageContent.toLowerCase()).toContain('github');
   });
 
-  test('should support regex search patterns', async ({ page }) => {
+  test('should support regex search patterns when regex is on', async ({ page }) => {
     const searchInput = page.getByPlaceholder(/search/i).first();
 
-    // Use regex pattern to match github OR google
+    await page.getByRole('button', { name: 'Regex search off' }).click();
     await searchInput.fill('(github|google)');
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(400);
 
     const count = await getVisibleRowCount(page);
     expect(count).toBeGreaterThan(0);

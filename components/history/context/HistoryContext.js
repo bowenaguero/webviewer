@@ -3,47 +3,75 @@
 import {
   createContext,
   useContext,
-  useState,
   useMemo,
   useDeferredValue,
   useTransition,
   useCallback,
+  useSyncExternalStore,
 } from 'react';
-import { boundsForCalendarRange, combinedFilter } from '@/lib/filters';
-import { DEFAULT_RANGE_FILTERS } from '@/config/filters';
+import { combinedFilter } from '@/lib/filters';
 import { useStatsBounds } from '@/hooks';
+import {
+  boundsForZoneRange,
+  calendarDayKey,
+  dateFromDayKey,
+  readStoredTimeZone,
+  storeTimeZone,
+} from '@/lib/time';
+import { parseViewState, serializeViewState } from '@/lib/view-state';
 
-// Split contexts to minimize re-renders
 const HistoryDataContext = createContext(null);
 const HistoryFiltersContext = createContext(null);
 const HistoryPaginationContext = createContext(null);
 
+const LOCATION_EVENT = 'webviewer:location';
+const TIME_ZONE_EVENT = 'webviewer:time-zone';
+
+function subscribeLocation(callback) {
+  window.addEventListener('popstate', callback);
+  window.addEventListener(LOCATION_EVENT, callback);
+  return () => {
+    window.removeEventListener('popstate', callback);
+    window.removeEventListener(LOCATION_EVENT, callback);
+  };
+}
+
+function subscribeTimeZone(callback) {
+  window.addEventListener(TIME_ZONE_EVENT, callback);
+  return () => window.removeEventListener(TIME_ZONE_EVENT, callback);
+}
+
+function writeView(patch) {
+  const current = parseViewState(new URLSearchParams(window.location.search));
+  const next = { ...current, ...patch };
+  const query = serializeViewState(next).toString();
+  const nextSearch = query ? `?${query}` : '';
+  if (nextSearch === window.location.search) return;
+  const path = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+  window.history.replaceState(null, '', path);
+  window.dispatchEvent(new Event(LOCATION_EVENT));
+}
+
 export function HistoryProvider({ children, history }) {
-  // Pagination state
-  const [page, setPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(15);
-
-  // Filter state
-  const [sortBy, setSortBy] = useState('desc');
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
-  const [filteredEventTypes, setFilteredEventTypes] = useState({ value: [] });
-  const [search, setSearch] = useState('');
-  const [searching, setSearching] = useState(false);
+  const locationSearch = useSyncExternalStore(
+    subscribeLocation,
+    () => window.location.search,
+    () => '',
+  );
+  const timeZone = useSyncExternalStore(subscribeTimeZone, readStoredTimeZone, () => 'utc');
+  const view = useMemo(
+    () => parseViewState(new URLSearchParams(locationSearch)),
+    [locationSearch],
+  );
   const [isPending, startTransition] = useTransition();
-  const [rangeFilters, setRangeFilters] = useState(DEFAULT_RANGE_FILTERS);
+  const deferredSearch = useDeferredValue(view.q);
 
-  // Defer the search value to keep UI responsive
-  const deferredSearch = useDeferredValue(search);
-
-  // Pre-sort the history once (most queries want desc order)
   const sortedHistory = useMemo(() => {
     const sorted = [...history];
     sorted.sort((a, b) => b.visitTime - a.visitTime);
     return sorted;
   }, [history]);
 
-  // Calculate date range from raw history (O(n) but only once)
   const dateRange = useMemo(() => {
     if (history.length === 0) {
       return { minDate: new Date(), maxDate: new Date() };
@@ -54,72 +82,74 @@ export function HistoryProvider({ children, history }) {
       if (item.visitTime < min) min = item.visitTime;
       if (item.visitTime > max) max = item.visitTime;
     }
-    return {
-      minDate: new Date(min),
-      maxDate: new Date(max),
-    };
+    return { minDate: new Date(min), maxDate: new Date(max) };
   }, [history]);
 
-  // Extract unique event types once
   const eventTypes = useMemo(() => {
     const types = new Set();
-    for (const item of history) {
-      types.add(item.eventType);
-    }
+    for (const item of history) types.add(item.eventType);
     return [...types];
   }, [history]);
 
-  // Calculate statistics bounds for range sliders
   const statsBounds = useStatsBounds(history);
+  const startDate = useMemo(() => dateFromDayKey(view.from), [view.from]);
+  const endDate = useMemo(() => dateFromDayKey(view.to), [view.to]);
+  const filteredEventTypes = useMemo(() => ({ value: view.types }), [view.types]);
 
-  // Process history with combined filter (single iteration)
   const processedHistory = useMemo(() => {
-    // Start with pre-sorted data (desc) or reverse for asc
-    const source = sortBy === 'desc' ? sortedHistory : [...sortedHistory].reverse();
-    const { start, end } = boundsForCalendarRange(startDate, endDate);
+    const source = view.sort === 'desc' ? sortedHistory : [...sortedHistory].reverse();
+    const { start, end } = boundsForZoneRange(startDate, endDate, timeZone);
     return combinedFilter(source, {
       eventTypes: filteredEventTypes,
       search: deferredSearch,
+      regex: view.regex,
       startDate: start,
       endDate: end,
-      rangeFilters,
+      rangeFilters: view.ranges,
     });
   }, [
     sortedHistory,
-    sortBy,
+    view.sort,
     filteredEventTypes,
     deferredSearch,
+    view.regex,
     startDate,
     endDate,
-    rangeFilters,
+    timeZone,
+    view.ranges,
   ]);
 
   const totalCount = processedHistory.length;
-  const startIndex = (page - 1) * itemsPerPage;
-  const currentItems = processedHistory.slice(
-    startIndex,
-    startIndex + itemsPerPage,
-  );
+  const startIndex = (view.page - 1) * view.per;
+  const currentItems = processedHistory.slice(startIndex, startIndex + view.per);
 
-  // Wrap setSearch to use transition
-  const handleSetSearch = useCallback((value) => {
-    setSearching(true);
-    startTransition(() => {
-      setSearch(value);
-      setSearching(false);
-    });
+  const setSearch = useCallback((value) => {
+    startTransition(() => writeView({ q: value }));
+  }, []);
+  const setRegex = useCallback((value) => writeView({ regex: Boolean(value) }), []);
+  const setPage = useCallback((value) => writeView({ page: value }), []);
+  const setItemsPerPage = useCallback((value) => writeView({ per: value, page: 1 }), []);
+  const setSortBy = useCallback((value) => {
+    const current = parseViewState(new URLSearchParams(window.location.search));
+    const sort = typeof value === 'function' ? value(current.sort) : value;
+    writeView({ sort, page: 1 });
+  }, []);
+  const setStartDate = useCallback((value) => writeView({ from: calendarDayKey(value), page: 1 }), []);
+  const setEndDate = useCallback((value) => writeView({ to: calendarDayKey(value), page: 1 }), []);
+  const setFilteredEventTypes = useCallback(
+    (value) => writeView({ types: value?.value || [], page: 1 }),
+    [],
+  );
+  const setRangeFilters = useCallback((value) => {
+    const current = parseViewState(new URLSearchParams(window.location.search));
+    const ranges = typeof value === 'function' ? value(current.ranges) : value;
+    writeView({ ranges, page: 1 });
+  }, []);
+  const setTimeZone = useCallback((value) => {
+    storeTimeZone(value);
+    window.dispatchEvent(new Event(TIME_ZONE_EVENT));
   }, []);
 
-  // Stable setters wrapped in useCallback
-  const stableSetPage = useCallback((v) => setPage(v), []);
-  const stableSetItemsPerPage = useCallback((v) => setItemsPerPage(v), []);
-  const stableSetSortBy = useCallback((v) => setSortBy(v), []);
-  const stableSetStartDate = useCallback((v) => setStartDate(v), []);
-  const stableSetEndDate = useCallback((v) => setEndDate(v), []);
-  const stableSetFilteredEventTypes = useCallback((v) => setFilteredEventTypes(v), []);
-  const stableSetRangeFilters = useCallback((v) => setRangeFilters(v), []);
-
-  // Memoize context values to prevent unnecessary re-renders
   const dataValue = useMemo(
     () => ({
       history,
@@ -129,7 +159,8 @@ export function HistoryProvider({ children, history }) {
       eventTypes,
       dateRange,
       statsBounds,
-      searching: searching || isPending,
+      ready: true,
+      searching: isPending || deferredSearch !== view.q,
     }),
     [
       history,
@@ -139,50 +170,59 @@ export function HistoryProvider({ children, history }) {
       eventTypes,
       dateRange,
       statsBounds,
-      searching,
       isPending,
+      deferredSearch,
+      view.q,
     ],
   );
 
   const filtersValue = useMemo(
     () => ({
-      sortBy,
-      setSortBy: stableSetSortBy,
+      sortBy: view.sort,
+      setSortBy,
       startDate,
-      setStartDate: stableSetStartDate,
+      setStartDate,
       endDate,
-      setEndDate: stableSetEndDate,
+      setEndDate,
       filteredEventTypes,
-      setFilteredEventTypes: stableSetFilteredEventTypes,
-      rangeFilters,
-      setRangeFilters: stableSetRangeFilters,
-      search,
-      setSearch: handleSetSearch,
+      setFilteredEventTypes,
+      rangeFilters: view.ranges,
+      setRangeFilters,
+      search: view.q,
+      setSearch,
+      regex: view.regex,
+      setRegex,
+      timeZone,
+      setTimeZone,
     }),
     [
-      sortBy,
-      stableSetSortBy,
+      view.sort,
+      setSortBy,
       startDate,
-      stableSetStartDate,
+      setStartDate,
       endDate,
-      stableSetEndDate,
+      setEndDate,
       filteredEventTypes,
-      stableSetFilteredEventTypes,
-      rangeFilters,
-      stableSetRangeFilters,
-      search,
-      handleSetSearch,
+      setFilteredEventTypes,
+      view.ranges,
+      setRangeFilters,
+      view.q,
+      setSearch,
+      view.regex,
+      setRegex,
+      timeZone,
+      setTimeZone,
     ],
   );
 
   const paginationValue = useMemo(
     () => ({
-      page,
-      setPage: stableSetPage,
-      itemsPerPage,
-      setItemsPerPage: stableSetItemsPerPage,
+      page: view.page,
+      setPage,
+      itemsPerPage: view.per,
+      setItemsPerPage,
     }),
-    [page, stableSetPage, itemsPerPage, stableSetItemsPerPage],
+    [view.page, setPage, view.per, setItemsPerPage],
   );
 
   return (
@@ -196,7 +236,6 @@ export function HistoryProvider({ children, history }) {
   );
 }
 
-// Hook for components that only need data (read-only)
 export function useHistoryData() {
   const context = useContext(HistoryDataContext);
   if (!context) {
@@ -205,7 +244,6 @@ export function useHistoryData() {
   return context;
 }
 
-// Hook for components that need filter controls
 export function useHistoryFilters() {
   const context = useContext(HistoryFiltersContext);
   if (!context) {
@@ -214,7 +252,6 @@ export function useHistoryFilters() {
   return context;
 }
 
-// Hook for components that need pagination controls
 export function useHistoryPagination() {
   const context = useContext(HistoryPaginationContext);
   if (!context) {

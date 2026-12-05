@@ -12,22 +12,24 @@ import FilterBy from './FilterBy';
 import ItemsPerPage from './ItemsPerPage';
 import SearchBar from './SearchBar';
 import SortBy from './SortBy';
+import TimeZoneToggle from './TimeZoneToggle';
 import WipeDataButton from './WipeDataButton';
 
 const ToolBar = memo(function ToolBar() {
   const { totalCount } = useHistoryData();
-  const { sortBy, setSortBy, search, setSearch } = useHistoryFilters();
+  const { sortBy, setSortBy } = useHistoryFilters();
   const { page, setPage, itemsPerPage, setItemsPerPage } = useHistoryPagination();
 
   return (
     <div className="mt-5 flex flex-col gap-3">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-5">
         <div className="order-1 w-full md:order-2 md:w-[30%] flex justify-center">
-          <SearchBar setSearch={setSearch} search={search} />
+          <SearchBar />
         </div>
 
         <div className="order-2 flex items-center justify-between gap-3 md:order-3 md:w-[30%] md:justify-end md:gap-5">
           <div className="flex items-center gap-2 md:gap-5">
+            <TimeZoneToggle />
             <DateRangePicker />
             <FilterBy />
           </div>
