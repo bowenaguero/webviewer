@@ -1,4 +1,7 @@
 import { readFileSync } from 'fs';
+import os from 'os';
+import path from 'path';
+import Database from 'better-sqlite3';
 import { test, expect } from '@playwright/test';
 import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad, getVisibleRowCount } from './helpers/fixtures.js';
 
@@ -143,17 +146,52 @@ test.describe('Chrome History Upload', () => {
       buffer: Buffer.from('This is not a valid SQLite database file'),
     });
 
-    // Wait a moment for any error handling
-    await page.waitForTimeout(2000);
+    await expect(page.getByText('This file is not a SQLite database')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose another file' })).toBeVisible();
+    await expect(page).not.toHaveURL(/\/viewer/);
+  });
 
-    // Should either:
-    // 1. Stay on home page (file rejected)
-    // 2. Show an error toast/message
-    const url = page.url();
-    const hasError = await page.locator('[class*="toast"], [role="alert"], [class*="error"]').count();
+  test('shows a summary and waits for View history', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
 
-    // Either still on home page or showing an error is acceptable
-    const onHomePage = !url.includes('/viewer');
-    expect(onHomePage || hasError > 0).toBeTruthy();
+    await expect(page.getByText('chrome-history-sample.db')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
+    await expect(page.getByText(/\d+ visits/)).toBeVisible();
+    await expect(page).not.toHaveURL(/\/viewer/);
+  });
+
+  test('explains an empty database and offers another file', async ({ page }) => {
+    const emptyPath = path.join(os.tmpdir(), 'webviewer-empty-history.sqlite');
+    const database = new Database(emptyPath);
+    database.exec('CREATE TABLE meta (id INTEGER)');
+    database.close();
+
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(emptyPath);
+
+    await expect(page.getByText('This file has no history rows.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose another file' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
+  });
+
+  test('confirms before wiping saved history', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
+
+    await page.getByRole('button', { name: 'Wipe saved history' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Wipe saved history?')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Wipe saved history' }).click();
+    await page.getByRole('button', { name: 'Wipe history' }).click();
+    await expect(page.getByText('Saved history wiped.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
 });

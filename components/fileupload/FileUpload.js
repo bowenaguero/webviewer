@@ -1,51 +1,104 @@
 'use client';
 
-import { memo, useCallback, useEffect } from 'react';
+import HelpMenu from './HelpMenu';
+import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
+import { Button } from '@/components/ui/button';
+import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
 import { isSqliteHeader } from '@/lib/sqlite';
+import {
+  formatFileSize,
+  formatTypeCounts,
+  formatVisitRange,
+  guessBrowserLabel,
+  stageLabel,
+} from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
 import { FaUpload } from 'react-icons/fa';
-import { toast } from 'sonner';
-import HomeNavBar from './HomeNavBar';
+import Link from 'next/link';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-const FileUpload = memo(function FileUpload({
-  onHistoryLoaded,
-  setIsProcessing,
-  setProgress,
-}) {
-  const { parseHistory, progress, error, isProcessing } = useHistoryWorker();
+function stagePercent(progress) {
+  const floors = {
+    reading: 8,
+    init: 18,
+    counting: 28,
+    collecting: 40,
+    stats: 62,
+    streaming: 70,
+    processing: 70,
+    complete: 100,
+  };
+  return Math.max(progress?.percent || 0, floors[progress?.stage] || 0);
+}
 
-  // Propagate processing state to parent
+function useDisplayedPercent(target, active) {
+  const shownRef = useRef(0);
+  const [shown, setShown] = useState(0);
+  const reduce =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   useEffect(() => {
-    setIsProcessing?.(isProcessing);
-  }, [isProcessing, setIsProcessing]);
-
-  // Propagate progress to parent
-  useEffect(() => {
-    setProgress?.(progress);
-  }, [progress, setProgress]);
-
-  // Handle completion
-  useEffect(() => {
-    if (progress?.stage === 'complete') {
-      onHistoryLoaded?.();
+    if (!active) {
+      shownRef.current = 0;
+      return undefined;
     }
-  }, [progress, onHistoryLoaded]);
 
-  // Handle errors
-  useEffect(() => {
-    if (error) {
-      toast.error('Error', {
-        description: error.message || 'Error processing file',
-      });
+    if (reduce) {
+      shownRef.current = target;
+      const frame = requestAnimationFrame(() => setShown(target));
+      return () => cancelAnimationFrame(frame);
     }
-  }, [error]);
+
+    let frame;
+    const tick = () => {
+      const goal = Math.max(target, shownRef.current);
+      const delta = goal - shownRef.current;
+      const next = Math.abs(delta) < 0.4 ? goal : shownRef.current + delta * 0.18;
+      shownRef.current = next;
+      setShown(next);
+      if (next !== goal) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, active, reduce]);
+
+  if (!active) return 0;
+  return reduce ? target : shown;
+}
+
+const FileUpload = memo(function FileUpload() {
+  const { parseHistory, progress, error, summary, isProcessing, reset } =
+    useHistoryWorker();
+  const { hasData } = useHasStoredHistory();
+  const viewRef = useRef(null);
+  const [fileMeta, setFileMeta] = useState(null);
+  const [localError, setLocalError] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  const parsing = isProcessing;
+  const succeeded = !parsing && !error && !localError && summary?.total > 0;
+  const empty = !parsing && !error && !localError && summary?.total === 0;
+  const failed = !parsing && (localError || error);
+  const shownPercent = useDisplayedPercent(stagePercent(progress), parsing);
+
+  useEffect(() => {
+    if (!succeeded) return;
+    if (window.matchMedia('(pointer: fine)').matches) {
+      viewRef.current?.focus();
+    }
+  }, [succeeded]);
 
   const onDrop = useCallback(
     async (acceptedFiles) => {
+      setNotice('');
+      setLocalError(null);
+
       if (acceptedFiles.length === 0) {
-        toast.error('Error', {
-          description: 'No file selected',
+        setLocalError({
+          title: 'No file selected',
+          detail: 'Choose a History, places.sqlite, or History.db file.',
         });
         return;
       }
@@ -53,38 +106,177 @@ const FileUpload = memo(function FileUpload({
       const file = acceptedFiles[0];
       const header = new Uint8Array(await file.slice(0, 15).arrayBuffer());
       if (!isSqliteHeader(header)) {
-        toast.error('Not a history database', {
-          description:
-            'Drop the History file, History.db, or places.sqlite from the browser profile.',
+        setFileMeta({
+          name: file.name,
+          size: file.size,
+          browser: guessBrowserLabel(file.name),
+        });
+        setLocalError({
+          title: 'This file is not a SQLite database',
+          detail: 'Choose a History, places.sqlite, or History.db file.',
         });
         return;
       }
 
+      setFileMeta({
+        name: file.name,
+        size: file.size,
+        browser: guessBrowserLabel(file.name),
+      });
       await parseHistory(file);
     },
     [parseHistory],
   );
 
-  const { getRootProps, getInputProps } = useDropzone({
+  const { getRootProps, getInputProps, open } = useDropzone({
     onDrop,
     multiple: false,
+    disabled: parsing,
+    noClick: false,
   });
 
+  const chooseAnother = () => {
+    setLocalError(null);
+    open();
+  };
+
+  const handleWiped = () => {
+    reset();
+    setFileMeta(null);
+    setLocalError(null);
+    setNotice('Saved history wiped.');
+  };
+
+  const browserLabel = succeeded
+    ? summary.browser || fileMeta?.browser || 'Browser history'
+    : fileMeta?.browser;
+
   return (
-    <div className="flex flex-col items-center gap-5">
+    <div className="flex w-[300px] flex-col items-stretch gap-4 sm:w-[400px] md:w-[500px]">
+      <div className="flex justify-end">
+        <HelpMenu />
+      </div>
+
       <div
         {...getRootProps({ 'aria-label': 'Upload browser history file' })}
-        className="w-[300px] sm:w-[400px] md:w-[500px] h-[200px] sm:h-[250px] md:h-[300px] border-2 border-dashed rounded-lg cursor-pointer hover:border-blue-500 hover:bg-gray-900 transition-all duration-200 flex items-center justify-center"
+        className="flex h-[200px] w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 hover:border-blue-500 hover:bg-gray-900 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent sm:h-[250px] md:h-[300px]"
+        aria-disabled={parsing || undefined}
       >
-        <input
-          {...getInputProps({ 'aria-label': 'Upload browser history file' })}
-        />
+        <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
         <div className="flex flex-col items-center gap-3">
           <FaUpload size={40} aria-hidden="true" />
           <p className="text-sm text-gray-400">Drop a browser history file</p>
         </div>
       </div>
-      <HomeNavBar />
+
+      <div aria-live="polite" className="min-h-6 text-center">
+        {notice && <p className="text-sm text-gray-400">{notice}</p>}
+
+        {fileMeta && (parsing || succeeded || empty || failed) && (
+          <p className="truncate text-sm text-gray-200" title={fileMeta.name}>
+            <span translate="no">{fileMeta.name}</span>
+            <span className="text-gray-500">
+              {' '}
+              {formatFileSize(fileMeta.size)}
+              {browserLabel ? `, ${browserLabel}` : ''}
+            </span>
+          </p>
+        )}
+
+        {parsing && (
+          <div className="mt-3">
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(shownPercent)}
+              aria-valuetext={stageLabel(progress?.stage)}
+              className="h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
+            >
+              <div
+                className="h-full w-full origin-left bg-gray-200 motion-safe:transition-transform motion-safe:duration-300"
+                style={{ transform: `scaleX(${Math.max(shownPercent, 2) / 100})` }}
+              />
+            </div>
+            <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage)}</p>
+          </div>
+        )}
+
+        {succeeded && (
+          <div className="mt-2 space-y-1">
+            <p className="text-sm tabular-nums text-gray-300">
+              {formatTypeCounts(summary.eventTypes)}
+            </p>
+            {formatVisitRange(summary.earliest, summary.latest) && (
+              <p className="text-xs tabular-nums text-gray-500">
+                {formatVisitRange(summary.earliest, summary.latest)}
+              </p>
+            )}
+          </div>
+        )}
+
+        {empty && (
+          <div className="mt-2 space-y-3">
+            <p className="text-sm text-gray-300">This file has no history rows.</p>
+            <Button variant="secondary" onClick={chooseAnother}>
+              Choose another file
+            </Button>
+          </div>
+        )}
+
+        {failed && (
+          <div className="mt-2 space-y-3">
+            <p className="text-sm text-gray-200">
+              {localError?.title || 'This file could not be read'}
+            </p>
+            <p className="text-xs text-gray-500">
+              {localError?.detail ||
+                error?.message ||
+                'Choose a History, places.sqlite, or History.db file.'}
+            </p>
+            <Button variant="secondary" onClick={chooseAnother}>
+              Choose another file
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col items-center gap-2">
+        {succeeded && (
+          <Button asChild>
+            <Link ref={viewRef} href="/viewer">
+              View history
+            </Link>
+          </Button>
+        )}
+        {!succeeded && !parsing && hasData && (
+          <Button variant="secondary" asChild>
+            <Link href="/viewer">View saved history</Link>
+          </Button>
+        )}
+        {hasData && !parsing && (
+          <WipeDataButton label="Wipe saved history" onWiped={handleWiped} />
+        )}
+      </div>
+
+      <div className="flex justify-center gap-4 text-xs text-gray-600">
+        <a
+          href="https://github.com/bowenaguero/webviewer"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+        >
+          GitHub
+        </a>
+        <a
+          href="https://buymeacoffee.com/bowenaguero"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+        >
+          Coffee
+        </a>
+      </div>
     </div>
   );
 });
