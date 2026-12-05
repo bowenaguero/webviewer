@@ -2,10 +2,10 @@
 
 import { Input } from '../../ui/input';
 import { Button } from '../../ui/button';
+import { IconTooltip } from '@/components/ui/close-button';
 import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
 import { useCallback, useRef, useState } from 'react';
-import { FaSearch } from 'react-icons/fa';
-import { X } from 'lucide-react';
+import { Regex, Search, X } from 'lucide-react';
 import { mergeQuery, parseQuery, removeClause } from '@/lib/query';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 
@@ -72,7 +72,7 @@ export default function SearchBar() {
   return (
     <div className="flex w-full items-center gap-2">
       <div className="relative flex-1">
-        <FaSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500" />
+        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
         <Input
           value={inputValue}
           id="history-search"
@@ -84,28 +84,32 @@ export default function SearchBar() {
           onChange={handleChange}
         />
         {inputValue && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="absolute right-1 top-1/2 -translate-y-1/2 hover:bg-transparent hover:opacity-50"
-            onClick={handleClear}
-            aria-label="Clear search"
-          >
-            <X className="size-4" />
-          </Button>
+          <IconTooltip label="Clear search">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-1 top-1/2 size-9 -translate-y-1/2 text-gray-200 hover:bg-white/10"
+              onClick={handleClear}
+              aria-label="Clear search"
+              title="Clear search"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </Button>
+          </IconTooltip>
         )}
       </div>
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
+        variant="outline"
         aria-pressed={regex}
         aria-label={regex ? 'Regex search on' : 'Regex search off'}
+        title={regex ? 'Regular expression search is on' : 'Search with a regular expression'}
         onClick={handleRegex}
-        className={`h-11 shrink-0 px-2 text-xs md:h-10 ${
-          regex ? 'text-gray-100' : 'text-gray-500'
-        } hover:bg-transparent hover:text-gray-200`}
+        className={`h-11 shrink-0 border-white/20 px-3 md:h-10 ${
+          regex ? 'bg-[#3f3f4a] text-white' : 'bg-transparent text-[#d4d4d8]'
+        }`}
       >
+        <Regex className="size-4" aria-hidden="true" />
         Regex
       </Button>
     </div>

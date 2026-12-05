@@ -11,6 +11,7 @@ const SeenOnceSwitch = memo(function SeenOnceSwitch() {
       type="button"
       role="switch"
       aria-checked={once}
+      title={once ? 'Showing only hosts seen once' : 'Only show hosts that appear once'}
       onClick={() => setOnce(!once)}
       className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-white/15 bg-[#1c1c22] px-3 text-left text-sm font-medium text-[#f4f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
     >

@@ -3,6 +3,7 @@
 import { memo, useCallback, useMemo } from 'react';
 import { Button } from '../../ui/button';
 import { PAGINATION } from './config';
+import { IconTooltip } from '@/components/ui/close-button';
 import {
   ChevronFirst,
   ChevronLast,
@@ -58,27 +59,12 @@ const PaginationMenu = memo(function PaginationMenu({
 
   return (
     <div className="flex items-center gap-1">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={handleFirst}
-        disabled={!canGoPrev}
-        className="text-gray-400 hover:bg-gray-800"
-        aria-label="First page"
-      >
-        <ChevronFirst className="size-4" />
-      </Button>
-
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={handlePrev}
-        disabled={!canGoPrev}
-        className="text-gray-400 hover:bg-gray-800"
-        aria-label="Previous page"
-      >
-        <ChevronLeft className="size-4" />
-      </Button>
+      <PageButton label="First page" onClick={handleFirst} disabled={!canGoPrev}>
+        <ChevronFirst className="size-4" aria-hidden="true" />
+      </PageButton>
+      <PageButton label="Previous page" onClick={handlePrev} disabled={!canGoPrev}>
+        <ChevronLeft className="size-4" aria-hidden="true" />
+      </PageButton>
 
       {style !== 'compact' && (
         <>
@@ -107,29 +93,31 @@ const PaginationMenu = memo(function PaginationMenu({
         <span className="text-gray-500 text-sm px-2">{page}</span>
       )}
 
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={handleNext}
-        disabled={!canGoNext}
-        className="text-gray-400 hover:bg-gray-800"
-        aria-label="Next page"
-      >
-        <ChevronRight className="size-4" />
-      </Button>
-
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={handleLast}
-        disabled={!canGoNext}
-        className="text-gray-400 hover:bg-gray-800"
-        aria-label="Last page"
-      >
-        <ChevronLast className="size-4" />
-      </Button>
+      <PageButton label="Next page" onClick={handleNext} disabled={!canGoNext}>
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </PageButton>
+      <PageButton label="Last page" onClick={handleLast} disabled={!canGoNext}>
+        <ChevronLast className="size-4" aria-hidden="true" />
+      </PageButton>
     </div>
   );
 });
+
+function PageButton({ label, children, ...props }) {
+  return (
+    <IconTooltip label={label}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={label}
+        title={label}
+        className="size-11 text-gray-200 hover:bg-white/10 md:size-8"
+        {...props}
+      >
+        {children}
+      </Button>
+    </IconTooltip>
+  );
+}
 
 export default PaginationMenu;

@@ -12,14 +12,17 @@ export const COL_WIDTHS = {
 // Copy action configurations for ActionsMenu
 export const COPY_TYPES = {
   event: {
+    label: 'event JSON',
     getValue: (event) => JSON.stringify(event),
     description: 'Event copied to clipboard',
   },
   url: {
+    label: 'URL',
     getValue: (event) => event.url,
     description: 'URL copied to clipboard',
   },
   domain: {
+    label: 'host',
     getValue: (event) => event.domain,
     description: 'Domain copied to clipboard',
   },

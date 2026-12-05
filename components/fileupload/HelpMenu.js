@@ -2,9 +2,8 @@
 
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { AlertTriangle, X } from 'lucide-react';
-import { FaQuestionCircle } from 'react-icons/fa';
+import { CloseButton, IconTooltip } from '@/components/ui/close-button';
+import { AlertTriangle, CircleQuestionMark } from 'lucide-react';
 import {
   HELP_FILE_NOTE,
   HELP_FILES,
@@ -21,21 +20,18 @@ export default function HelpMenu() {
 
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Help"
-            aria-haspopup="dialog"
-            onClick={open}
-            className="size-[30px] text-muted-foreground hover:bg-transparent hover:text-foreground"
-          >
-            <FaQuestionCircle className="size-4" aria-hidden="true" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">Help</TooltipContent>
-      </Tooltip>
+      <IconTooltip label="Open help">
+        <Button
+          variant="ghost"
+          aria-label="Help"
+          aria-haspopup="dialog"
+          onClick={open}
+          className="h-11 px-3 text-gray-200 hover:bg-white/10 hover:text-white md:h-9"
+        >
+          <CircleQuestionMark className="size-4" aria-hidden="true" />
+          Help
+        </Button>
+      </IconTooltip>
       <dialog
         ref={dialogRef}
         aria-labelledby="help-title"
@@ -45,15 +41,7 @@ export default function HelpMenu() {
           <h2 id="help-title" className="text-sm font-medium text-gray-100">
             Help
           </h2>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close help"
-            onClick={close}
-            className="text-gray-400 hover:bg-transparent hover:text-gray-100"
-          >
-            <X className="size-4" />
-          </Button>
+          <CloseButton label="Close help" onClick={close} />
         </div>
 
         <div className="px-4 py-3">

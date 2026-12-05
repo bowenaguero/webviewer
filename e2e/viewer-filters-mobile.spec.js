@@ -35,7 +35,7 @@ test.describe('Mobile filters sheet', () => {
     await expect(page.locator('article').first()).not.toHaveText(beforeSort);
 
     await openFilters(page);
-    await sheet.getByRole('button', { name: '50 items per page' }).tap();
+    await sheet.getByRole('button', { name: 'Show 50 rows per page' }).tap();
     await sheet.getByRole('button', { name: 'Show 24 results' }).tap();
     await expect(page.locator('article')).toHaveCount(24);
 
@@ -84,10 +84,10 @@ test.describe('Mobile filters sheet', () => {
     await expect.poll(() => resultCount(sheet)).not.toBe(24);
     expect(await resultCount(sheet)).toBeGreaterThan(0);
 
-    await sheet.getByRole('button', { name: 'Reset' }).tap();
+    await sheet.getByRole('button', { name: 'Reset filters' }).tap();
     await expect(sheet.getByRole('button', { name: 'UTC', pressed: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Newest', pressed: true })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: '15 items per page', pressed: true })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Show 15 rows per page', pressed: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'All', pressed: true })).toBeVisible();
     await expect(sheet.getByRole('switch', { name: 'Seen once' })).toHaveAttribute('aria-checked', 'false');
     await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();

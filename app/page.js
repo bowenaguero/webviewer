@@ -15,12 +15,13 @@ export default function Home() {
         <FileUpload />
       </main>
       <footer className="px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
-        <div className="flex justify-center gap-4 text-xs text-gray-600">
+        <div className="flex justify-center gap-4 text-sm">
           <a
             href="https://github.com/bowenaguero/webviewer"
             target="_blank"
             rel="noreferrer"
-            className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+            title="Open the GitHub repository"
+            className="rounded-sm text-gray-200 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
           >
             GitHub
           </a>
@@ -28,7 +29,8 @@ export default function Home() {
             href="https://buymeacoffee.com/bowenaguero"
             target="_blank"
             rel="noreferrer"
-            className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+            title="Buy Bowen a coffee"
+            className="rounded-sm text-gray-200 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
           >
             Coffee
           </a>

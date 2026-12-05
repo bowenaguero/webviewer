@@ -6,7 +6,8 @@ import Segmented from './Segmented';
 const OPTIONS = [15, 25, 50, 100].map((size) => ({
   id: String(size),
   label: String(size),
-  name: `${size} items per page`,
+  name: `Show ${size} rows per page`,
+  title: `Show ${size} rows per page`,
 }));
 
 const ItemsPerPage = memo(function ItemsPerPage({ itemsPerPage, setItemsPerPage, size = 'compact' }) {

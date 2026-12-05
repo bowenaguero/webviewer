@@ -7,6 +7,7 @@ import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
 import { useHistoryFilters } from '../context/HistoryContext';
+import { CloseButton } from '@/components/ui/close-button';
 import { formatTimestamp } from '@/lib/time';
 
 const HistoryCard = memo(function HistoryCard({ item }) {
@@ -69,13 +70,7 @@ const HistoryCard = memo(function HistoryCard({ item }) {
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#8a8a96]" aria-hidden="true" />
         <div className="mb-1 flex items-center justify-between gap-3">
           <p className="min-w-0 truncate text-sm font-medium text-gray-100">{title}</p>
-          <button
-            type="button"
-            className="h-11 shrink-0 px-2 text-sm text-gray-300"
-            onClick={() => dialogRef.current?.close()}
-          >
-            Close
-          </button>
+          <CloseButton label="Close row detail" onClick={() => dialogRef.current?.close()} />
         </div>
         <RowDetail item={item} />
       </dialog>

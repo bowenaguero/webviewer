@@ -37,7 +37,7 @@ test.describe('Viewer quick wins', () => {
   });
 
   test('shows the download file name and the chain URL', async ({ page }) => {
-    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
     await page.locator('#history-filters').getByText('Download', { exact: true }).click();
     await page.keyboard.press('Escape');
 
@@ -45,7 +45,7 @@ test.describe('Viewer quick wins', () => {
     await expect(page.getByText('https://example.com/files/invoice-attachment.zip').first()).toBeVisible();
     await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'invoice-attachment.zip' }).click();
     await expect(
-      page.getByRole('button', { name: 'Show referrer https://example.com/invoice-portal' }),
+      page.getByRole('button', { name: 'Filter to referrer https://example.com/invoice-portal' }),
     ).toBeVisible();
   });
 });

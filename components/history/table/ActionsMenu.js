@@ -11,8 +11,9 @@ import {
   DropdownMenuTrigger,
 } from '../../ui/dropdown-menu';
 import { Button } from '../../ui/button';
+import { IconTooltip } from '@/components/ui/close-button';
 import { COPY_TYPES, SEND_TO_PROVIDERS } from './config';
-import { FaEllipsisV, FaCopy, FaExternalLinkAlt } from 'react-icons/fa';
+import { Copy, EllipsisVertical, ExternalLink, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { capitalizeFirstLetter } from '@/lib';
 import { useHistoryFilters } from '../context/HistoryContext';
@@ -46,51 +47,63 @@ const ActionsMenu = memo(function ActionsMenu({ event }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-gray-400"
-          aria-label="Row actions"
-        >
-          <FaEllipsisV className="size-3" />
-        </Button>
+        <IconTooltip label="More actions for this row">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 text-gray-200 hover:bg-white/10 md:size-8"
+            aria-label="More actions for this row"
+            title="More actions for this row"
+          >
+            <EllipsisVertical className="size-4" aria-hidden="true" />
+          </Button>
+        </IconTooltip>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         {event.domain && (
           <DropdownMenuItem onClick={() => showField('host', event.domain)}>
-            Show this host
+            <Eye className="size-4" aria-hidden="true" />
+            Filter to this host
           </DropdownMenuItem>
         )}
         {event.apexDomain && event.apexDomain !== event.domain && (
           <DropdownMenuItem onClick={() => showField('apex', event.apexDomain)}>
-            Show this apex
+            <Eye className="size-4" aria-hidden="true" />
+            Filter to this apex
           </DropdownMenuItem>
         )}
         {event.referrer && (
           <DropdownMenuItem onClick={() => showField('referrer', event.referrer)}>
-            Show this referrer
+            <Eye className="size-4" aria-hidden="true" />
+            Filter to this referrer
           </DropdownMenuItem>
         )}
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Copy</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger>
+            <Copy className="size-4" aria-hidden="true" />
+            Copy a field
+          </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {Object.entries(COPY_TYPES)
               .filter(([, config]) => config.getValue(event))
               .map(([type, config]) => (
                 <DropdownMenuItem key={type} onClick={() => handleCopy(type)}>
-                  <FaCopy className="size-3" />
-                  {config.label || capitalizeFirstLetter(type)}
+                  <Copy className="size-4" aria-hidden="true" />
+                  {`Copy ${config.label || capitalizeFirstLetter(type)}`}
                 </DropdownMenuItem>
               ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Send to</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger>
+            <ExternalLink className="size-4" aria-hidden="true" />
+            Open in another tool
+          </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {Object.entries(SEND_TO_PROVIDERS).map(([key, config]) => (
               <DropdownMenuItem key={key} onClick={() => handleSendTo(key)}>
-                <FaExternalLinkAlt className="size-3" />
-                {config.label}
+                <ExternalLink className="size-4" aria-hidden="true" />
+                {`Open in ${config.label}`}
               </DropdownMenuItem>
             ))}
           </DropdownMenuSubContent>
