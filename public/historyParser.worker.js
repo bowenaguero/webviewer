@@ -22,8 +22,11 @@
         moz_places
       JOIN
         moz_annos ON moz_places.id = moz_annos.place_id
+      JOIN
+        moz_anno_attributes ON moz_annos.anno_attribute_id = moz_anno_attributes.id
       WHERE
-        moz_annos.content NOT LIKE '%deleted%'
+        moz_anno_attributes.name = 'downloads/destinationFileURI'
+        AND moz_annos.content NOT LIKE '%deleted%'
       ORDER BY moz_places.last_visit_date DESC
       LIMIT ${QUERY_ROW_LIMIT}
       `,
@@ -92,7 +95,7 @@
         total_bytes as totalBytes,
         'File Name' AS eventEntityType,
         'Download' as eventType,
-        'Chrome' as browser
+        'Chromium' as browser
       FROM
         downloads
       ORDER BY start_time DESC
@@ -107,7 +110,7 @@
       visits.external_referrer_url as referrer,
       'URL' as eventEntityType,
       'Visit' as eventType,
-      'Chrome' as browser
+      'Chromium' as browser
     FROM
       visits
     JOIN
@@ -123,7 +126,7 @@
       urls.title,
       'Keyword' as eventEntityType,
       'Keyword' as eventType,
-      'Chrome' as browser
+      'Chromium' as browser
     FROM
       content_annotations
     JOIN
@@ -154,168 +157,6 @@
     LIMIT ${QUERY_ROW_LIMIT}
     `
     }
-  };
-
-  // lib/browser-parser/processing.js
-  var COLUMN_MAP = {
-    lastVisitTime: "visitTime",
-    title: "title",
-    eventType: "eventType",
-    eventEntity: "eventEntity",
-    browser: "browser",
-    eventEntityType: "eventEntityType"
-  };
-  var urlToDomain = (url) => {
-    try {
-      return new URL(url).hostname;
-    } catch {
-      return "Unknown";
-    }
-  };
-  var domainToApex = (domain, pslInstance = null) => {
-    if (domain === "Unknown") return "Unknown";
-    const pslLib = pslInstance || (typeof psl !== "undefined" ? psl : null);
-    if (pslLib) {
-      try {
-        const parsed = pslLib.parse(domain);
-        return parsed.domain || domain;
-      } catch {
-      }
-    }
-    const parts = domain.split(".");
-    return parts.length <= 2 ? domain : parts.slice(-2).join(".");
-  };
-  var processVisitTimestamp = (timestamp) => {
-    if (typeof timestamp !== "number") {
-      return timestamp;
-    }
-    if (timestamp > CHROME_EPOCH_OFFSET) {
-      return (timestamp - CHROME_EPOCH_OFFSET) / 1e3;
-    }
-    if (timestamp > 1e12) {
-      return timestamp / FIREFOX_PRECISION_DIVISOR;
-    }
-    if (timestamp < 1e9) {
-      return (timestamp + SAFARI_EPOCH_OFFSET) * 1e3;
-    }
-    return timestamp;
-  };
-  var formatDate = (timestamp) => {
-    return new Date(timestamp).toLocaleString();
-  };
-  var transformRow = (row, columns, options = {}) => {
-    const { onUrlStats, psl: pslInstance } = options;
-    const historyObject = { additionalFields: {} };
-    columns.forEach((column, index) => {
-      const value = row[index];
-      if (column === "url") {
-        const domain = urlToDomain(value);
-        const apexDomain = domainToApex(domain, pslInstance);
-        historyObject.url = value;
-        historyObject.domain = domain;
-        historyObject.apexDomain = apexDomain;
-        if (onUrlStats) {
-          onUrlStats(value, domain);
-        }
-      } else if (column === "lastVisitTime") {
-        historyObject.visitTime = processVisitTimestamp(value);
-        historyObject.visitTimeFormatted = formatDate(historyObject.visitTime);
-      } else if (column === "referrer" && value === "") {
-        return;
-      } else if (COLUMN_MAP[column]) {
-        historyObject[COLUMN_MAP[column]] = value;
-      } else {
-        historyObject.additionalFields[column] = value;
-      }
-    });
-    return historyObject;
-  };
-
-  // workers/history-parser/stats.js
-  var estimateTotalRows = (db) => {
-    let total = 0;
-    const countQueries = [
-      "SELECT COUNT(*) FROM moz_historyvisits",
-      "SELECT COUNT(*) FROM visits",
-      "SELECT COUNT(*) FROM moz_places",
-      "SELECT COUNT(*) FROM urls",
-      "SELECT COUNT(*) FROM downloads",
-      "SELECT COUNT(*) FROM history_visits"
-    ];
-    for (const query of countQueries) {
-      try {
-        const result = db.exec(query)[0];
-        if (result && result.values[0]) {
-          total += result.values[0][0];
-        }
-      } catch {
-      }
-    }
-    return Math.max(total, 100);
-  };
-  var buildStats = (allRows) => {
-    const urlStats = /* @__PURE__ */ new Map();
-    const domainStats = /* @__PURE__ */ new Map();
-    const apexDomainStats = /* @__PURE__ */ new Map();
-    for (const row of allRows) {
-      const { url, domain, apexDomain, visitTime } = row;
-      if (!urlStats.has(url)) {
-        urlStats.set(url, {
-          count: 0,
-          first_visit: Infinity,
-          last_visit: 0
-        });
-      }
-      const uStats = urlStats.get(url);
-      uStats.count++;
-      if (visitTime < uStats.first_visit) uStats.first_visit = visitTime;
-      if (visitTime > uStats.last_visit) uStats.last_visit = visitTime;
-      if (!domainStats.has(domain)) {
-        domainStats.set(domain, {
-          count: 0,
-          first_visit: Infinity,
-          last_visit: 0,
-          unique_urls: /* @__PURE__ */ new Set()
-        });
-      }
-      const dStats = domainStats.get(domain);
-      dStats.count++;
-      dStats.unique_urls.add(url);
-      if (visitTime < dStats.first_visit) dStats.first_visit = visitTime;
-      if (visitTime > dStats.last_visit) dStats.last_visit = visitTime;
-      if (!apexDomainStats.has(apexDomain)) {
-        apexDomainStats.set(apexDomain, {
-          count: 0,
-          first_visit: Infinity,
-          last_visit: 0,
-          unique_urls: /* @__PURE__ */ new Set(),
-          unique_subdomains: /* @__PURE__ */ new Set()
-        });
-      }
-      const aStats = apexDomainStats.get(apexDomain);
-      aStats.count++;
-      aStats.unique_urls.add(url);
-      aStats.unique_subdomains.add(domain);
-      if (visitTime < aStats.first_visit) aStats.first_visit = visitTime;
-      if (visitTime > aStats.last_visit) aStats.last_visit = visitTime;
-    }
-    return { urlStats, domainStats, apexDomainStats };
-  };
-  var attachStats = (row, urlStats, domainStats, apexDomainStats) => {
-    const uStats = urlStats.get(row.url);
-    const dStats = domainStats.get(row.domain);
-    const aStats = apexDomainStats.get(row.apexDomain);
-    row.url_count = uStats?.count || 0;
-    row.url_first_visit = uStats?.first_visit || null;
-    row.url_last_visit = uStats?.last_visit || null;
-    row.domain_count = dStats?.count || 0;
-    row.domain_first_visit = dStats?.first_visit || null;
-    row.domain_last_visit = dStats?.last_visit || null;
-    row.domain_unique_urls = dStats?.unique_urls?.size || 0;
-    row.apex_domain_count = aStats?.count || 0;
-    row.apex_domain_unique_urls = aStats?.unique_urls?.size || 0;
-    row.apex_domain_unique_subdomains = aStats?.unique_subdomains?.size || 0;
-    return row;
   };
 
   // node_modules/psl/dist/psl.mjs
@@ -10331,6 +10172,258 @@
   };
   var na = { parse: O, get: aa, isValid: oa };
 
+  // lib/browser-parser/processing.js
+  var COLUMN_MAP = {
+    lastVisitTime: "visitTime",
+    title: "title",
+    eventType: "eventType",
+    eventEntity: "eventEntity",
+    browser: "browser",
+    eventEntityType: "eventEntityType"
+  };
+  var urlToDomain = (url) => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return "Unknown";
+    }
+  };
+  var domainToApex = (domain, pslInstance = null) => {
+    if (domain === "Unknown") return "Unknown";
+    const pslLib = pslInstance || (typeof psl !== "undefined" ? psl : null);
+    if (pslLib) {
+      try {
+        const parsed = pslLib.parse(domain);
+        return parsed.domain || domain;
+      } catch {
+      }
+    }
+    const parts = domain.split(".");
+    return parts.length <= 2 ? domain : parts.slice(-2).join(".");
+  };
+  var processVisitTimestamp = (timestamp) => {
+    if (typeof timestamp !== "number") {
+      return timestamp;
+    }
+    if (timestamp > CHROME_EPOCH_OFFSET) {
+      return (timestamp - CHROME_EPOCH_OFFSET) / 1e3;
+    }
+    if (timestamp > 1e12) {
+      return timestamp / FIREFOX_PRECISION_DIVISOR;
+    }
+    if (timestamp < 1e9) {
+      return (timestamp + SAFARI_EPOCH_OFFSET) * 1e3;
+    }
+    return timestamp;
+  };
+  var formatDate = (timestamp) => {
+    return new Date(timestamp).toLocaleString();
+  };
+  var transformRow = (row, columns, options = {}) => {
+    const { onUrlStats, psl: pslInstance } = options;
+    const historyObject = { additionalFields: {} };
+    columns.forEach((column, index) => {
+      const value = row[index];
+      if (column === "url") {
+        const domain = urlToDomain(value);
+        const apexDomain = domainToApex(domain, pslInstance);
+        historyObject.url = value;
+        historyObject.domain = domain;
+        historyObject.apexDomain = apexDomain;
+        if (onUrlStats) {
+          onUrlStats(value, domain);
+        }
+      } else if (column === "lastVisitTime") {
+        historyObject.visitTime = processVisitTimestamp(value);
+        historyObject.visitTimeFormatted = formatDate(historyObject.visitTime);
+      } else if (column === "referrer" && value === "") {
+        return;
+      } else if (COLUMN_MAP[column]) {
+        historyObject[COLUMN_MAP[column]] = value;
+      } else {
+        historyObject.additionalFields[column] = value;
+      }
+    });
+    return historyObject;
+  };
+
+  // lib/browser-parser/detect.js
+  var CHROMIUM_MARKERS = [
+    { name: "Edge", prefix: "edge:" },
+    { name: "Brave", prefix: "brave:" },
+    { name: "Opera", prefix: "opera:" },
+    { name: "Vivaldi", prefix: "vivaldi:" },
+    { name: "Chrome", prefix: "chrome:" }
+  ];
+  var MARKER_QUERIES = [
+    `SELECT url FROM urls
+   WHERE lower(url) LIKE 'edge:%'
+      OR lower(url) LIKE 'brave:%'
+      OR lower(url) LIKE 'opera:%'
+      OR lower(url) LIKE 'vivaldi:%'
+      OR lower(url) LIKE 'chrome:%'
+   LIMIT 500`,
+    `SELECT tab_url FROM downloads
+   WHERE lower(tab_url) LIKE 'edge:%'
+      OR lower(tab_url) LIKE 'brave:%'
+      OR lower(tab_url) LIKE 'opera:%'
+      OR lower(tab_url) LIKE 'vivaldi:%'
+      OR lower(tab_url) LIKE 'chrome:%'
+   LIMIT 200`
+  ];
+  function detectChromiumBrowser(urls) {
+    const scores = new Map(CHROMIUM_MARKERS.map((marker) => [marker.name, 0]));
+    for (const raw of urls) {
+      if (typeof raw !== "string") continue;
+      const url = raw.toLowerCase();
+      for (const marker of CHROMIUM_MARKERS) {
+        if (url.startsWith(marker.prefix)) {
+          scores.set(marker.name, scores.get(marker.name) + 1);
+          break;
+        }
+      }
+    }
+    let best = "Chromium";
+    let bestCount = 0;
+    for (const marker of CHROMIUM_MARKERS) {
+      const count = scores.get(marker.name);
+      if (count > bestCount) {
+        best = marker.name;
+        bestCount = count;
+      }
+    }
+    return best;
+  }
+  function detectChromiumBrowserFromDatabase(sqlDb) {
+    const urls = [];
+    for (const query of MARKER_QUERIES) {
+      try {
+        const result = sqlDb.exec(query)[0];
+        if (!result?.values) continue;
+        for (const row of result.values) urls.push(row[0]);
+      } catch {
+      }
+    }
+    return detectChromiumBrowser(urls);
+  }
+
+  // lib/browser-parser/collect.js
+  function collectHistoryRows(sqlDb, onRow) {
+    const chromiumBrowser = detectChromiumBrowserFromDatabase(sqlDb);
+    let count = 0;
+    for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
+      for (const query of Object.values(queries)) {
+        try {
+          const result = sqlDb.exec(query)[0];
+          if (!result?.values?.length) continue;
+          for (const row of result.values) {
+            const transformed = transformRow(row, result.columns, { psl: na });
+            if (browserKey === "chrome") {
+              transformed.browser = chromiumBrowser;
+            }
+            count += 1;
+            onRow?.(transformed, count);
+          }
+        } catch {
+        }
+      }
+    }
+    return count;
+  }
+
+  // lib/browser-parser/estimate.js
+  var EVENT_COUNT_QUERIES = [
+    "SELECT COUNT(*) FROM moz_historyvisits",
+    `SELECT COUNT(*) FROM moz_annos
+     JOIN moz_anno_attributes
+       ON moz_annos.anno_attribute_id = moz_anno_attributes.id
+     WHERE moz_anno_attributes.name = 'downloads/destinationFileURI'`,
+    "SELECT COUNT(*) FROM moz_bookmarks WHERE fk IS NOT NULL",
+    "SELECT COUNT(*) FROM moz_inputhistory",
+    "SELECT COUNT(*) FROM visits",
+    "SELECT COUNT(*) FROM downloads",
+    `SELECT COUNT(*) FROM content_annotations WHERE search_terms IS NOT ''`,
+    "SELECT COUNT(*) FROM history_visits"
+  ];
+  function estimateTotalRows(db) {
+    let total = 0;
+    for (const query of EVENT_COUNT_QUERIES) {
+      try {
+        const result = db.exec(query)[0];
+        const count = result?.values?.[0]?.[0];
+        if (typeof count === "number") total += count;
+      } catch {
+      }
+    }
+    return Math.max(total, 1);
+  }
+
+  // workers/history-parser/stats.js
+  var buildStats = (allRows) => {
+    const urlStats = /* @__PURE__ */ new Map();
+    const domainStats = /* @__PURE__ */ new Map();
+    const apexDomainStats = /* @__PURE__ */ new Map();
+    for (const row of allRows) {
+      const { url, domain, apexDomain, visitTime } = row;
+      if (!urlStats.has(url)) {
+        urlStats.set(url, {
+          count: 0,
+          first_visit: Infinity,
+          last_visit: 0
+        });
+      }
+      const uStats = urlStats.get(url);
+      uStats.count++;
+      if (visitTime < uStats.first_visit) uStats.first_visit = visitTime;
+      if (visitTime > uStats.last_visit) uStats.last_visit = visitTime;
+      if (!domainStats.has(domain)) {
+        domainStats.set(domain, {
+          count: 0,
+          first_visit: Infinity,
+          last_visit: 0,
+          unique_urls: /* @__PURE__ */ new Set()
+        });
+      }
+      const dStats = domainStats.get(domain);
+      dStats.count++;
+      dStats.unique_urls.add(url);
+      if (visitTime < dStats.first_visit) dStats.first_visit = visitTime;
+      if (visitTime > dStats.last_visit) dStats.last_visit = visitTime;
+      if (!apexDomainStats.has(apexDomain)) {
+        apexDomainStats.set(apexDomain, {
+          count: 0,
+          first_visit: Infinity,
+          last_visit: 0,
+          unique_urls: /* @__PURE__ */ new Set(),
+          unique_subdomains: /* @__PURE__ */ new Set()
+        });
+      }
+      const aStats = apexDomainStats.get(apexDomain);
+      aStats.count++;
+      aStats.unique_urls.add(url);
+      aStats.unique_subdomains.add(domain);
+      if (visitTime < aStats.first_visit) aStats.first_visit = visitTime;
+      if (visitTime > aStats.last_visit) aStats.last_visit = visitTime;
+    }
+    return { urlStats, domainStats, apexDomainStats };
+  };
+  var attachStats = (row, urlStats, domainStats, apexDomainStats) => {
+    const uStats = urlStats.get(row.url);
+    const dStats = domainStats.get(row.domain);
+    const aStats = apexDomainStats.get(row.apexDomain);
+    row.url_count = uStats?.count || 0;
+    row.url_first_visit = uStats?.first_visit || null;
+    row.url_last_visit = uStats?.last_visit || null;
+    row.domain_count = dStats?.count || 0;
+    row.domain_first_visit = dStats?.first_visit || null;
+    row.domain_last_visit = dStats?.last_visit || null;
+    row.domain_unique_urls = dStats?.unique_urls?.size || 0;
+    row.apex_domain_count = aStats?.count || 0;
+    row.apex_domain_unique_urls = aStats?.unique_urls?.size || 0;
+    row.apex_domain_unique_subdomains = aStats?.unique_subdomains?.size || 0;
+    return row;
+  };
+
   // workers/history-parser/index.js
   var SQL = null;
   var parseHistory = async (data, wasmUrl) => {
@@ -10362,36 +10455,22 @@
         }
       });
       const allRows = [];
-      let collectedRows = 0;
-      for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
-        for (const [queryKey, query] of Object.entries(queries)) {
-          try {
-            const result = db.exec(query)[0];
-            if (result && result.values.length > 0) {
-              const { columns, values } = result;
-              for (const row of values) {
-                const transformed = transformRow(row, columns, { psl: na });
-                allRows.push(transformed);
-                collectedRows++;
-                if (collectedRows % 5e3 === 0) {
-                  const progress = Math.min(45, 5 + Math.round(collectedRows / totalRows * 40));
-                  self.postMessage({
-                    type: "PROGRESS",
-                    payload: {
-                      stage: "collecting",
-                      message: "Collecting history data...",
-                      percent: progress,
-                      processedRows: collectedRows,
-                      totalRows
-                    }
-                  });
-                }
-              }
+      const collectedRows = collectHistoryRows(db, (transformed, index) => {
+        allRows.push(transformed);
+        if (index % 5e3 === 0) {
+          const progress = Math.min(45, 5 + Math.round(index / totalRows * 40));
+          self.postMessage({
+            type: "PROGRESS",
+            payload: {
+              stage: "collecting",
+              message: "Collecting history data...",
+              percent: progress,
+              processedRows: index,
+              totalRows
             }
-          } catch {
-          }
+          });
         }
-      }
+      });
       db.close();
       self.postMessage({
         type: "PROGRESS",
