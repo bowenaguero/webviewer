@@ -74,21 +74,14 @@ const FileUpload = memo(function FileUpload({
     <div className="flex flex-col items-center gap-5">
       <div
         {...getRootProps({ 'aria-label': 'Upload browser history file' })}
-        className="w-[300px] sm:w-[420px] md:w-[520px] min-h-[220px] sm:min-h-[260px] border-2 border-dashed rounded-lg cursor-pointer hover:border-blue-500 hover:bg-gray-900 transition-all duration-200 flex items-center justify-center px-6"
+        className="w-[300px] sm:w-[400px] md:w-[500px] h-[200px] sm:h-[250px] md:h-[300px] border-2 border-dashed rounded-lg cursor-pointer hover:border-blue-500 hover:bg-gray-900 transition-all duration-200 flex items-center justify-center"
       >
         <input
           {...getInputProps({ 'aria-label': 'Upload browser history file' })}
         />
-        <div className="flex flex-col items-center gap-3 text-center">
-          <FaUpload size={32} aria-hidden="true" />
-          <p className="text-sm text-gray-200">Drop a browser history database</p>
-          <p className="text-xs text-gray-500 leading-relaxed">
-            Chrome, Edge, Brave, or Opera: the file named History. Firefox:
-            places.sqlite. Safari: History.db.
-          </p>
-          <p className="text-xs text-gray-500">
-            Parsed in this browser. The file is not uploaded.
-          </p>
+        <div className="flex flex-col items-center gap-3">
+          <FaUpload size={40} aria-hidden="true" />
+          <p className="text-sm text-gray-400">Drop a browser history file</p>
         </div>
       </div>
       <HomeNavBar />

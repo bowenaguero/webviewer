@@ -20,6 +20,17 @@ test.describe('Chrome History Upload', () => {
     // Verify the upload icon or dropzone area exists
     const dropzone = page.locator('[class*="dropzone"], [class*="border-dashed"]');
     await expect(dropzone.first()).toBeVisible();
+    await expect(page.getByText('Drop a browser history file')).toBeVisible();
+    await expect(dropzone.first()).not.toContainText('places.sqlite');
+
+    await page.getByRole('button', { name: 'Help' }).click();
+    const help = page.getByRole('menu');
+    await expect(help.getByText('places.sqlite')).toBeVisible();
+    await expect(help.getByText('History.db')).toBeVisible();
+    await expect(help.getByText('An extensionless History file is fine.')).toBeVisible();
+    await expect(help.getByText(/labeled Chromium/)).toBeVisible();
+    await expect(help.getByText('500k rows per event type.')).toBeVisible();
+    await expect(help.getByText('The file is not uploaded.')).toBeVisible();
   });
 
   test('should upload Chrome history file and display results', async ({ page }) => {
