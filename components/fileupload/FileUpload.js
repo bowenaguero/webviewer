@@ -258,25 +258,6 @@ const FileUpload = memo(function FileUpload() {
           <WipeDataButton label="Wipe saved history" onWiped={handleWiped} />
         )}
       </div>
-
-      <div className="flex justify-center gap-4 text-xs text-gray-600">
-        <a
-          href="https://github.com/bowenaguero/webviewer"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
-        >
-          GitHub
-        </a>
-        <a
-          href="https://buymeacoffee.com/bowenaguero"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
-        >
-          Coffee
-        </a>
-      </div>
     </div>
   );
 });

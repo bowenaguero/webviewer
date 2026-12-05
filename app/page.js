@@ -5,13 +5,35 @@ import { GeistMono } from 'geist/font/mono';
 
 export default function Home() {
   return (
-    <div className="flex min-h-[calc(100vh-120px)] flex-col items-center justify-center px-4 pb-12 text-center">
-      <h1
-        className={`mb-6 text-balance text-5xl font-bold tracking-tight md:text-6xl ${GeistMono.className}`}
-      >
-        {'// Viewer'}
-      </h1>
-      <FileUpload />
+    <div className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+        <h1
+          className={`mb-6 text-balance text-5xl font-bold tracking-tight md:text-6xl ${GeistMono.className}`}
+        >
+          {'// Viewer'}
+        </h1>
+        <FileUpload />
+      </main>
+      <footer className="px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
+        <div className="flex justify-center gap-4 text-xs text-gray-600">
+          <a
+            href="https://github.com/bowenaguero/webviewer"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://buymeacoffee.com/bowenaguero"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-sm hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+          >
+            Coffee
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

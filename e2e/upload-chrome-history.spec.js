@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readFileSync, rmSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import Database from 'better-sqlite3';
@@ -24,6 +24,10 @@ test.describe('Chrome History Upload', () => {
     const dropzone = page.locator('[class*="dropzone"], [class*="border-dashed"]');
     await expect(dropzone.first()).toBeVisible();
     await expect(page.getByText('Drop a browser history file')).toBeVisible();
+    const footer = page.getByRole('contentinfo');
+    await expect(footer.getByRole('link', { name: 'GitHub' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Coffee' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toHaveCount(0);
     await expect(dropzone.first()).not.toContainText('places.sqlite');
 
     await page.getByRole('button', { name: 'Help' }).click();
@@ -163,6 +167,7 @@ test.describe('Chrome History Upload', () => {
 
   test('explains an empty database and offers another file', async ({ page }) => {
     const emptyPath = path.join(os.tmpdir(), 'webviewer-empty-history.sqlite');
+    rmSync(emptyPath, { force: true });
     const database = new Database(emptyPath);
     database.exec('CREATE TABLE meta (id INTEGER)');
     database.close();
