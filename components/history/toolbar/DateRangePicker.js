@@ -5,10 +5,10 @@ import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { calendarDayKey, matchingPreset, presetRange } from '@/lib/time';
 
 const PRESETS = [
-  { id: '24h', label: '24h' },
-  { id: '7d', label: '7d' },
-  { id: '30d', label: '30d' },
-  { id: 'all', label: 'All' },
+  { id: '24h', label: '24h', title: 'Limit to the newest event and the day before it' },
+  { id: '7d', label: '7d', title: 'Limit to the 7 days ending on the newest event' },
+  { id: '30d', label: '30d', title: 'Limit to the 30 days ending on the newest event' },
+  { id: 'all', label: 'All', title: 'Show every date in this file' },
 ];
 
 const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }) {
@@ -53,6 +53,7 @@ const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }) {
               key={preset.id}
               type="button"
               aria-pressed={pressed}
+              title={preset.title}
               onClick={() => applyPreset(preset.id)}
               className={`flex-1 rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] ${height} ${
                 pressed ? 'bg-[#3f3f4a] text-white' : 'text-[#d4d4d8] hover:text-white'

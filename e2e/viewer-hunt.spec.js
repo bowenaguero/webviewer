@@ -12,7 +12,7 @@ test.describe('Viewer hunt and pivot', () => {
 
   test('pivots to a host from the row and shows a removable chip', async ({ page }) => {
     await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'github.com' }).first().click();
-    await page.getByRole('button', { name: 'Show host github.com' }).click();
+    await page.getByRole('button', { name: 'Filter to host github.com' }).click();
     await expect(page).toHaveURL(/host(?:%3A|:)github\.com/);
     await expect(page.getByRole('button', { name: 'Remove Host: github.com' })).toBeVisible();
     await expect(page.locator('table tbody').getByText('github.com').first()).toBeVisible();

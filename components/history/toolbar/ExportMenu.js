@@ -11,6 +11,7 @@ import {
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
+import { Download, FileBraces, FileText } from 'lucide-react';
 
 const ExportMenu = memo(function ExportMenu() {
   const { totalCount } = useHistoryData();
@@ -37,15 +38,22 @@ const ExportMenu = memo(function ExportMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
-          className="h-9 px-2 text-gray-300 hover:bg-transparent hover:text-gray-100"
+          variant="outline"
+          className="h-11 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-9"
         >
+          <Download className="size-4" aria-hidden="true" />
           {`Export ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => exportAs('csv')}>Download CSV</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => exportAs('json')}>Download JSON</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => exportAs('csv')}>
+          <FileText className="size-4" aria-hidden="true" />
+          Download CSV
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => exportAs('json')}>
+          <FileBraces className="size-4" aria-hidden="true" />
+          Download JSON
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
