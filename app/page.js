@@ -22,7 +22,7 @@ export default function Home() {
           <h1
             className={`text-5xl md:text-6xl font-bold tracking-tight ${GeistMono.className}`}
           >
-            // Viewer
+            {'// Viewer'}
           </h1>
         </div>
         <div>
