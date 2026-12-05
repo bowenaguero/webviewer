@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '../../ui/button';
+import { FunnelX, Upload } from 'lucide-react';
 import {
   HistoryProvider,
   useHistoryData,
@@ -25,6 +26,20 @@ import ViewerShortcuts from '../ViewerShortcuts';
 import CommandPalette from '../CommandPalette';
 
 // Hoisted static component - avoids recreation on parent re-renders
+function ClearFiltersButton({ onClick }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onClick}
+      className="mt-4 h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/10"
+    >
+      <FunnelX className="size-4" aria-hidden="true" />
+      Clear filters
+    </Button>
+  );
+}
+
 function SkeletonRows() {
   return (
     <>
@@ -65,8 +80,11 @@ function HistoryGate() {
           Upload a browser history file on the home page. Parsing stays in this
           browser.
         </p>
-        <Button asChild>
-          <Link href="/">Upload a file</Link>
+        <Button asChild className="h-11">
+          <Link href="/">
+            <Upload className="size-4" aria-hidden="true" />
+            Upload a file
+          </Link>
         </Button>
       </div>
     );
@@ -135,13 +153,7 @@ function HistoryTableContent() {
             <p className="mt-1 text-sm text-gray-500">
               Clear the query or filters to see the full history.
             </p>
-            <button
-              type="button"
-              className="mt-4 h-9 rounded-sm border border-white/15 px-3 text-sm text-gray-100 hover:border-white/30"
-              onClick={clearFilters}
-            >
-              Clear filters
-            </button>
+            <ClearFiltersButton onClick={clearFilters} />
           </div>
         )}
       </div>
@@ -157,6 +169,7 @@ function HistoryTableContent() {
           <div className="rounded-lg border border-white/8 px-4 py-8 text-center">
             <p className="text-sm text-gray-200">No rows match</p>
             <p className="mt-1 text-sm text-gray-500">Clear the query or filters to see the full history.</p>
+            <ClearFiltersButton onClick={clearFilters} />
           </div>
         ) : (
           currentItems.map((item, index) => (

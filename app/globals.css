@@ -89,12 +89,10 @@ dialog::backdrop {
 
 @keyframes sheet-in {
   from {
-    transform: translateY(8px);
-    opacity: 0.6;
+    transform: translateX(12px);
   }
   to {
     transform: none;
-    opacity: 1;
   }
 }
 

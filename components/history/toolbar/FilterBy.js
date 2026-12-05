@@ -7,6 +7,8 @@ import {
   useHistoryPagination,
 } from '../context/HistoryContext';
 import { Button } from '../../ui/button';
+import { CloseButton } from '@/components/ui/close-button';
+import { Eye, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { calendarDayKey } from '@/lib/time';
 import DateRangePicker from './DateRangePicker';
 import EventTypeFilter from './EventTypeFilter';
@@ -69,8 +71,8 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
   if (variant === 'mobile') {
     return (
       <Button
-        variant="ghost"
-        className="h-11 px-3 text-[#f4f4f5] md:hidden"
+        variant="outline"
+        className="h-11 border-white/20 bg-transparent px-3 text-[#f4f4f5] hover:bg-white/10 md:hidden"
         onClick={() => {
           const dialog = document.getElementById(SHEET_ID);
           if (!dialog || !(dialog instanceof HTMLDialogElement)) return;
@@ -78,6 +80,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
           else dialog.showModal();
         }}
       >
+        <SlidersHorizontal className="size-4" aria-hidden="true" />
         Filters
         {activeCount > 0 && (
           <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
@@ -109,14 +112,23 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={resetListing}
-              disabled={!narrowed}
-              className="min-h-11 px-2 text-sm font-medium text-[#f4f4f5] disabled:text-[#6f6f78] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
-            >
-              Reset
-            </button>
+            <div className="flex items-center">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={resetListing}
+                disabled={!narrowed}
+                title="Clear dates, event types, seen once, sort, and page size"
+                className="h-11 px-2 text-[#f4f4f5] hover:bg-white/10 disabled:text-[#8a8a96]"
+              >
+                <RotateCcw className="size-4" aria-hidden="true" />
+                Reset filters
+              </Button>
+              <CloseButton
+                label="Close filters"
+                onClick={() => document.getElementById(SHEET_ID)?.close()}
+              />
+            </div>
           </div>
         </div>
         <div className="sheet-body">
@@ -133,13 +145,14 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
           />
         </div>
         <div className="sheet-footer">
-          <button
+          <Button
             type="button"
-            className="min-h-11 w-full rounded-md bg-[#f4f4f5] text-sm font-medium text-[#16161a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+            className="h-11 w-full bg-[#f4f4f5] text-[#16161a] hover:bg-white"
             onClick={() => document.getElementById(SHEET_ID)?.close()}
           >
+            <Eye className="size-4" aria-hidden="true" />
             {`Show ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`}
-          </button>
+          </Button>
         </div>
       </dialog>
     );
@@ -148,15 +161,14 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
   return (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         aria-expanded={open}
         aria-controls="history-filters"
         onClick={() => setOpen((value) => !value)}
-        className={`h-9 gap-2 px-2 ${
-          activeCount ? 'text-gray-100' : 'text-gray-400'
-        } hover:bg-transparent hover:text-gray-100`}
+        className="h-9 gap-2 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10"
       >
-        Filter
+        <SlidersHorizontal className="size-4" aria-hidden="true" />
+        Filters
         {activeCount > 0 && (
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
             {activeCount}
@@ -166,8 +178,12 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
       {open && (
         <div
           id="history-filters"
-          className="order-last basis-full rounded-lg border border-white/15 bg-[#141418] p-4"
+          className="relative order-last basis-full rounded-lg border border-white/15 bg-[#141418] p-4"
         >
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-medium text-gray-100">Filters</h2>
+            <CloseButton label="Close filters" onClick={() => setOpen(false)} />
+          </div>
           <div className="grid gap-5 lg:grid-cols-2">
             <Section
               title="Date range"

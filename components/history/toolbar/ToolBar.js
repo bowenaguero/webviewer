@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
+import { IconTooltip } from '@/components/ui/close-button';
 import { MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 import DensityToggle from './DensityToggle';
@@ -23,13 +24,13 @@ const ToolBar = memo(function ToolBar() {
     <div className="mt-3 flex flex-col gap-2 md:mt-6 md:gap-3">
       <div className="sticky top-0 z-30 -mx-3 flex flex-col gap-2 bg-gray-900 px-3 py-2 md:static md:mx-0 md:bg-transparent md:p-0">
         <SearchBar />
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <p role="status" className="flex min-w-0 items-baseline gap-2">
             <span className="text-base font-medium tabular-nums text-gray-50">
               {totalCount.toLocaleString()} {totalCount === 1 ? 'result' : 'results'}
             </span>
             {timing && (
-              <span className="font-mono text-[11px] tabular-nums text-gray-600" title="Time to paint this page">
+              <span className="hidden font-mono text-[11px] tabular-nums text-gray-600 md:inline" title="Time to paint this page">
                 {timing}
               </span>
             )}
@@ -54,8 +55,11 @@ const ToolBar = memo(function ToolBar() {
         <div className="w-56">
           <SortBy sortBy={sortBy} setSortBy={setSortBy} />
         </div>
-        <div className="w-48">
-          <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} />
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-gray-300">Per page</span>
+          <div className="w-44">
+            <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} />
+          </div>
         </div>
         <DensityToggle />
       </div>
@@ -68,15 +72,18 @@ function MobileMore() {
 
   return (
     <div className="relative md:hidden">
-      <button
-        type="button"
-        aria-label="More actions"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
-      >
-        <MoreHorizontal className="size-5" aria-hidden="true" />
-      </button>
+      <IconTooltip label="More actions">
+        <button
+          type="button"
+          aria-label="More actions"
+          title="More actions"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+        >
+          <MoreHorizontal className="size-4" aria-hidden="true" />
+        </button>
+      </IconTooltip>
       {open && (
         <div className="absolute right-0 z-40 mt-1 w-44 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl">
           <WipeDataButton

@@ -14,7 +14,7 @@ test.describe('Viewer presentation', () => {
     await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'github.com' }).first().click();
     const table = page.locator('table');
     await expect(table.getByText('Host', { exact: true })).toBeVisible();
-    await expect(table.getByRole('button', { name: 'Show host github.com' })).toBeVisible();
+    await expect(table.getByRole('button', { name: 'Filter to host github.com' })).toBeVisible();
     await expect(table.getByRole('button', { name: 'Copy host github.com' })).toBeVisible();
     await expect(table.locator('tbody').getByText('URL', { exact: true })).toBeVisible();
     await expect(table.locator('tbody').getByText('First seen', { exact: true })).toBeVisible();
@@ -26,7 +26,7 @@ test.describe('Viewer presentation', () => {
     const sheet = page.getByRole('dialog', { name: 'Row detail' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Host', { exact: true })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: /^Show host / })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^Filter to host / })).toBeVisible();
     const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('transparent');
     expect(background).not.toBe('rgba(0, 0, 0, 0)');

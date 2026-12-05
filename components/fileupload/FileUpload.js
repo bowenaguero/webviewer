@@ -13,7 +13,7 @@ import {
   stageLabel,
 } from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
-import { FaUpload } from 'react-icons/fa';
+import { ArrowRight, FlaskConical, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -178,20 +178,22 @@ const FileUpload = memo(function FileUpload() {
       >
         <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
         <div className="flex flex-col items-center gap-3">
-          <FaUpload size={40} aria-hidden="true" />
+          <Upload className="size-10 text-gray-300" aria-hidden="true" />
           <p className="text-sm text-gray-400">Drop a browser history file</p>
         </div>
       </div>
 
       <div className="text-center">
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={loadSample}
           disabled={parsing}
-          className="rounded-sm text-xs text-gray-600 hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 disabled:opacity-40"
+          className="h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/10"
         >
-          Try a sample
-        </button>
+          <FlaskConical className="size-4" aria-hidden="true" />
+          Load a sample file
+        </Button>
       </div>
 
       <div aria-live="polite" className="min-h-6 text-center">
@@ -243,7 +245,8 @@ const FileUpload = memo(function FileUpload() {
         {empty && (
           <div className="mt-2 space-y-3">
             <p className="text-sm text-gray-300">This file has no history rows.</p>
-            <Button variant="secondary" onClick={chooseAnother}>
+            <Button variant="secondary" onClick={chooseAnother} className="h-11">
+              <FolderOpen className="size-4" aria-hidden="true" />
               Choose another file
             </Button>
           </div>
@@ -259,7 +262,8 @@ const FileUpload = memo(function FileUpload() {
                 error?.message ||
                 'Choose a History, places.sqlite, or History.db file.'}
             </p>
-            <Button variant="secondary" onClick={chooseAnother}>
+            <Button variant="secondary" onClick={chooseAnother} className="h-11">
+              <FolderOpen className="size-4" aria-hidden="true" />
               Choose another file
             </Button>
           </div>
@@ -268,15 +272,19 @@ const FileUpload = memo(function FileUpload() {
 
       <div className="flex flex-col items-center gap-2">
         {succeeded && (
-          <Button asChild>
+          <Button asChild className="h-11">
             <Link ref={viewRef} href="/viewer">
+              <ArrowRight className="size-4" aria-hidden="true" />
               View history
             </Link>
           </Button>
         )}
         {!succeeded && !parsing && hasData && (
-          <Button variant="secondary" asChild>
-            <Link href="/viewer">View saved history</Link>
+          <Button variant="secondary" asChild className="h-11">
+            <Link href="/viewer">
+              <ArrowRight className="size-4" aria-hidden="true" />
+              View saved history
+            </Link>
           </Button>
         )}
         {hasData && !parsing && (

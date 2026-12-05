@@ -158,7 +158,7 @@ test.describe('Chrome History Upload', () => {
 
   test('loads the synthetic Chrome sample from the page', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Try a sample' }).click();
+    await page.getByRole('button', { name: 'Load a sample file' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
     await expect(page.getByRole('main').getByText(/Chrome/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
@@ -205,7 +205,7 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Wipe saved history' }).click();
-    await page.getByRole('button', { name: 'Wipe history' }).click();
+    await dialog.getByRole('button', { name: 'Wipe saved history' }).click();
     await expect(page.getByText('Saved history wiped.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
