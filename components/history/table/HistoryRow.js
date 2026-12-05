@@ -3,22 +3,22 @@
 import { memo, useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { TableCell, TableRow } from '../../ui/table';
-import { capitalizeFirstLetter } from '@/lib/helpers';
 import { formatTimestamp } from '@/lib/time';
-import EventIcon from '../../event/EventIcon';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { useDensity } from '../useDensity';
 import ActionsMenu from './ActionsMenu';
 import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
+import TypeBadge from './TypeBadge';
 
 const HistoryRow = memo(function HistoryRow({ item }) {
   const { search, regex, timeZone } = useHistoryFilters();
   const { density } = useDensity();
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
-  const pad = density === 'comfortable' ? 'py-3' : 'py-1';
+  const pad = density === 'comfortable' ? 'py-2.5' : 'py-1.5';
+  const title = item.fileName || item.title || 'Untitled';
 
   const toggle = () => setOpen((value) => !value);
 
@@ -48,42 +48,38 @@ const HistoryRow = memo(function HistoryRow({ item }) {
           toggle();
         }}
         onKeyDown={onKeyDown}
-        className={`bg-transparent border-gray-800 hover:bg-gray-800/50 focus-visible:bg-gray-800/50 font-medium ${GeistMono.className}`}
+        className={`border-white/10 bg-transparent font-normal hover:bg-white/[0.035] focus-visible:bg-white/[0.04] focus-visible:outline focus-visible:outline-1 focus-visible:outline-gray-400 ${
+          open ? 'bg-white/[0.04]' : ''
+        }`}
       >
         <TableCell className={`${COL_WIDTHS.actions} px-2 ${pad}`}>
           <ActionsMenu event={item} />
         </TableCell>
-        <TableCell className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-sm tabular-nums text-gray-500`}>
+        <TableCell
+          className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums text-gray-400 ${GeistMono.className}`}
+        >
           {when}
         </TableCell>
         <TableCell className={`${COL_WIDTHS.type} px-2 ${pad}`}>
-          <div className="flex items-center gap-1.5">
-            <EventIcon size="sm" eventType={item.eventType} />
-            <span className="whitespace-nowrap text-xs text-gray-400">
-              {capitalizeFirstLetter(item.eventType)}
-            </span>
-          </div>
+          <TypeBadge eventType={item.eventType} />
         </TableCell>
         <TableCell className={`${COL_WIDTHS.url} px-3 ${pad}`}>
           <HighlightedText
             text={item.url}
             query={search}
             regex={regex}
-            className="block truncate text-sm text-gray-300"
+            className={`block truncate text-[13px] text-gray-100 ${GeistMono.className}`}
           />
         </TableCell>
         <TableCell className={`${COL_WIDTHS.title} px-3 ${pad}`}>
-          <HighlightedText
-            text={item.fileName || item.title || 'Untitled'}
-            query={search}
-            regex={regex}
-            className="block truncate text-sm text-gray-400"
-          />
+          <span className="block truncate text-sm text-gray-400" title={title}>
+            <HighlightedText text={title} query={search} regex={regex} />
+          </span>
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow className="border-gray-800 hover:bg-transparent">
-          <TableCell colSpan={5} className="bg-gray-950 px-4 py-3">
+        <TableRow className="border-white/10 bg-[#141418] hover:bg-[#141418]">
+          <TableCell colSpan={5} className="whitespace-normal bg-[#141418] px-4 py-3 align-top">
             <RowDetail item={item} />
           </TableCell>
         </TableRow>

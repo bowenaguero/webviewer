@@ -119,7 +119,7 @@ test.describe('Multiple Filters', () => {
 
   test('should show items per page selector', async ({ page }) => {
     // Look for items per page control
-    const itemsPerPage = page.getByText(/items per page/i).first();
-    await expect(itemsPerPage).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Page size' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '15 items per page', pressed: true })).toBeVisible();
   });
 });

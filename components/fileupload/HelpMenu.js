@@ -39,7 +39,7 @@ export default function HelpMenu() {
       <dialog
         ref={dialogRef}
         aria-labelledby="help-title"
-        className="fixed inset-y-0 right-0 left-auto m-0 hidden h-dvh max-h-dvh w-[min(22rem,100vw)] overflow-y-auto border-l border-gray-800 bg-gray-950 p-0 text-gray-200 shadow-2xl open:block"
+        className="sheet-in fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(22rem,100vw)] overflow-y-auto border-l border-white/10 bg-gray-950 p-0 text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-4 py-3">
           <h2 id="help-title" className="text-sm font-medium text-gray-100">
@@ -103,7 +103,7 @@ export default function HelpMenu() {
             -type:Visit. Backspace in an empty box removes the last chip.
           </p>
           <p className="text-xs leading-5 text-gray-500">
-            Press / to focus search, ] and [ for the next and previous page,
+            Press / to focus search, Ctrl K or Cmd K for commands, ] and [ for the next and previous page,
             Enter to open a row, and Escape to clear filters. Arrow keys move
             between rows.
           </p>

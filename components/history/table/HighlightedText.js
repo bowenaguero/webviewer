@@ -31,7 +31,7 @@ export default function HighlightedText({ text, query, regex = false, className 
         part.match ? (
           <mark
             key={`${index}-${part.text}`}
-            className="rounded-sm bg-amber-400/25 px-0.5 text-inherit"
+            className="ledger-mark"
           >
             {part.text}
           </mark>
