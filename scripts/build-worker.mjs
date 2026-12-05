@@ -6,6 +6,7 @@
  */
 
 import { build } from 'esbuild';
+import { copyFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -13,8 +14,16 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const rootDir = join(__dirname, '..');
 
+function vendorSqlJs() {
+  const dist = join(rootDir, 'node_modules/sql.js/dist');
+  copyFileSync(join(dist, 'sql-wasm.js'), join(rootDir, 'public/sql-wasm.js'));
+  copyFileSync(join(dist, 'sql-wasm.wasm'), join(rootDir, 'public/sql-wasm.wasm'));
+}
+
 async function buildWorker() {
   try {
+    vendorSqlJs();
+
     const result = await build({
       entryPoints: [join(rootDir, 'workers/history-parser/index.js')],
       bundle: true,
@@ -23,9 +32,6 @@ async function buildWorker() {
       target: ['es2020'],
       minify: process.env.NODE_ENV === 'production',
       sourcemap: process.env.NODE_ENV !== 'production',
-      // Don't bundle external CDN scripts (loaded via importScripts)
-      external: [],
-      // Define to help with dead code elimination
       define: {
         'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development'),
       },
@@ -33,7 +39,10 @@ async function buildWorker() {
     });
 
     // Log build info
-    const outputSize = Object.values(result.metafile.outputs)[0].bytes;
+    const script = Object.entries(result.metafile.outputs).find(([file]) =>
+      file.endsWith('historyParser.worker.js'),
+    );
+    const outputSize = script ? script[1].bytes : 0;
     console.log(`✓ Worker built successfully (${(outputSize / 1024).toFixed(2)} KB)`);
 
     if (process.env.NODE_ENV !== 'production') {
