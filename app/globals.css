@@ -46,9 +46,63 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   dialog,
-  dialog::backdrop {
+  dialog::backdrop,
+  .motion-safe {
     transition: none;
+    animation: none;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip-in {
+    animation: chip-in 140ms ease-out;
+  }
+
+  .detail-in {
+    animation: detail-in 140ms ease-out;
+  }
+
+  .sheet-in {
+    animation: sheet-in 160ms ease-out;
+  }
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.ledger-mark {
+  border-radius: 2px;
+  background: #6b5420;
+  color: #fff4d2;
+  padding: 0 2px;
 }
 
 @theme inline {

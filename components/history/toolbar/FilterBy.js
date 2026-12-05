@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useHistoryData,
   useHistoryFilters,
@@ -22,6 +22,16 @@ const FilterBy = memo(function FilterBy() {
   } = useHistoryFilters();
   const { setPage } = useHistoryPagination();
   const [open, setOpen] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const apply = () => setMobile(query.matches);
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
   const selectedTypes = useMemo(
     () => filteredEventTypes.value || [],
     [filteredEventTypes],
@@ -57,7 +67,14 @@ const FilterBy = memo(function FilterBy() {
           variant="ghost"
           aria-expanded={open}
           aria-controls="history-filters"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            if (mobile) {
+              if (dialogRef.current?.open) dialogRef.current.close();
+              else dialogRef.current?.show();
+              return;
+            }
+            setOpen((value) => !value);
+          }}
           className={`h-9 gap-2 px-2 ${
             activeCount ? 'text-gray-200' : 'text-gray-500'
           } hover:bg-transparent hover:text-gray-200`}
@@ -77,29 +94,63 @@ const FilterBy = memo(function FilterBy() {
           </Button>
         )}
       </div>
-      {open && (
+      {open && !mobile && (
         <div
           id="history-filters"
-          className="order-last basis-full rounded-md border border-gray-800 bg-gray-950 p-3 sm:w-64"
+          className="order-last basis-full rounded-md border border-white/10 bg-gray-950 p-3 md:w-72"
         >
-          <EventTypeFilter
+          <FilterFields
             eventTypes={eventTypes}
             selectedTypes={selectedTypes}
             onToggle={handleToggle}
+            once={once}
+            setOnce={setOnce}
           />
-          <label className="mt-3 flex cursor-pointer items-center gap-2 border-t border-gray-800 px-2 pt-3">
-            <input
-              type="checkbox"
-              className="size-4 accent-gray-200"
-              checked={once}
-              onChange={(event) => setOnce(event.target.checked)}
-            />
-            <span className="text-sm text-gray-200">Seen once</span>
-          </label>
         </div>
       )}
+      <dialog
+        ref={dialogRef}
+        aria-label="Filters"
+        className="fixed inset-x-0 bottom-0 top-auto z-50 m-0 hidden h-auto max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border border-white/10 bg-gray-950 p-4 text-gray-100 open:block"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" aria-hidden="true" />
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-sm text-gray-200">Filters</p>
+          <button type="button" className="h-11 px-2 text-sm text-gray-400" onClick={() => dialogRef.current?.close()}>
+            Close
+          </button>
+        </div>
+        <FilterFields
+          eventTypes={eventTypes}
+          selectedTypes={selectedTypes}
+          onToggle={handleToggle}
+          once={once}
+          setOnce={setOnce}
+        />
+      </dialog>
     </>
   );
 });
+
+function FilterFields({ eventTypes, selectedTypes, onToggle, once, setOnce }) {
+  return (
+    <>
+      <EventTypeFilter
+        eventTypes={eventTypes}
+        selectedTypes={selectedTypes}
+        onToggle={onToggle}
+      />
+      <label className="mt-3 flex h-11 cursor-pointer items-center gap-2 border-t border-white/8 px-2 pt-3">
+        <input
+          type="checkbox"
+          className="size-4 accent-gray-200"
+          checked={once}
+          onChange={(event) => setOnce(event.target.checked)}
+        />
+        <span className="text-sm text-gray-200">Seen once</span>
+      </label>
+    </>
+  );
+}
 
 export default FilterBy;

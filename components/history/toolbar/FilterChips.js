@@ -16,7 +16,7 @@ export default function FilterChips() {
         <button
           key={`${clause.field}-${clause.value}-${index}`}
           type="button"
-          className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-gray-800 px-2 text-xs text-gray-300 hover:border-gray-600 hover:text-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+          className="chip-in inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-xs text-gray-200 hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 max-md:h-11"
           onClick={() => {
             setSearch(removeClause(search, index));
             setPage(1);
