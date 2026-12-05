@@ -85,11 +85,15 @@
     if (field === "url") return item.url || "";
     return "";
   }
-  function matchesValue(haystack, needle, { regex = false, exact = false } = {}) {
+  function matchesValue(haystack, needle, { regex = false, exact = false, prefix = false } = {}) {
     const text = String(haystack);
     const expected = String(needle);
     if (!regex) {
-      return exact ? text.toLowerCase() === expected.toLowerCase() : text.toLowerCase().includes(expected.toLowerCase());
+      const left = text.toLowerCase();
+      const right = expected.toLowerCase();
+      if (exact) return left === right;
+      if (prefix) return left.startsWith(right);
+      return left.includes(right);
     }
     try {
       const pattern = new RegExp(expected, "i");
@@ -103,9 +107,11 @@
     if (parsed.text && !itemMatchesSearch(item, parsed.text, options)) return false;
     for (const clause of parsed.clauses) {
       const exact = clause.field === "ext" || clause.field === "type";
+      const prefix = !options.regex && (clause.field === "host" || clause.field === "domain" || clause.field === "apex");
       const matched = matchesValue(fieldValue(item, clause.field), clause.value, {
         regex: options.regex,
-        exact: exact && !options.regex
+        exact: exact && !options.regex,
+        prefix
       });
       if (clause.negate ? matched : !matched) return false;
     }
@@ -121,10 +127,51 @@
     const ranges = criteria.ranges || {};
     return !Object.values(ranges).some((range) => range && (range.min != null || range.max != null));
   }
+  function fieldIndexPlan(criteria) {
+    if (!criteria || criteria.mode === "all" || criteria.regex || criteria.once || criteria.sort === "rare") {
+      return null;
+    }
+    const ranges = criteria.ranges || {};
+    if (Object.values(ranges).some((range) => range && (range.min != null || range.max != null))) {
+      return null;
+    }
+    const parsed = parseQuery(criteria.q || "");
+    if (parsed.text || parsed.clauses.length !== 1 || parsed.clauses[0].negate) return null;
+    const clause = parsed.clauses[0];
+    const value = clause.value.toLowerCase();
+    if (clause.field === "host" || clause.field === "domain") return { index: "domainLower", value };
+    if (clause.field === "apex") return { index: "apexLower", value };
+    if (clause.field === "ext") return { index: "ext", value };
+    if (clause.field === "type") {
+      return { index: "eventType", value: value.charAt(0).toUpperCase() + value.slice(1) };
+    }
+    return null;
+  }
+  function searchHaystack(row) {
+    if (row.searchText) return row.searchText;
+    row.searchText = [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventType].filter(Boolean).join(" ").toLowerCase();
+    return row.searchText;
+  }
   function rowMatches(row, criteria) {
     if (!criteria.parsed) criteria.parsed = parseQuery(criteria.q || "");
     const parsed = criteria.parsed;
-    if ((parsed.text || parsed.clauses.length) && !itemMatchesQuery(row, parsed, { regex: criteria.regex })) {
+    if (parsed.text) {
+      const haystack = searchHaystack(row);
+      if (criteria.regex) {
+        if (!criteria._regex) {
+          try {
+            criteria._regex = new RegExp(parsed.text, "i");
+          } catch {
+            criteria._regex = null;
+          }
+        }
+        const matched = criteria._regex ? criteria._regex.test(haystack) : haystack.includes(parsed.text.toLowerCase());
+        if (!matched) return false;
+      } else if (!haystack.includes(parsed.text.toLowerCase())) {
+        return false;
+      }
+    }
+    if (parsed.clauses.length && !itemMatchesQuery(row, { text: "", clauses: parsed.clauses }, { regex: criteria.regex })) {
       return false;
     }
     if (criteria.types?.length && !criteria.types.includes(row.eventType)) return false;
@@ -261,20 +308,46 @@
     }
     return null;
   }
-  async function scannedPage(db, criteria) {
-    const direction = criteria.sort === "asc" ? "next" : "prev";
-    const index = historyStore(db).index("visitTime");
-    const collectAll = criteria.mode === "all" || criteria.sort === "rare";
-    const offset = ((criteria.page || 1) - 1) * (criteria.per || 15);
-    const limit = criteria.per || 15;
+  var cachedRows = null;
+  var loadingRows = null;
+  function loadRows(db) {
+    if (cachedRows) return Promise.resolve(cachedRows);
+    if (!loadingRows) {
+      loadingRows = requestResult(historyStore(db).getAll()).then((rows) => {
+        cachedRows = rows;
+        loadingRows = null;
+        return rows;
+      }).catch((error) => {
+        loadingRows = null;
+        throw error;
+      });
+    }
+    return loadingRows;
+  }
+  async function fieldPage(db, criteria, plan) {
+    const store = historyStore(db);
+    if (!store.indexNames.contains(plan.index)) return null;
+    const exact = plan.index === "ext" || plan.index === "eventType";
+    const range = exact ? IDBKeyRange.only(plan.value) : IDBKeyRange.bound(plan.value, `${plan.value}\uFFFF`);
+    const rows = await requestResult(store.index(plan.index).getAll(range));
+    const matched = [];
+    for (const row of rows) {
+      if (criteria.start != null && criteria.end != null) {
+        if (row.visitTime < criteria.start || row.visitTime > criteria.end) continue;
+      }
+      if (criteria.types?.length && !criteria.types.includes(row.eventType)) continue;
+      matched.push(row);
+    }
+    const ordered = orderRows(matched, criteria.sort || "desc");
+    return { rows: pageOf(ordered, criteria), total: ordered.length };
+  }
+  function cachedPage(rows, criteria, isCurrent) {
     const matches = [];
-    let total = 0;
-    await visitCursor(index, null, collectAll ? "prev" : direction, (row) => {
-      if (!rowMatches(row, criteria)) return;
-      total += 1;
-      if (collectAll || total > offset && matches.length < limit) matches.push(row);
-    });
-    if (!collectAll) return { rows: matches, total };
+    for (let index = 0; index < rows.length; index += 1) {
+      if ((index & 2047) === 0 && !isCurrent()) return null;
+      if (rowMatches(rows[index], criteria)) matches.push(rows[index]);
+    }
+    if (!isCurrent()) return null;
     const ordered = orderRows(matches, criteria.sort);
     return { rows: pageOf(ordered, criteria), total: ordered.length };
   }
@@ -314,26 +387,68 @@
     await writeSummary(db, summary);
     return summary;
   }
+  var activeId = 0;
   self.onmessage = async (event) => {
-    const { id, criteria } = event.data;
+    const { id, criteria, type } = event.data || {};
+    if (type === "CANCEL") {
+      activeId = 0;
+      return;
+    }
+    if (criteria?.mode === "warm") {
+      try {
+        const db = await openDatabase();
+        await loadRows(db);
+        self.postMessage({ id, result: { warm: true } });
+      } catch (error) {
+        self.postMessage({ id, error: error?.message || "History query failed" });
+      }
+      return;
+    }
+    activeId = id;
     try {
       const db = await openDatabase();
+      if (activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
       if (criteria.mode === "summary") {
         let summary2 = await readSummary(db);
         if (!summary2) summary2 = await buildSummary(db);
+        if (activeId !== id) {
+          self.postMessage({ id, cancelled: true });
+          return;
+        }
         self.postMessage({ id, result: { summary: summary2 } });
         return;
       }
       const summary = await readSummary(db);
       const dbTotal = await requestResult(historyStore(db).count());
+      if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
       let page = null;
-      if (canUseTimeIndex(criteria)) page = await indexedPage(db, criteria);
-      if (!page) page = await scannedPage(db, criteria);
+      const plan = fieldIndexPlan(criteria);
+      if (plan) page = await fieldPage(db, criteria, plan);
+      if (!page && canUseTimeIndex(criteria)) page = await indexedPage(db, criteria);
+      if (!page) {
+        const rows = await loadRows(db);
+        if (activeId !== id) {
+          self.postMessage({ id, cancelled: true });
+          return;
+        }
+        page = cachedPage(rows, criteria, () => activeId === id);
+      }
+      if (!page || activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
       self.postMessage({
         id,
         result: { ...page, dbTotal, summary: summary || null }
       });
     } catch (error) {
+      if (activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
       self.postMessage({ id, error: error?.message || "History query failed" });
     }
   };

@@ -86,7 +86,7 @@ test.describe('Viewer scale', () => {
     await expect(page.getByRole('button', { name: 'Help' })).toBeVisible();
     await page.waitForFunction(async () => {
       const databases = await indexedDB.databases();
-      return databases.some((entry) => entry.name === 'browserHistory' && entry.version >= 4);
+      return databases.some((entry) => entry.name === 'browserHistory' && entry.version >= 5);
     });
     await seedHistory(page, ROW_COUNT);
 
@@ -97,7 +97,7 @@ test.describe('Viewer scale', () => {
     const queryMs = Number(await page.locator('[data-query-ms]').getAttribute('data-query-ms'));
     expect(queryMs).toBeLessThan(1500);
     expect(elapsed).toBeLessThan(8000);
-    await expect(page.getByText('100,000 results')).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('100,000 results');
 
     const search = page.getByRole('textbox', { name: 'Search history' });
     await search.fill('host42.example.com/p/42');

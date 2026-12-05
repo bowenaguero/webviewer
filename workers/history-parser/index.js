@@ -117,8 +117,9 @@ const parseHistory = async (data, wasmUrl) => {
 
         chunk = [];
 
-        // Yield to allow message processing
+        // Yield so a cancel message can land, then stop the stream.
         await new Promise((resolve) => setTimeout(resolve, 0));
+        if (cancelRequested) return;
       }
     }
 
@@ -158,19 +159,24 @@ const parseHistory = async (data, wasmUrl) => {
   }
 };
 
+let cancelRequested = false;
+
 // Message handler
 self.onmessage = function(event) {
   const { type, payload } = event.data;
 
   if (type === 'PARSE_HISTORY') {
+    cancelRequested = false;
     parseHistory(payload.data, payload.wasmUrl)
       .catch(err => {
+        if (cancelRequested) return;
         self.postMessage({
           type: 'ERROR',
           payload: { message: err.message, stack: err.stack },
         });
       });
   } else if (type === 'CANCEL') {
-    // Cancellation not implemented yet
+    cancelRequested = true;
+    self.postMessage({ type: 'CANCELLED' });
   }
 };

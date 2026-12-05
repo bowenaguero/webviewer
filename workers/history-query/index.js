@@ -1,4 +1,4 @@
-import { canUseTimeIndex, orderRows, pageOf, rowMatches } from '../../lib/history-query';
+import { canUseTimeIndex, fieldIndexPlan, orderRows, pageOf, rowMatches } from '../../lib/history-query';
 
 const DB_NAME = 'browserHistory';
 
@@ -115,22 +115,53 @@ async function indexedPage(db, criteria) {
   return null;
 }
 
-async function scannedPage(db, criteria) {
-  const direction = criteria.sort === 'asc' ? 'next' : 'prev';
-  const index = historyStore(db).index('visitTime');
-  const collectAll = criteria.mode === 'all' || criteria.sort === 'rare';
-  const offset = ((criteria.page || 1) - 1) * (criteria.per || 15);
-  const limit = criteria.per || 15;
+let cachedRows = null;
+let loadingRows = null;
+
+function loadRows(db) {
+  if (cachedRows) return Promise.resolve(cachedRows);
+  if (!loadingRows) {
+    loadingRows = requestResult(historyStore(db).getAll())
+      .then((rows) => {
+        cachedRows = rows;
+        loadingRows = null;
+        return rows;
+      })
+      .catch((error) => {
+        loadingRows = null;
+        throw error;
+      });
+  }
+  return loadingRows;
+}
+
+async function fieldPage(db, criteria, plan) {
+  const store = historyStore(db);
+  if (!store.indexNames.contains(plan.index)) return null;
+  const exact = plan.index === 'ext' || plan.index === 'eventType';
+  const range = exact
+    ? IDBKeyRange.only(plan.value)
+    : IDBKeyRange.bound(plan.value, `${plan.value}\uffff`);
+  const rows = await requestResult(store.index(plan.index).getAll(range));
+  const matched = [];
+  for (const row of rows) {
+    if (criteria.start != null && criteria.end != null) {
+      if (row.visitTime < criteria.start || row.visitTime > criteria.end) continue;
+    }
+    if (criteria.types?.length && !criteria.types.includes(row.eventType)) continue;
+    matched.push(row);
+  }
+  const ordered = orderRows(matched, criteria.sort || 'desc');
+  return { rows: pageOf(ordered, criteria), total: ordered.length };
+}
+
+function cachedPage(rows, criteria, isCurrent) {
   const matches = [];
-  let total = 0;
-
-  await visitCursor(index, null, collectAll ? 'prev' : direction, (row) => {
-    if (!rowMatches(row, criteria)) return;
-    total += 1;
-    if (collectAll || (total > offset && matches.length < limit)) matches.push(row);
-  });
-
-  if (!collectAll) return { rows: matches, total };
+  for (let index = 0; index < rows.length; index += 1) {
+    if ((index & 2047) === 0 && !isCurrent()) return null;
+    if (rowMatches(rows[index], criteria)) matches.push(rows[index]);
+  }
+  if (!isCurrent()) return null;
   const ordered = orderRows(matches, criteria.sort);
   return { rows: pageOf(ordered, criteria), total: ordered.length };
 }
@@ -177,27 +208,70 @@ async function buildSummary(db) {
   return summary;
 }
 
+let activeId = 0;
+
 self.onmessage = async (event) => {
-  const { id, criteria } = event.data;
+  const { id, criteria, type } = event.data || {};
+  if (type === 'CANCEL') {
+    activeId = 0;
+    return;
+  }
+  if (criteria?.mode === 'warm') {
+    try {
+      const db = await openDatabase();
+      await loadRows(db);
+      self.postMessage({ id, result: { warm: true } });
+    } catch (error) {
+      self.postMessage({ id, error: error?.message || 'History query failed' });
+    }
+    return;
+  }
+  activeId = id;
   try {
     const db = await openDatabase();
+    if (activeId !== id) {
+      self.postMessage({ id, cancelled: true });
+      return;
+    }
     if (criteria.mode === 'summary') {
       let summary = await readSummary(db);
       if (!summary) summary = await buildSummary(db);
+      if (activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
       self.postMessage({ id, result: { summary } });
       return;
     }
 
     const summary = await readSummary(db);
     const dbTotal = await requestResult(historyStore(db).count());
+    if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
     let page = null;
-    if (canUseTimeIndex(criteria)) page = await indexedPage(db, criteria);
-    if (!page) page = await scannedPage(db, criteria);
+    const plan = fieldIndexPlan(criteria);
+    if (plan) page = await fieldPage(db, criteria, plan);
+    if (!page && canUseTimeIndex(criteria)) page = await indexedPage(db, criteria);
+    if (!page) {
+      const rows = await loadRows(db);
+      if (activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
+      page = cachedPage(rows, criteria, () => activeId === id);
+    }
+    if (!page || activeId !== id) {
+      self.postMessage({ id, cancelled: true });
+      return;
+    }
     self.postMessage({
       id,
       result: { ...page, dbTotal, summary: summary || null },
     });
   } catch (error) {
+    if (activeId !== id) {
+      self.postMessage({ id, cancelled: true });
+      return;
+    }
     self.postMessage({ id, error: error?.message || 'History query failed' });
   }
 };

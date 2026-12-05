@@ -69,6 +69,7 @@ export function HistoryProvider({ children }) {
   const [dbTotal, setDbTotal] = useState(0);
   const [summary, setSummary] = useState(null);
   const [queryMs, setQueryMs] = useState(null);
+  const [searchReady, setSearchReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(true);
   const queryKey = `${locationSearch}|${timeZone}`;
@@ -96,9 +97,14 @@ export function HistoryProvider({ children }) {
         setQueryMs(Math.round(performance.now() - started));
         setLoading(false);
         setSearching(false);
+        queryHistory({ mode: 'warm' })
+          .then(() => setSearchReady(true))
+          .catch((error) => {
+            if (!error?.cancelled) setSearchReady(false);
+          });
       })
-      .catch(() => {
-        if (cancelled) return;
+      .catch((error) => {
+        if (cancelled || error?.cancelled) return;
         setLoading(false);
         setSearching(false);
       });
@@ -177,8 +183,9 @@ export function HistoryProvider({ children }) {
       ready: !loading,
       searching,
       queryMs,
+      searchReady,
     }),
-    [currentItems, totalCount, dbTotal, eventTypes, dateRange, loading, searching, queryMs],
+    [currentItems, totalCount, dbTotal, eventTypes, dateRange, loading, searching, queryMs, searchReady],
   );
 
   const filtersValue = useMemo(

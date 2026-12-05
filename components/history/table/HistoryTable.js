@@ -76,13 +76,17 @@ function HistoryGate() {
 }
 
 function HistoryTableContent() {
-  const { currentItems, totalCount, searching, queryMs } = useHistoryData();
+  const { currentItems, totalCount, searching, queryMs, searchReady } = useHistoryData();
   const { page, setPage, itemsPerPage } = useHistoryPagination();
 
   return (
     <>
       <ViewerShortcuts />
-      <div className="mx-auto w-full px-3 md:w-[90%] md:px-0" data-query-ms={queryMs ?? ''}>
+      <div
+        className="mx-auto w-full px-3 md:w-[90%] md:px-0"
+        data-query-ms={queryMs ?? ''}
+        data-search-ready={searchReady ? '1' : '0'}
+      >
         <ToolBar />
       </div>
 
