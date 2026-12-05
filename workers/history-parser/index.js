@@ -2,9 +2,8 @@
 // This is the source file that gets bundled to public/historyParser.worker.js
 
 import { WORKER_CHUNK_SIZE } from '../../lib/constants/browser';
-import { BROWSER_QUERIES, transformRow } from '../../lib/browser-parser';
-import { estimateTotalRows, buildStats, attachStats } from './stats';
-import psl from 'psl';
+import { collectHistoryRows, estimateTotalRows } from '../../lib/browser-parser';
+import { buildStats, attachStats } from './stats';
 
 // Global SQL instance. The loader and wasm are copied from node_modules/sql.js
 // into public/ by scripts/build-worker.mjs so parsing never contacts a CDN.
@@ -48,40 +47,23 @@ const parseHistory = async (data, wasmUrl) => {
 
     // PASS 1: Collect all rows
     const allRows = [];
-    let collectedRows = 0;
+    const collectedRows = collectHistoryRows(db, (transformed, index) => {
+      allRows.push(transformed);
 
-    for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
-      for (const [queryKey, query] of Object.entries(queries)) {
-        try {
-          const result = db.exec(query)[0];
-          if (result && result.values.length > 0) {
-            const { columns, values } = result;
-            for (const row of values) {
-              const transformed = transformRow(row, columns, { psl });
-              allRows.push(transformed);
-              collectedRows++;
-
-              // Update progress periodically
-              if (collectedRows % 5000 === 0) {
-                const progress = Math.min(45, 5 + Math.round((collectedRows / totalRows) * 40));
-                self.postMessage({
-                  type: 'PROGRESS',
-                  payload: {
-                    stage: 'collecting',
-                    message: 'Collecting history data...',
-                    percent: progress,
-                    processedRows: collectedRows,
-                    totalRows,
-                  },
-                });
-              }
-            }
-          }
-        } catch {
-          // Query failed for this browser type - continue with others
-        }
+      if (index % 5000 === 0) {
+        const progress = Math.min(45, 5 + Math.round((index / totalRows) * 40));
+        self.postMessage({
+          type: 'PROGRESS',
+          payload: {
+            stage: 'collecting',
+            message: 'Collecting history data...',
+            percent: progress,
+            processedRows: index,
+            totalRows,
+          },
+        });
       }
-    }
+    });
 
     db.close();
 

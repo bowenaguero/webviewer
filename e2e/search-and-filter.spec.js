@@ -18,6 +18,18 @@ test.describe('Search Functionality', () => {
     await waitForTableLoad(page);
   });
 
+  test('returns to the first page when the search changes', async ({ page }) => {
+    const pageTwo = page.getByRole('button', { name: '2', exact: true });
+    await pageTwo.click();
+    await expect(pageTwo).toHaveClass(/bg-gray-700/);
+
+    await page.getByPlaceholder(/search/i).first().fill('github');
+    await page.waitForTimeout(1000);
+
+    const pageOne = page.getByRole('button', { name: '1', exact: true });
+    await expect(pageOne).toHaveClass(/bg-gray-700/);
+  });
+
   test('should filter results by search term', async ({ page }) => {
     // Get initial row count
     const initialCount = await getVisibleRowCount(page);

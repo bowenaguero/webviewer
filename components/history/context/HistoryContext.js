@@ -9,7 +9,7 @@ import {
   useTransition,
   useCallback,
 } from 'react';
-import { combinedFilter } from '@/lib/filters';
+import { boundsForCalendarRange, combinedFilter } from '@/lib/filters';
 import { DEFAULT_RANGE_FILTERS } from '@/config/filters';
 import { useStatsBounds } from '@/hooks';
 
@@ -76,11 +76,12 @@ export function HistoryProvider({ children, history }) {
   const processedHistory = useMemo(() => {
     // Start with pre-sorted data (desc) or reverse for asc
     const source = sortBy === 'desc' ? sortedHistory : [...sortedHistory].reverse();
+    const { start, end } = boundsForCalendarRange(startDate, endDate);
     return combinedFilter(source, {
       eventTypes: filteredEventTypes,
       search: deferredSearch,
-      startDate,
-      endDate,
+      startDate: start,
+      endDate: end,
       rangeFilters,
     });
   }, [

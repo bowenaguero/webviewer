@@ -6,8 +6,10 @@ import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
 import { useCallback, useRef, useState } from 'react';
 import { FaSearch } from 'react-icons/fa';
 import { X } from 'lucide-react';
+import { useHistoryPagination } from '../context/HistoryContext';
 
 export default function SearchBar({ setSearch, search }) {
+  const { setPage } = useHistoryPagination();
   const [inputValue, setInputValue] = useState('');
   const timeoutRef = useRef(null);
 
@@ -22,9 +24,10 @@ export default function SearchBar({ setSearch, search }) {
 
       timeoutRef.current = setTimeout(() => {
         setSearch(value);
+        setPage(1);
       }, SEARCH_DEBOUNCE_MS);
     },
-    [setSearch]
+    [setSearch, setPage]
   );
 
   const handleClear = useCallback(() => {
@@ -33,7 +36,8 @@ export default function SearchBar({ setSearch, search }) {
     }
     setInputValue('');
     setSearch('');
-  }, [setSearch]);
+    setPage(1);
+  }, [setSearch, setPage]);
 
   return (
     <div className="relative flex-1">
