@@ -78,8 +78,8 @@ const HistoryRow = memo(function HistoryRow({ item }) {
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow className="border-white/10 hover:bg-transparent">
-          <TableCell colSpan={5} className="bg-white/[0.025] px-4 py-2">
+        <TableRow className="border-white/10 bg-[#141418] hover:bg-[#141418]">
+          <TableCell colSpan={5} className="whitespace-normal bg-[#141418] px-4 py-3 align-top">
             <RowDetail item={item} />
           </TableCell>
         </TableRow>

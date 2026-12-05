@@ -17,7 +17,7 @@ function Field({ label, value, mono = false, onShow, showLabel, copyLabel }) {
   if (!value) return null;
   return (
     <div className="grid grid-cols-1 gap-1 border-b border-white/5 py-2 sm:grid-cols-[7rem_1fr] sm:items-start sm:gap-3">
-      <div className="text-xs text-gray-500">{label}</div>
+      <div className="text-xs text-gray-400">{label}</div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className={`min-w-0 break-all text-sm text-gray-100 ${mono ? 'font-mono' : ''}`}>{value}</span>
         {onShow && (
@@ -49,7 +49,7 @@ export default function RowDetail({ item }) {
   const last = item.domain_last_visit ? formatTimestamp(item.domain_last_visit, timeZone) : '';
 
   return (
-    <div className="detail-in">
+    <div className="text-gray-100">
       <Field
         label="Host"
         value={item.domain && item.domain !== 'Unknown' ? item.domain : ''}

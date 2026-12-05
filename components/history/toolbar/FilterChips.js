@@ -16,7 +16,7 @@ export default function FilterChips() {
         <button
           key={`${clause.field}-${clause.value}-${index}`}
           type="button"
-          className="chip-in inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-xs text-gray-200 hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 max-md:h-11"
+          className="chip-in inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-[#6a6a76] bg-[#2c2c34] px-2.5 text-xs font-medium text-[#f4f4f5] hover:border-[#9a9aa6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] max-md:h-11"
           onClick={() => {
             setSearch(removeClause(search, index));
             setPage(1);
@@ -24,7 +24,7 @@ export default function FilterChips() {
           aria-label={`Remove ${clauseLabel(clause)}`}
         >
           <span>{clauseLabel(clause)}</span>
-          <X className="size-3" aria-hidden="true" />
+          <X className="size-3.5 text-[#e4e4e7]" aria-hidden="true" />
         </button>
       ))}
     </div>
