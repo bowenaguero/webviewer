@@ -64,6 +64,7 @@ const PaginationMenu = memo(function PaginationMenu({
         onClick={handleFirst}
         disabled={!canGoPrev}
         className="text-gray-400 hover:bg-gray-800"
+        aria-label="First page"
       >
         <ChevronFirst className="size-4" />
       </Button>
@@ -74,6 +75,7 @@ const PaginationMenu = memo(function PaginationMenu({
         onClick={handlePrev}
         disabled={!canGoPrev}
         className="text-gray-400 hover:bg-gray-800"
+        aria-label="Previous page"
       >
         <ChevronLeft className="size-4" />
       </Button>
@@ -92,6 +94,8 @@ const PaginationMenu = memo(function PaginationMenu({
                   ? 'bg-gray-700 text-white'
                   : 'text-gray-400 hover:bg-gray-800'
               }
+              aria-label={`Page ${pageNum}`}
+              aria-current={pageNum === page ? 'page' : undefined}
             >
               {pageNum}
             </Button>
@@ -109,6 +113,7 @@ const PaginationMenu = memo(function PaginationMenu({
         onClick={handleNext}
         disabled={!canGoNext}
         className="text-gray-400 hover:bg-gray-800"
+        aria-label="Next page"
       >
         <ChevronRight className="size-4" />
       </Button>
@@ -119,6 +124,7 @@ const PaginationMenu = memo(function PaginationMenu({
         onClick={handleLast}
         disabled={!canGoNext}
         className="text-gray-400 hover:bg-gray-800"
+        aria-label="Last page"
       >
         <ChevronLast className="size-4" />
       </Button>

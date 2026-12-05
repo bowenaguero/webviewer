@@ -45,6 +45,7 @@ export default function SearchBar({ setSearch, search }) {
       <Input
         value={inputValue}
         placeholder="Search"
+        aria-label="Search history"
         className={`pl-9 pr-9 border-2 rounded-sm bg-transparent ${
           search ? 'border-gray-300' : 'border-gray-800'
         } hover:border-gray-700 focus-visible:border-gray-600`}
@@ -56,6 +57,7 @@ export default function SearchBar({ setSearch, search }) {
           size="icon-sm"
           className="absolute right-1 top-1/2 -translate-y-1/2 hover:bg-transparent hover:opacity-50"
           onClick={handleClear}
+          aria-label="Clear search"
         >
           <X className="size-4" />
         </Button>

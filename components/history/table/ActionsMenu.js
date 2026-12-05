@@ -44,7 +44,12 @@ const ActionsMenu = memo(function ActionsMenu({ event }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="text-gray-400">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-gray-400"
+          aria-label="Row actions"
+        >
           <FaEllipsisV className="size-3" />
         </Button>
       </DropdownMenuTrigger>

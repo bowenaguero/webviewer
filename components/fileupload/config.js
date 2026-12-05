@@ -13,6 +13,6 @@ export const SUPPORTED_BROWSERS = HELP_BROWSER_LIST;
 
 // Warning messages displayed in the Help dropdown
 export const UPLOAD_WARNINGS = [
-  'Rename to .db or .sqlite to upload',
-  '500k row limit',
+  'Copy the file while the browser is closed, including any -wal sidecar',
+  '500k row limit per event type',
 ];
