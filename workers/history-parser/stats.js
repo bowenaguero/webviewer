@@ -1,35 +1,6 @@
 // Worker-specific statistics calculation functions
 
 /**
- * Estimate total rows for progress calculation
- * @param {Object} db - SQL.js database instance
- */
-export const estimateTotalRows = (db) => {
-  let total = 0;
-  const countQueries = [
-    'SELECT COUNT(*) FROM moz_historyvisits',
-    'SELECT COUNT(*) FROM visits',
-    'SELECT COUNT(*) FROM moz_places',
-    'SELECT COUNT(*) FROM urls',
-    'SELECT COUNT(*) FROM downloads',
-    'SELECT COUNT(*) FROM history_visits',
-  ];
-
-  for (const query of countQueries) {
-    try {
-      const result = db.exec(query)[0];
-      if (result && result.values[0]) {
-        total += result.values[0][0];
-      }
-    } catch {
-      // Table doesn't exist for this browser type
-    }
-  }
-
-  return Math.max(total, 100);
-};
-
-/**
  * Build statistics from all collected rows
  * @param {Array} allRows - Array of history objects
  */

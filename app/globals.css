@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  /* Dark theme colors matching current Chakra theme */
+  /* Dark theme colors */
   --color-background: #0a0a0a;
   --color-foreground: #fafafa;
 

@@ -51,6 +51,7 @@ const DateRangePicker = memo(function DateRangePicker() {
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
+            aria-label="Filter by date"
             className={`justify-between gap-2 ${
               hasDateFilter
                 ? 'border-gray-300 text-gray-300'
@@ -69,6 +70,7 @@ const DateRangePicker = memo(function DateRangePicker() {
             size="icon-sm"
             onClick={handleClear}
             className="text-gray-400 hover:text-gray-200"
+            aria-label="Clear date range"
           >
             <X className="size-4" />
           </Button>

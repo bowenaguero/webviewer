@@ -3,10 +3,10 @@ import { EXTERNAL_URLS } from '@/lib/constants/index';
 // Column widths for desktop table (must add up to 100%)
 export const COL_WIDTHS = {
   actions: 'w-[3%]',
-  time: 'w-[15%]',
-  type: 'w-[5%]',
-  url: 'w-[40%]',
-  title: 'w-[37%]',
+  time: 'w-[18%]',
+  type: 'w-[12%]',
+  url: 'w-[35%]',
+  title: 'w-[32%]',
 };
 
 // Copy action configurations for ActionsMenu

@@ -13,7 +13,7 @@ Client-side browser history analysis. Your data never leaves your browser.
 
 ## Usage
 
-1. Copy your browser history file (rename to `.db` or `.sqlite`)
+1. Copy your browser history file (`History`, `places.sqlite`, or `History.db`)
 2. Upload at [viewer.websec.tools](https://viewer.websec.tools)
 3. Browse, filter, and analyze
 

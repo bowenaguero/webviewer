@@ -9,16 +9,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { HELP_STEPS, SUPPORTED_BROWSERS, UPLOAD_WARNINGS } from './config';
+import {
+  HELP_FILE_NOTE,
+  HELP_FILES,
+  HELP_LABELING,
+  HELP_STEPS,
+  UPLOAD_WARNINGS,
+} from './config';
 import { ChevronRight, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { FaGithub, FaCoffee, FaQuestionCircle } from 'react-icons/fa';
+import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 
 const HomeNavBar = memo(function HomeNavBar() {
   const { hasData } = useHasStoredHistory();
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-0 items-center w-[300px] sm:w-[400px] md:w-[500px]">
+    <div className="flex flex-col items-center gap-2 w-[300px] sm:w-[400px] md:w-[500px]">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-0 items-center w-full">
       {/* GitHub link */}
       <div className="flex justify-center sm:justify-start">
         <Link href="https://github.com/bowenaguero/webviewer" target="_blank">
@@ -57,12 +65,11 @@ const HomeNavBar = memo(function HomeNavBar() {
               <span className="hidden xs:inline sm:inline">Help</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" className="w-72 sm:w-80 p-0">
+          <DropdownMenuContent align="center" className="w-80 sm:w-96 p-0">
             {/* App description */}
             <div className="px-4 py-3">
               <p className="text-sm text-gray-400">
-                Analyze your browser history locally. Your data never leaves
-                your device.
+                Parsed in this browser. The file is not uploaded.
               </p>
             </div>
 
@@ -92,22 +99,24 @@ const HomeNavBar = memo(function HomeNavBar() {
 
             <DropdownMenuSeparator />
 
-            {/* Supported browsers */}
+            {/* Which file to copy */}
             <div className="px-4 py-3">
-              <p className="text-sm font-medium text-gray-300 mb-3">
-                Supported
-              </p>
-              <div className="flex gap-5">
-                {SUPPORTED_BROWSERS.map((b) => (
+              <p className="text-sm font-medium text-gray-300 mb-3">Files</p>
+              <div className="space-y-2">
+                {HELP_FILES.map((item) => (
                   <div
-                    key={b.name}
-                    className="flex flex-col items-center gap-1.5"
+                    key={item.file}
+                    className="flex items-baseline justify-between gap-3"
                   >
-                    <b.icon className="size-5 text-gray-400" />
-                    <span className="text-xs text-gray-500">{b.name}</span>
+                    <span className="text-xs text-gray-400">{item.browsers}</span>
+                    <span className="text-xs text-gray-200 shrink-0 whitespace-nowrap">
+                      {item.file}
+                    </span>
                   </div>
                 ))}
               </div>
+              <p className="text-xs text-gray-500 mt-3">{HELP_FILE_NOTE}</p>
+              <p className="text-xs text-gray-500 mt-2">{HELP_LABELING}</p>
             </div>
 
             <DropdownMenuSeparator />
@@ -146,6 +155,8 @@ const HomeNavBar = memo(function HomeNavBar() {
           )}
         </Button>
       </div>
+    </div>
+    {hasData && <WipeDataButton />}
     </div>
   );
 });
