@@ -27,9 +27,24 @@
   --radius-lg: 0.5rem;
 }
 
+html {
+  color-scheme: dark;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-foreground);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    transition: none;
+  }
 }
 
 @theme inline {

@@ -11929,6 +11929,41 @@
     return Math.max(total, 1);
   }
 
+  // lib/upload-summary.js
+  function summarizeRows(rows) {
+    const types = /* @__PURE__ */ new Map();
+    const browsers = /* @__PURE__ */ new Map();
+    let earliest = Infinity;
+    let latest = -Infinity;
+    for (const row of rows || []) {
+      const type = row?.eventType || "Visit";
+      types.set(type, (types.get(type) || 0) + 1);
+      if (row?.browser) {
+        browsers.set(row.browser, (browsers.get(row.browser) || 0) + 1);
+      }
+      if (typeof row?.visitTime === "number" && Number.isFinite(row.visitTime)) {
+        if (row.visitTime < earliest) earliest = row.visitTime;
+        if (row.visitTime > latest) latest = row.visitTime;
+      }
+    }
+    let browser = null;
+    let best = 0;
+    for (const [name, count] of browsers) {
+      if (count > best) {
+        browser = name;
+        best = count;
+      }
+    }
+    const eventTypes = [...types.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count);
+    return {
+      total: rows?.length || 0,
+      browser,
+      eventTypes,
+      earliest: Number.isFinite(earliest) ? earliest : null,
+      latest: Number.isFinite(latest) ? latest : null
+    };
+  }
+
   // workers/history-parser/stats.js
   var buildStats = (allRows) => {
     const urlStats = /* @__PURE__ */ new Map();
@@ -12098,7 +12133,10 @@
       }
       self.postMessage({
         type: "COMPLETE",
-        payload: { totalProcessed: streamedRows }
+        payload: {
+          totalProcessed: streamedRows,
+          summary: summarizeRows(allRows)
+        }
       });
     } catch (error) {
       let message2 = error.message;

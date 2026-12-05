@@ -19,13 +19,10 @@ export async function waitForProcessingComplete(page) {
     // Processing might be too fast to see
   }
 
-  // Wait for processing to complete (progress disappears or we're on viewer page)
-  try {
-    await page.waitForURL(/\/viewer/, { timeout: 60000 });
-  } catch {
-    // Try waiting for progress to disappear
-    await page.locator('[role="progressbar"], [class*="progress"]').waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {});
-  }
+  const view = page.getByRole('link', { name: 'View history', exact: true });
+  await view.waitFor({ timeout: 60000 });
+  await view.click();
+  await page.waitForURL(/\/viewer/, { timeout: 15000 });
 }
 
 /**
