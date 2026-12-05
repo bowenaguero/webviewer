@@ -156,11 +156,20 @@ test.describe('Chrome History Upload', () => {
     await expect(page).not.toHaveURL(/\/viewer/);
   });
 
+  test('loads the synthetic Chrome sample from the page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try a sample' }).click();
+    await expect(page.getByText('chrome-history.db')).toBeVisible();
+    await expect(page.getByText(/Chrome/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
+    await expect(page).not.toHaveURL(/\/viewer/);
+  });
+
   test('shows a summary and waits for View history', async ({ page }) => {
     await page.goto('/');
     await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
 
-    await expect(page.getByText('chrome-history-sample.db')).toBeVisible();
+    await expect(page.getByText('chrome-history.db')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
     await expect(page.getByText(/\d+ visits/)).toBeVisible();
     await expect(page).not.toHaveURL(/\/viewer/);

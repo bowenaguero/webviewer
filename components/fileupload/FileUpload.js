@@ -139,6 +139,25 @@ const FileUpload = memo(function FileUpload() {
     open();
   };
 
+  const loadSample = async () => {
+    setNotice('');
+    setLocalError(null);
+    try {
+      const response = await fetch('/samples/chrome-history.db');
+      if (!response.ok) throw new Error('Sample unavailable');
+      const blob = await response.blob();
+      const file = new File([blob], 'chrome-history.db', {
+        type: 'application/vnd.sqlite3',
+      });
+      await onDrop([file]);
+    } catch {
+      setLocalError({
+        title: 'The sample could not be loaded',
+        detail: 'Choose a history file instead.',
+      });
+    }
+  };
+
   const handleWiped = () => {
     reset();
     setFileMeta(null);
@@ -162,6 +181,17 @@ const FileUpload = memo(function FileUpload() {
           <FaUpload size={40} aria-hidden="true" />
           <p className="text-sm text-gray-400">Drop a browser history file</p>
         </div>
+      </div>
+
+      <div className="text-center">
+        <button
+          type="button"
+          onClick={loadSample}
+          disabled={parsing}
+          className="rounded-sm text-xs text-gray-600 hover:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 disabled:opacity-40"
+        >
+          Try a sample
+        </button>
       </div>
 
       <div aria-live="polite" className="min-h-6 text-center">
