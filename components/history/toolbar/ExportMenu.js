@@ -10,29 +10,27 @@ import {
 } from '../../ui/dropdown-menu';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
+import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 
 const ExportMenu = memo(function ExportMenu() {
-  const { processedHistory } = useHistoryData();
+  const { totalCount } = useHistoryData();
   const { timeZone } = useHistoryFilters();
 
   const exportAs = useCallback(
-    (kind) => {
+    async (kind) => {
+      const { rows } = await queryHistory(criteriaFromLocation('all'));
       const stamp = new Date().toISOString().slice(0, 10);
       if (kind === 'csv') {
-        downloadTextFile(
-          `history-${stamp}.csv`,
-          historyToCsv(processedHistory, timeZone),
-          'text/csv',
-        );
+        downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');
         return;
       }
       downloadTextFile(
         `history-${stamp}.json`,
-        historyToJson(processedHistory, timeZone),
+        historyToJson(rows, timeZone),
         'application/json',
       );
     },
-    [processedHistory, timeZone],
+    [timeZone],
   );
 
   return (
@@ -42,9 +40,7 @@ const ExportMenu = memo(function ExportMenu() {
           variant="ghost"
           className="h-9 px-2 text-gray-300 hover:bg-transparent hover:text-gray-100"
         >
-          {`Export ${processedHistory.length.toLocaleString()} ${
-            processedHistory.length === 1 ? 'result' : 'results'
-          }`}
+          {`Export ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

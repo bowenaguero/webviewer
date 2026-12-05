@@ -18,6 +18,7 @@ export default function WipeDataButton({
 
   const confirmWipe = async () => {
     await db.history.clear();
+    await db.summary.clear();
     close();
     onWiped?.();
     if (window.location.pathname !== '/') {

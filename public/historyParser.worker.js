@@ -10287,6 +10287,21 @@
         historyObject.title = name;
       }
     }
+    historyObject.domainLower = String(historyObject.domain || "").toLowerCase();
+    historyObject.apexLower = String(historyObject.apexDomain || "").toLowerCase();
+    const extensionName = String(historyObject.fileName || historyObject.filePath || "");
+    const extensionDot = extensionName.lastIndexOf(".");
+    historyObject.ext = extensionDot > 0 ? extensionName.slice(extensionDot + 1).toLowerCase() : "";
+    historyObject.searchText = [
+      historyObject.url,
+      historyObject.title,
+      historyObject.domain,
+      historyObject.apexDomain,
+      historyObject.referrer,
+      historyObject.fileName,
+      historyObject.filePath,
+      historyObject.eventType
+    ].filter(Boolean).join(" ").toLowerCase();
     return historyObject;
   };
 
@@ -10590,6 +10605,7 @@
           });
           chunk = [];
           await new Promise((resolve) => setTimeout(resolve, 0));
+          if (cancelRequested) return;
         }
       }
       if (chunk.length > 0) {
@@ -10623,16 +10639,21 @@
       });
     }
   };
+  var cancelRequested = false;
   self.onmessage = function(event) {
     const { type, payload } = event.data;
     if (type === "PARSE_HISTORY") {
+      cancelRequested = false;
       parseHistory(payload.data, payload.wasmUrl).catch((err) => {
+        if (cancelRequested) return;
         self.postMessage({
           type: "ERROR",
           payload: { message: err.message, stack: err.stack }
         });
       });
     } else if (type === "CANCEL") {
+      cancelRequested = true;
+      self.postMessage({ type: "CANCELLED" });
     }
   };
 })();

@@ -39,6 +39,9 @@ export function useHistoryWorker() {
           break;
 
         case 'COMPLETE':
+          if (payload.summary) {
+            await db.summary.put({ id: 'current', ...payload.summary });
+          }
           setSummary(payload.summary || { total: payload.totalProcessed || 0 });
           setProgress({
             stage: 'complete',
@@ -81,6 +84,7 @@ export function useHistoryWorker() {
     setProgress({ stage: 'reading', message: 'Reading the file…', percent: 2 });
 
     await db.history.clear();
+    await db.summary.clear();
 
     const arrayBuffer = await file.arrayBuffer();
     const uint8Array = new Uint8Array(arrayBuffer);

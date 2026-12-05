@@ -29,9 +29,13 @@ async function buildWorker() {
     vendorSqlJs();
 
     const result = await build({
-      entryPoints: [join(rootDir, 'workers/history-parser/index.js')],
+      entryPoints: {
+        historyParser: join(rootDir, 'workers/history-parser/index.js'),
+        historyQuery: join(rootDir, 'workers/history-query/index.js'),
+      },
       bundle: true,
-      outfile: join(rootDir, 'public/historyParser.worker.js'),
+      outdir: join(rootDir, 'public'),
+      entryNames: '[name].worker',
       format: 'iife',
       target: ['es2020'],
       minify: process.env.NODE_ENV === 'production',
