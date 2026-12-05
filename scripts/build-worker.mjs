@@ -6,7 +6,7 @@
  */
 
 import { build } from 'esbuild';
-import { copyFileSync } from 'fs';
+import { chmodSync, copyFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -16,8 +16,12 @@ const rootDir = join(__dirname, '..');
 
 function vendorSqlJs() {
   const dist = join(rootDir, 'node_modules/sql.js/dist');
-  copyFileSync(join(dist, 'sql-wasm.js'), join(rootDir, 'public/sql-wasm.js'));
-  copyFileSync(join(dist, 'sql-wasm.wasm'), join(rootDir, 'public/sql-wasm.wasm'));
+  const jsOut = join(rootDir, 'public/sql-wasm.js');
+  const wasmOut = join(rootDir, 'public/sql-wasm.wasm');
+  copyFileSync(join(dist, 'sql-wasm.js'), jsOut);
+  copyFileSync(join(dist, 'sql-wasm.wasm'), wasmOut);
+  chmodSync(jsOut, 0o644);
+  chmodSync(wasmOut, 0o644);
 }
 
 async function buildWorker() {
