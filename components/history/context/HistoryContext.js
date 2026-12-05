@@ -19,6 +19,7 @@ import {
   storeTimeZone,
 } from '@/lib/time';
 import { parseViewState, serializeViewState } from '@/lib/view-state';
+import { appendClause } from '@/lib/query';
 
 const HistoryDataContext = createContext(null);
 const HistoryFiltersContext = createContext(null);
@@ -97,7 +98,15 @@ export function HistoryProvider({ children, history }) {
   const filteredEventTypes = useMemo(() => ({ value: view.types }), [view.types]);
 
   const processedHistory = useMemo(() => {
-    const source = view.sort === 'desc' ? sortedHistory : [...sortedHistory].reverse();
+    const source =
+      view.sort === 'rare'
+        ? [...history].sort(
+            (a, b) =>
+              (a.domain_count || 0) - (b.domain_count || 0) || b.visitTime - a.visitTime,
+          )
+        : view.sort === 'asc'
+          ? [...sortedHistory].reverse()
+          : sortedHistory;
     const { start, end } = boundsForZoneRange(startDate, endDate, timeZone);
     return combinedFilter(source, {
       eventTypes: filteredEventTypes,
@@ -106,8 +115,10 @@ export function HistoryProvider({ children, history }) {
       startDate: start,
       endDate: end,
       rangeFilters: view.ranges,
+      once: view.once,
     });
   }, [
+    history,
     sortedHistory,
     view.sort,
     filteredEventTypes,
@@ -117,6 +128,7 @@ export function HistoryProvider({ children, history }) {
     endDate,
     timeZone,
     view.ranges,
+    view.once,
   ]);
 
   const totalCount = processedHistory.length;
@@ -144,6 +156,24 @@ export function HistoryProvider({ children, history }) {
     const current = parseViewState(new URLSearchParams(window.location.search));
     const ranges = typeof value === 'function' ? value(current.ranges) : value;
     writeView({ ranges, page: 1 });
+  }, []);
+  const setOnce = useCallback((value) => writeView({ once: Boolean(value), page: 1 }), []);
+  const showField = useCallback((field, value) => {
+    const current = parseViewState(new URLSearchParams(window.location.search));
+    writeView({ q: appendClause(current.q, field, value), page: 1 });
+  }, []);
+  const clearFilters = useCallback(() => {
+    const empty = parseViewState(new URLSearchParams());
+    writeView({
+      q: '',
+      regex: false,
+      types: [],
+      from: null,
+      to: null,
+      ranges: empty.ranges,
+      once: false,
+      page: 1,
+    });
   }, []);
   const setTimeZone = useCallback((value) => {
     storeTimeZone(value);
@@ -192,6 +222,10 @@ export function HistoryProvider({ children, history }) {
       setSearch,
       regex: view.regex,
       setRegex,
+      once: view.once,
+      setOnce,
+      showField,
+      clearFilters,
       timeZone,
       setTimeZone,
     }),
@@ -210,6 +244,10 @@ export function HistoryProvider({ children, history }) {
       setSearch,
       view.regex,
       setRegex,
+      view.once,
+      setOnce,
+      showField,
+      clearFilters,
       timeZone,
       setTimeZone,
     ],

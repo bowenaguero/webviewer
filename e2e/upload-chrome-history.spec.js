@@ -32,7 +32,7 @@ test.describe('Chrome History Upload', () => {
     await expect(dropzone.first()).not.toContainText('places.sqlite');
 
     await page.getByRole('banner').getByRole('button', { name: 'Help' }).click();
-    const help = page.getByRole('menu');
+    const help = page.getByRole('dialog', { name: 'Help' });
     await expect(help.getByText('places.sqlite')).toBeVisible();
     await expect(help.getByText('History.db')).toBeVisible();
     await expect(help.getByText('An extensionless History file is fine.')).toBeVisible();
@@ -160,7 +160,7 @@ test.describe('Chrome History Upload', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Try a sample' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
-    await expect(page.getByText(/Chrome/)).toBeVisible();
+    await expect(page.getByRole('main').getByText(/Chrome/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
     await expect(page).not.toHaveURL(/\/viewer/);
   });
