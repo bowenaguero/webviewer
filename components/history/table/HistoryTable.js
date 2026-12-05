@@ -25,7 +25,7 @@ const SearchingRow = (
   <TableRow>
     <TableCell colSpan={5} className="py-8 bg-gray-900">
       <div className="flex justify-center items-center">
-        <Loader2 className="size-6 text-gray-500 animate-spin" />
+        <Loader2 className="size-6 animate-spin text-gray-500 motion-reduce:animate-none" />
       </div>
     </TableCell>
   </TableRow>
@@ -33,7 +33,7 @@ const SearchingRow = (
 
 const MobileSearchingSpinner = (
   <div className="flex justify-center py-8">
-    <Loader2 className="size-6 text-gray-500 animate-spin" />
+    <Loader2 className="size-6 animate-spin text-gray-500 motion-reduce:animate-none" />
   </div>
 );
 
