@@ -1,11 +1,13 @@
 import path from 'path';
 
 // Use relative path from the test file location
-const fixturesDir = path.resolve(process.cwd(), 'e2e/fixtures');
+const samplesDir = path.resolve(process.cwd(), 'samples');
 
 export const fixtures = {
-  chromeHistory: path.join(fixturesDir, 'chrome-history-sample.db'),
-  firefoxPlaces: path.join(fixturesDir, 'firefox-places-sample.sqlite'),
+  chromeHistory: path.join(samplesDir, 'chrome-history.db'),
+  edgeHistory: path.join(samplesDir, 'edge-history.db'),
+  firefoxPlaces: path.join(samplesDir, 'firefox-places.sqlite'),
+  safariHistory: path.join(samplesDir, 'safari-history.db'),
 };
 
 /**
