@@ -97,7 +97,8 @@ export default function HelpMenu() {
           <p className="text-xs leading-5 text-gray-400">
             Search is literal until Regex is on. Type a field, such as
             host:example.com, and it leaves the box as a chip. The fields are
-            host, apex, url, title, type, ext, and referrer. Quote a phrase, and
+            host, apex, url, title, type, ext, and referrer. host: and apex:
+            match the start of the name. Quote a phrase, and
             put a minus before a field to exclude it. host:example.com ext:zip
             -type:Visit. Backspace in an empty box removes the last chip.
           </p>

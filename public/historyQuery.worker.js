@@ -1,0 +1,456 @@
+(() => {
+  // lib/search.js
+  var SEARCH_FIELDS = [
+    "url",
+    "title",
+    "eventType",
+    "eventEntity",
+    "referrer",
+    "domain",
+    "apexDomain",
+    "fileName",
+    "filePath"
+  ];
+  function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  function searchValues(item) {
+    const values = SEARCH_FIELDS.map((field) => item?.[field]);
+    if (item?.additionalFields?.referrer) values.push(item.additionalFields.referrer);
+    return values.filter((value) => value != null && value !== "").map(String);
+  }
+  function compileSearch(query, { regex = false } = {}) {
+    if (!query) return null;
+    const source = regex ? query : escapeRegExp(query);
+    try {
+      return new RegExp(source, "gi");
+    } catch {
+      const literal = query.toLowerCase();
+      return {
+        test(value) {
+          return String(value).toLowerCase().includes(literal);
+        },
+        exec() {
+          return null;
+        },
+        literal: true
+      };
+    }
+  }
+  function itemMatchesSearch(item, query, options) {
+    const matcher = compileSearch(query, options);
+    if (!matcher) return true;
+    return searchValues(item).some((value) => {
+      matcher.lastIndex = 0;
+      return matcher.test(value);
+    });
+  }
+
+  // lib/query.js
+  var FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer):(?:"([^"]*)"|(\\S+))';
+  function parseQuery(input) {
+    const source = String(input || "");
+    const clauses = [];
+    const textParts = [];
+    let last = 0;
+    for (const match of source.matchAll(new RegExp(FIELD_SOURCE, "gi"))) {
+      const before = source.slice(last, match.index).trim();
+      if (before) textParts.push(before);
+      const value = match[3] != null ? match[3] : match[4];
+      if (value) {
+        clauses.push({
+          negate: match[1] === "-",
+          field: match[2].toLowerCase(),
+          value
+        });
+      }
+      last = match.index + match[0].length;
+    }
+    const tail = source.slice(last).trim();
+    if (tail) textParts.push(tail);
+    return { clauses, text: textParts.join(" ") };
+  }
+  function extensionOf(item) {
+    const name = String(item.fileName || item.filePath || "").split(/[/\\]/).pop() || "";
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  }
+  function fieldValue(item, field) {
+    if (field === "ext") return extensionOf(item);
+    if (field === "title") return `${item.title || ""} ${item.fileName || ""}`.trim();
+    if (field === "host" || field === "domain") return item.domain || "";
+    if (field === "apex") return item.apexDomain || "";
+    if (field === "type") return item.eventType || "";
+    if (field === "referrer") return item.referrer || item.additionalFields?.referrer || "";
+    if (field === "url") return item.url || "";
+    return "";
+  }
+  function matchesValue(haystack, needle, { regex = false, exact = false, prefix = false } = {}) {
+    const text = String(haystack);
+    const expected = String(needle);
+    if (!regex) {
+      const left = text.toLowerCase();
+      const right = expected.toLowerCase();
+      if (exact) return left === right;
+      if (prefix) return left.startsWith(right);
+      return left.includes(right);
+    }
+    try {
+      const pattern = new RegExp(expected, "i");
+      return exact ? pattern.test(text) && pattern.source.length > 0 : pattern.test(text);
+    } catch {
+      return text.toLowerCase().includes(expected.toLowerCase());
+    }
+  }
+  function itemMatchesQuery(item, query, options = {}) {
+    const parsed = typeof query === "string" ? parseQuery(query) : query;
+    if (parsed.text && !itemMatchesSearch(item, parsed.text, options)) return false;
+    for (const clause of parsed.clauses) {
+      const exact = clause.field === "ext" || clause.field === "type";
+      const prefix = !options.regex && (clause.field === "host" || clause.field === "domain" || clause.field === "apex");
+      const matched = matchesValue(fieldValue(item, clause.field), clause.value, {
+        regex: options.regex,
+        exact: exact && !options.regex,
+        prefix
+      });
+      if (clause.negate ? matched : !matched) return false;
+    }
+    return true;
+  }
+
+  // lib/history-query.js
+  function canUseTimeIndex(criteria) {
+    if (!criteria || criteria.mode === "all" || criteria.mode === "summary") return false;
+    if (criteria.q) return false;
+    if (criteria.once) return false;
+    if (criteria.sort === "rare") return false;
+    const ranges = criteria.ranges || {};
+    return !Object.values(ranges).some((range) => range && (range.min != null || range.max != null));
+  }
+  function fieldIndexPlan(criteria) {
+    if (!criteria || criteria.mode === "all" || criteria.regex || criteria.once || criteria.sort === "rare") {
+      return null;
+    }
+    const ranges = criteria.ranges || {};
+    if (Object.values(ranges).some((range) => range && (range.min != null || range.max != null))) {
+      return null;
+    }
+    const parsed = parseQuery(criteria.q || "");
+    if (parsed.text || parsed.clauses.length !== 1 || parsed.clauses[0].negate) return null;
+    const clause = parsed.clauses[0];
+    const value = clause.value.toLowerCase();
+    if (clause.field === "host" || clause.field === "domain") return { index: "domainLower", value };
+    if (clause.field === "apex") return { index: "apexLower", value };
+    if (clause.field === "ext") return { index: "ext", value };
+    if (clause.field === "type") {
+      return { index: "eventType", value: value.charAt(0).toUpperCase() + value.slice(1) };
+    }
+    return null;
+  }
+  function searchHaystack(row) {
+    if (row.searchText) return row.searchText;
+    row.searchText = [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventType].filter(Boolean).join(" ").toLowerCase();
+    return row.searchText;
+  }
+  function rowMatches(row, criteria) {
+    if (!criteria.parsed) criteria.parsed = parseQuery(criteria.q || "");
+    const parsed = criteria.parsed;
+    if (parsed.text) {
+      const haystack = searchHaystack(row);
+      if (criteria.regex) {
+        if (!criteria._regex) {
+          try {
+            criteria._regex = new RegExp(parsed.text, "i");
+          } catch {
+            criteria._regex = null;
+          }
+        }
+        const matched = criteria._regex ? criteria._regex.test(haystack) : haystack.includes(parsed.text.toLowerCase());
+        if (!matched) return false;
+      } else if (!haystack.includes(parsed.text.toLowerCase())) {
+        return false;
+      }
+    }
+    if (parsed.clauses.length && !itemMatchesQuery(row, { text: "", clauses: parsed.clauses }, { regex: criteria.regex })) {
+      return false;
+    }
+    if (criteria.types?.length && !criteria.types.includes(row.eventType)) return false;
+    if (criteria.once && (row.domain_count || 0) > 1) return false;
+    if (criteria.start != null && criteria.end != null) {
+      if (row.visitTime < criteria.start || row.visitTime > criteria.end) return false;
+    }
+    for (const [field, range] of Object.entries(criteria.ranges || {})) {
+      if (!range) continue;
+      const value = row[field];
+      if (range.min != null && value < range.min) return false;
+      if (range.max != null && value > range.max) return false;
+    }
+    return true;
+  }
+  function orderRows(rows, sort) {
+    const copy = [...rows];
+    if (sort === "rare") {
+      copy.sort(
+        (a, b) => (a.domain_count || 0) - (b.domain_count || 0) || b.visitTime - a.visitTime
+      );
+      return copy;
+    }
+    copy.sort((a, b) => sort === "asc" ? a.visitTime - b.visitTime : b.visitTime - a.visitTime);
+    return copy;
+  }
+  function pageOf(rows, criteria) {
+    if (criteria.mode === "all") return rows;
+    const per = criteria.per || 15;
+    const page = criteria.page || 1;
+    const start = (page - 1) * per;
+    return rows.slice(start, start + per);
+  }
+
+  // workers/history-query/index.js
+  var DB_NAME = "browserHistory";
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+  }
+  function requestResult(request) {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  function readSummary(db) {
+    if (!db.objectStoreNames.contains("summary")) return Promise.resolve(null);
+    const store = db.transaction("summary", "readonly").objectStore("summary");
+    return requestResult(store.get("current"));
+  }
+  function writeSummary(db, summary) {
+    if (!db.objectStoreNames.contains("summary")) return Promise.resolve();
+    const store = db.transaction("summary", "readwrite").objectStore("summary");
+    return requestResult(store.put(summary));
+  }
+  function visitCursor(index, range, direction, onRow) {
+    return new Promise((resolve, reject) => {
+      const request = index.openCursor(range || null, direction);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          resolve();
+          return;
+        }
+        onRow(cursor.value);
+        cursor.continue();
+      };
+    });
+  }
+  function readPage(index, range, direction, offset, limit) {
+    return new Promise((resolve, reject) => {
+      const rows = [];
+      let skipped = 0;
+      const request = index.openCursor(range || null, direction);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor || rows.length >= limit) {
+          resolve(rows);
+          return;
+        }
+        if (skipped < offset) {
+          skipped += 1;
+          cursor.continue();
+          return;
+        }
+        rows.push(cursor.value);
+        cursor.continue();
+      };
+    });
+  }
+  function timeRange(criteria) {
+    if (criteria.start == null || criteria.end == null) return null;
+    return IDBKeyRange.bound(criteria.start, criteria.end);
+  }
+  function typeTimeRange(type, criteria) {
+    const start = criteria.start == null ? 0 : criteria.start;
+    const end = criteria.end == null ? Number.MAX_SAFE_INTEGER : criteria.end;
+    return IDBKeyRange.bound([type, start], [type, end]);
+  }
+  function historyStore(db) {
+    return db.transaction("history", "readonly").objectStore("history");
+  }
+  async function indexedPage(db, criteria) {
+    const direction = criteria.sort === "asc" ? "next" : "prev";
+    const offset = ((criteria.page || 1) - 1) * (criteria.per || 15);
+    const limit = criteria.per || 15;
+    const types = criteria.types || [];
+    const store = historyStore(db);
+    if (types.length === 1 && store.indexNames.contains("eventType+visitTime")) {
+      const range = typeTimeRange(types[0], criteria);
+      const total = await requestResult(store.index("eventType+visitTime").count(range));
+      const rows = await readPage(
+        historyStore(db).index("eventType+visitTime"),
+        range,
+        direction,
+        offset,
+        limit
+      );
+      return { rows, total };
+    }
+    if (types.length === 0 && store.indexNames.contains("visitTime")) {
+      const range = timeRange(criteria);
+      const total = await requestResult(
+        range ? store.index("visitTime").count(range) : store.index("visitTime").count()
+      );
+      const rows = await readPage(historyStore(db).index("visitTime"), range, direction, offset, limit);
+      return { rows, total };
+    }
+    return null;
+  }
+  var cachedRows = null;
+  var loadingRows = null;
+  function loadRows(db) {
+    if (cachedRows) return Promise.resolve(cachedRows);
+    if (!loadingRows) {
+      loadingRows = requestResult(historyStore(db).getAll()).then((rows) => {
+        cachedRows = rows;
+        loadingRows = null;
+        return rows;
+      }).catch((error) => {
+        loadingRows = null;
+        throw error;
+      });
+    }
+    return loadingRows;
+  }
+  async function fieldPage(db, criteria, plan) {
+    const store = historyStore(db);
+    if (!store.indexNames.contains(plan.index)) return null;
+    const exact = plan.index === "ext" || plan.index === "eventType";
+    const range = exact ? IDBKeyRange.only(plan.value) : IDBKeyRange.bound(plan.value, `${plan.value}\uFFFF`);
+    const rows = await requestResult(store.index(plan.index).getAll(range));
+    const matched = [];
+    for (const row of rows) {
+      if (criteria.start != null && criteria.end != null) {
+        if (row.visitTime < criteria.start || row.visitTime > criteria.end) continue;
+      }
+      if (criteria.types?.length && !criteria.types.includes(row.eventType)) continue;
+      matched.push(row);
+    }
+    const ordered = orderRows(matched, criteria.sort || "desc");
+    return { rows: pageOf(ordered, criteria), total: ordered.length };
+  }
+  function cachedPage(rows, criteria, isCurrent) {
+    const matches = [];
+    for (let index = 0; index < rows.length; index += 1) {
+      if ((index & 2047) === 0 && !isCurrent()) return null;
+      if (rowMatches(rows[index], criteria)) matches.push(rows[index]);
+    }
+    if (!isCurrent()) return null;
+    const ordered = orderRows(matches, criteria.sort);
+    return { rows: pageOf(ordered, criteria), total: ordered.length };
+  }
+  async function buildSummary(db) {
+    const index = historyStore(db).index("visitTime");
+    const types = /* @__PURE__ */ new Map();
+    const browsers = /* @__PURE__ */ new Map();
+    let total = 0;
+    let earliest = null;
+    let latest = null;
+    await visitCursor(index, null, "next", (row) => {
+      total += 1;
+      const type = row.eventType || "Visit";
+      types.set(type, (types.get(type) || 0) + 1);
+      if (row.browser) browsers.set(row.browser, (browsers.get(row.browser) || 0) + 1);
+      if (typeof row.visitTime === "number") {
+        if (earliest == null || row.visitTime < earliest) earliest = row.visitTime;
+        if (latest == null || row.visitTime > latest) latest = row.visitTime;
+      }
+    });
+    let browser = null;
+    let best = 0;
+    for (const [name, count] of browsers) {
+      if (count > best) {
+        browser = name;
+        best = count;
+      }
+    }
+    const summary = {
+      id: "current",
+      total,
+      browser,
+      earliest,
+      latest,
+      eventTypes: [...types.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count)
+    };
+    await writeSummary(db, summary);
+    return summary;
+  }
+  var activeId = 0;
+  self.onmessage = async (event) => {
+    const { id, criteria, type } = event.data || {};
+    if (type === "CANCEL") {
+      activeId = 0;
+      return;
+    }
+    if (criteria?.mode === "warm") {
+      try {
+        const db = await openDatabase();
+        await loadRows(db);
+        self.postMessage({ id, result: { warm: true } });
+      } catch (error) {
+        self.postMessage({ id, error: error?.message || "History query failed" });
+      }
+      return;
+    }
+    activeId = id;
+    try {
+      const db = await openDatabase();
+      if (activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
+      if (criteria.mode === "summary") {
+        let summary2 = await readSummary(db);
+        if (!summary2) summary2 = await buildSummary(db);
+        if (activeId !== id) {
+          self.postMessage({ id, cancelled: true });
+          return;
+        }
+        self.postMessage({ id, result: { summary: summary2 } });
+        return;
+      }
+      const summary = await readSummary(db);
+      const dbTotal = await requestResult(historyStore(db).count());
+      if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
+      let page = null;
+      const plan = fieldIndexPlan(criteria);
+      if (plan) page = await fieldPage(db, criteria, plan);
+      if (!page && canUseTimeIndex(criteria)) page = await indexedPage(db, criteria);
+      if (!page) {
+        const rows = await loadRows(db);
+        if (activeId !== id) {
+          self.postMessage({ id, cancelled: true });
+          return;
+        }
+        page = cachedPage(rows, criteria, () => activeId === id);
+      }
+      if (!page || activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
+      self.postMessage({
+        id,
+        result: { ...page, dbTotal, summary: summary || null }
+      });
+    } catch (error) {
+      if (activeId !== id) {
+        self.postMessage({ id, cancelled: true });
+        return;
+      }
+      self.postMessage({ id, error: error?.message || "History query failed" });
+    }
+  };
+})();
+//# sourceMappingURL=historyQuery.worker.js.map
