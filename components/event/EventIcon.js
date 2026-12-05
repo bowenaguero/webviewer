@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 import { EVENT_TYPE_COLORS, ICON_SIZES } from '@/lib/constants/index';
 import {
   FaEye,
@@ -43,16 +43,15 @@ const EventIcon = memo(function EventIcon({ eventType, size = 'md' }) {
     return null;
   }
 
-  const iconStyle = useMemo(
-    () => ({
-      width: sizeInPx,
-      height: sizeInPx,
-      color: EVENT_TYPE_COLORS[eventType],
-    }),
-    [sizeInPx, eventType],
+  return (
+    <IconComponent
+      style={{
+        width: sizeInPx,
+        height: sizeInPx,
+        color: EVENT_TYPE_COLORS[eventType],
+      }}
+    />
   );
-
-  return <IconComponent style={iconStyle} />;
 });
 
 export default EventIcon;

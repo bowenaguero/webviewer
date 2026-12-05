@@ -281,6 +281,19 @@ for (let i = 0; i < downloadUrls.length; i++) {
   );
 }
 
+// A non-download annotation that the parser must ignore.
+insertAnnoAttr.run('places/description');
+const descriptionAttribute = db
+  .prepare(`SELECT id FROM moz_anno_attributes WHERE name = ?`)
+  .get('places/description');
+insertAnno.run(
+  1,
+  descriptionAttribute.id,
+  'not a download',
+  getRecentTimestamp(1, 0).toString(),
+  getRecentTimestamp(1, 0).toString()
+);
+
 db.close();
 
 console.log('Created Firefox places.sqlite test fixture at: ' + dbPath);

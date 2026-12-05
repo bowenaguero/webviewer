@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import {
   useHistoryData,
   useHistoryFilters,
@@ -23,7 +23,10 @@ const FilterBy = memo(function FilterBy() {
     setRangeFilters,
   } = useHistoryFilters();
   const { setPage } = useHistoryPagination();
-  const selectedTypes = filteredEventTypes.value || [];
+  const selectedTypes = useMemo(
+    () => filteredEventTypes.value || [],
+    [filteredEventTypes],
+  );
   const hasTypeFilters = selectedTypes.length > 0;
   const hasRangeFilters = Object.values(rangeFilters).some(
     (r) => r.min !== null || r.max !== null,
@@ -77,6 +80,7 @@ const FilterBy = memo(function FilterBy() {
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
+            aria-label="Filter results"
             className={`justify-between gap-2 ${
               hasFilters
                 ? 'border-gray-300 text-gray-300'
@@ -93,6 +97,7 @@ const FilterBy = memo(function FilterBy() {
             size="icon-sm"
             onClick={handleClear}
             className="text-gray-400 hover:text-gray-200"
+            aria-label="Clear filters"
           >
             <X className="size-4" />
           </Button>

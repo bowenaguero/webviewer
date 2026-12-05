@@ -1,22 +1,13 @@
 // Web Worker for parsing browser history SQLite files
 // This is the source file that gets bundled to public/historyParser.worker.js
 
-import { WORKER_CHUNK_SIZE } from '../../lib/constants/index';
-import { BROWSER_QUERIES, transformRow } from '../../lib/browser-parser';
-import { estimateTotalRows, buildStats, attachStats } from './stats';
+import { WORKER_CHUNK_SIZE } from '../../lib/constants/browser';
+import { collectHistoryRows, estimateTotalRows } from '../../lib/browser-parser';
+import { buildStats, attachStats } from './stats';
 
-// Global SQL instance
+// Global SQL instance. The loader and wasm are copied from node_modules/sql.js
+// into public/ by scripts/build-worker.mjs so parsing never contacts a CDN.
 let SQL = null;
-
-// PSL library loaded flag
-let pslLoaded = false;
-
-const loadPsl = () => {
-  if (!pslLoaded) {
-    importScripts('https://cdn.jsdelivr.net/npm/psl@1.9.0/dist/psl.min.js');
-    pslLoaded = true;
-  }
-};
 
 // Main parsing function
 const parseHistory = async (data, wasmUrl) => {
@@ -29,14 +20,11 @@ const parseHistory = async (data, wasmUrl) => {
     });
 
     if (!SQL) {
-      importScripts('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.js');
+      importScripts(new URL('/sql-wasm.js', self.location.origin).href);
       SQL = await initSqlJs({
         locateFile: () => wasmUrl,
       });
     }
-
-    // Load PSL library for apex domain parsing
-    loadPsl();
 
     const db = new SQL.Database(uint8Array);
 
@@ -59,40 +47,23 @@ const parseHistory = async (data, wasmUrl) => {
 
     // PASS 1: Collect all rows
     const allRows = [];
-    let collectedRows = 0;
+    const collectedRows = collectHistoryRows(db, (transformed, index) => {
+      allRows.push(transformed);
 
-    for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
-      for (const [queryKey, query] of Object.entries(queries)) {
-        try {
-          const result = db.exec(query)[0];
-          if (result && result.values.length > 0) {
-            const { columns, values } = result;
-            for (const row of values) {
-              const transformed = transformRow(row, columns);
-              allRows.push(transformed);
-              collectedRows++;
-
-              // Update progress periodically
-              if (collectedRows % 5000 === 0) {
-                const progress = Math.min(45, 5 + Math.round((collectedRows / totalRows) * 40));
-                self.postMessage({
-                  type: 'PROGRESS',
-                  payload: {
-                    stage: 'collecting',
-                    message: 'Collecting history data...',
-                    percent: progress,
-                    processedRows: collectedRows,
-                    totalRows,
-                  },
-                });
-              }
-            }
-          }
-        } catch {
-          // Query failed for this browser type - continue with others
-        }
+      if (index % 5000 === 0) {
+        const progress = Math.min(45, 5 + Math.round((index / totalRows) * 40));
+        self.postMessage({
+          type: 'PROGRESS',
+          payload: {
+            stage: 'collecting',
+            message: 'Collecting history data...',
+            percent: progress,
+            processedRows: index,
+            totalRows,
+          },
+        });
       }
-    }
+    });
 
     db.close();
 

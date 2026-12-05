@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect } from 'react';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
+import { isSqliteHeader } from '@/lib/sqlite';
 import { useDropzone } from 'react-dropzone';
 import { FaUpload } from 'react-icons/fa';
 import { toast } from 'sonner';
@@ -41,14 +42,7 @@ const FileUpload = memo(function FileUpload({
   }, [error]);
 
   const onDrop = useCallback(
-    async (acceptedFiles, rejectedFiles) => {
-      if (rejectedFiles.length > 0) {
-        toast.error('Error', {
-          description: 'Invalid file type',
-        });
-        return;
-      }
-
+    async (acceptedFiles) => {
       if (acceptedFiles.length === 0) {
         toast.error('Error', {
           description: 'No file selected',
@@ -57,28 +51,37 @@ const FileUpload = memo(function FileUpload({
       }
 
       const file = acceptedFiles[0];
+      const header = new Uint8Array(await file.slice(0, 15).arrayBuffer());
+      if (!isSqliteHeader(header)) {
+        toast.error('Not a history database', {
+          description:
+            'Drop the History file, History.db, or places.sqlite from the browser profile.',
+        });
+        return;
+      }
+
       await parseHistory(file);
     },
     [parseHistory],
   );
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps } = useDropzone({
     onDrop,
-    accept: {
-      'application/x-sqlite3': ['.db', '.sqlite'],
-    },
     multiple: false,
   });
 
   return (
     <div className="flex flex-col items-center gap-5">
       <div
-        {...getRootProps()}
+        {...getRootProps({ 'aria-label': 'Upload browser history file' })}
         className="w-[300px] sm:w-[400px] md:w-[500px] h-[200px] sm:h-[250px] md:h-[300px] border-2 border-dashed rounded-lg cursor-pointer hover:border-blue-500 hover:bg-gray-900 transition-all duration-200 flex items-center justify-center"
       >
-        <input {...getInputProps()} />
+        <input
+          {...getInputProps({ 'aria-label': 'Upload browser history file' })}
+        />
         <div className="flex flex-col items-center gap-3">
-          <FaUpload size={40} />
+          <FaUpload size={40} aria-hidden="true" />
+          <p className="text-sm text-gray-400">Drop a browser history file</p>
         </div>
       </div>
       <HomeNavBar />

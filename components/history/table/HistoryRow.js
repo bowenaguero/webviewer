@@ -35,21 +35,17 @@ const HistoryRow = memo(function HistoryRow({ item }) {
         <ActionsMenu event={item} />
       </TableCell>
       <TableCell
-        className={`${COL_WIDTHS.time} text-gray-500 text-sm px-3 py-1.5`}
+        className={`${COL_WIDTHS.time} text-gray-500 text-sm px-3 py-1.5 whitespace-nowrap`}
       >
-        <span className="truncate block">{item.visitTimeFormatted}</span>
+        <span className="block">{item.visitTimeFormatted}</span>
       </TableCell>
       <TableCell className={`${COL_WIDTHS.type} px-2 py-1.5`}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="cursor-default">
-              <EventIcon size="sm" eventType={item.eventType} />
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="right">
+        <div className="flex items-center gap-1.5">
+          <EventIcon size="sm" eventType={item.eventType} />
+          <span className="text-xs text-gray-400 whitespace-nowrap">
             {capitalizeFirstLetter(item.eventType)}
-          </TooltipContent>
-        </Tooltip>
+          </span>
+        </div>
       </TableCell>
       <TableCell className={`${COL_WIDTHS.url} px-3 py-1.5`}>
         <Tooltip>
