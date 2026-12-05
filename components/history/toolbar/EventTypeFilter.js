@@ -8,9 +8,7 @@ import { capitalizeFirstLetter } from '@/lib/helpers';
 const EventTypeFilter = memo(function EventTypeFilter({ eventTypes, selectedTypes, onToggle }) {
   return (
     <div className="space-y-1">
-      <span className="text-xs text-gray-500 uppercase tracking-wide">
-        Event Type
-      </span>
+      <span className="text-xs text-gray-500">Event type</span>
       <div className="flex flex-col gap-1">
         {eventTypes.map((type) => (
           <label

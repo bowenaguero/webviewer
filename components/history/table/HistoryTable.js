@@ -1,11 +1,13 @@
 'use client';
 
+import { Button } from '../../ui/button';
 import {
   HistoryProvider,
   useHistoryData,
   useHistoryPagination,
 } from '../context/HistoryContext';
 import ToolBar from '../toolbar/ToolBar';
+import Link from 'next/link';
 import {
   Table,
   TableBody,
@@ -38,27 +40,55 @@ const MobileSearchingSpinner = (
   </div>
 );
 
-export default function HistoryTable({ history }) {
+export default function HistoryTable() {
   return (
-    <HistoryProvider history={history}>
-      <HistoryTableContent />
+    <HistoryProvider>
+      <HistoryGate />
     </HistoryProvider>
   );
 }
 
+function HistoryGate() {
+  const { ready, dbTotal } = useHistoryData();
+  if (!ready) {
+    return (
+      <div className="flex items-center justify-center h-[calc(100vh-120px)]" role="status">
+        <Loader2 className="size-12 animate-spin text-gray-500 motion-reduce:animate-none" />
+        <span className="sr-only">Loading history</span>
+      </div>
+    );
+  }
+  if (dbTotal === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-120px)] gap-4 px-6 text-center">
+        <h1 className="text-xl font-medium">No history loaded</h1>
+        <p className="max-w-md text-sm text-gray-400">
+          Upload a browser history file on the home page. Parsing stays in this
+          browser.
+        </p>
+        <Button asChild>
+          <Link href="/">Upload a file</Link>
+        </Button>
+      </div>
+    );
+  }
+  return <HistoryTableContent />;
+}
+
 function HistoryTableContent() {
-  const { currentItems, totalCount, searching } = useHistoryData();
+  const { currentItems, totalCount, searching, queryMs } = useHistoryData();
   const { page, setPage, itemsPerPage } = useHistoryPagination();
 
   return (
     <>
       <ViewerShortcuts />
-      <div className="w-full mb-4">
+      <div className="mx-auto w-full px-3 md:w-[90%] md:px-0" data-query-ms={queryMs ?? ''}>
         <ToolBar />
       </div>
 
       {/* Desktop: Table view (md and up) */}
-      <div className="hidden md:block bg-gray-950 border border-gray-800 rounded-md overflow-hidden">
+      <div className="mx-auto hidden w-full px-3 md:block md:w-[90%] md:px-0">
+      <div className="bg-gray-950 border border-gray-800 rounded-md overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow className="bg-transparent border-gray-800 hover:bg-transparent">
@@ -86,7 +116,7 @@ function HistoryTableContent() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {searching
+            {searching && currentItems.length === 0
               ? SearchingRow
               : currentItems.map((item, index) => (
                   <HistoryRow
@@ -97,10 +127,10 @@ function HistoryTableContent() {
           </TableBody>
         </Table>
       </div>
+      </div>
 
-      {/* Mobile: Card view (below md) */}
-      <div className="md:hidden space-y-3">
-        {searching
+      <div className="mx-auto w-full space-y-3 px-3 md:hidden">
+        {searching && currentItems.length === 0
           ? MobileSearchingSpinner
           : currentItems.map((item, index) => (
               <HistoryCard
@@ -110,7 +140,7 @@ function HistoryTableContent() {
             ))}
       </div>
 
-      <div className="flex justify-center mt-4 mb-4">
+      <div className="mx-auto mb-4 mt-4 flex w-full justify-center px-3 md:w-[90%] md:px-0">
         <PaginationMenu
           page={page}
           setPage={setPage}

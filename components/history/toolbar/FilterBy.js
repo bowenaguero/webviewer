@@ -51,7 +51,7 @@ const FilterBy = memo(function FilterBy() {
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <>
       <div className="flex items-center gap-1">
         <Button
           variant="ghost"
@@ -80,7 +80,7 @@ const FilterBy = memo(function FilterBy() {
       {open && (
         <div
           id="history-filters"
-          className="w-64 rounded-md border border-gray-800 bg-gray-950 p-3"
+          className="order-last basis-full rounded-md border border-gray-800 bg-gray-950 p-3 sm:w-64"
         >
           <EventTypeFilter
             eventTypes={eventTypes}
@@ -98,7 +98,7 @@ const FilterBy = memo(function FilterBy() {
           </label>
         </div>
       )}
-    </div>
+    </>
   );
 });
 

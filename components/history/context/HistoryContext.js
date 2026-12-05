@@ -4,15 +4,14 @@ import {
   createContext,
   useContext,
   useMemo,
-  useDeferredValue,
   useTransition,
   useCallback,
+  useEffect,
+  useState,
   useSyncExternalStore,
 } from 'react';
-import { combinedFilter } from '@/lib/filters';
-import { useStatsBounds } from '@/hooks';
+import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import {
-  boundsForZoneRange,
   calendarDayKey,
   dateFromDayKey,
   readStoredTimeZone,
@@ -53,7 +52,7 @@ function writeView(patch) {
   window.dispatchEvent(new Event(LOCATION_EVENT));
 }
 
-export function HistoryProvider({ children, history }) {
+export function HistoryProvider({ children }) {
   const locationSearch = useSyncExternalStore(
     subscribeLocation,
     () => window.location.search,
@@ -64,76 +63,64 @@ export function HistoryProvider({ children, history }) {
     () => parseViewState(new URLSearchParams(locationSearch)),
     [locationSearch],
   );
-  const [isPending, startTransition] = useTransition();
-  const deferredSearch = useDeferredValue(view.q);
+  const [, startTransition] = useTransition();
+  const [currentItems, setCurrentItems] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [dbTotal, setDbTotal] = useState(0);
+  const [summary, setSummary] = useState(null);
+  const [queryMs, setQueryMs] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(true);
+  const queryKey = `${locationSearch}|${timeZone}`;
+  const [seenQueryKey, setSeenQueryKey] = useState(queryKey);
+  if (queryKey !== seenQueryKey) {
+    setSeenQueryKey(queryKey);
+    setSearching(true);
+  }
 
-  const sortedHistory = useMemo(() => {
-    const sorted = [...history];
-    sorted.sort((a, b) => b.visitTime - a.visitTime);
-    return sorted;
-  }, [history]);
+  useEffect(() => {
+    let cancelled = false;
+    const started = performance.now();
+    queryHistory(criteriaFromLocation('page'))
+      .then((result) => {
+        if (cancelled) return;
+        setCurrentItems(result.rows || []);
+        setTotalCount(result.total || 0);
+        setDbTotal(result.dbTotal || 0);
+        if (result.summary) setSummary(result.summary);
+        else if ((result.dbTotal || 0) > 0) {
+          queryHistory({ mode: 'summary' }).then((next) => {
+            if (!cancelled && next?.summary) setSummary(next.summary);
+          });
+        }
+        setQueryMs(Math.round(performance.now() - started));
+        setLoading(false);
+        setSearching(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLoading(false);
+        setSearching(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locationSearch, timeZone]);
 
   const dateRange = useMemo(() => {
-    if (history.length === 0) {
+    if (summary?.earliest == null || summary?.latest == null) {
       return { minDate: new Date(), maxDate: new Date() };
     }
-    let min = Infinity;
-    let max = -Infinity;
-    for (const item of history) {
-      if (item.visitTime < min) min = item.visitTime;
-      if (item.visitTime > max) max = item.visitTime;
-    }
-    return { minDate: new Date(min), maxDate: new Date(max) };
-  }, [history]);
+    return { minDate: new Date(summary.earliest), maxDate: new Date(summary.latest) };
+  }, [summary]);
 
-  const eventTypes = useMemo(() => {
-    const types = new Set();
-    for (const item of history) types.add(item.eventType);
-    return [...types];
-  }, [history]);
-
-  const statsBounds = useStatsBounds(history);
+  const eventTypes = useMemo(
+    () => (summary?.eventTypes || []).map((entry) => entry.type),
+    [summary],
+  );
   const startDate = useMemo(() => dateFromDayKey(view.from), [view.from]);
   const endDate = useMemo(() => dateFromDayKey(view.to), [view.to]);
   const filteredEventTypes = useMemo(() => ({ value: view.types }), [view.types]);
-
-  const processedHistory = useMemo(() => {
-    const source =
-      view.sort === 'rare'
-        ? [...history].sort(
-            (a, b) =>
-              (a.domain_count || 0) - (b.domain_count || 0) || b.visitTime - a.visitTime,
-          )
-        : view.sort === 'asc'
-          ? [...sortedHistory].reverse()
-          : sortedHistory;
-    const { start, end } = boundsForZoneRange(startDate, endDate, timeZone);
-    return combinedFilter(source, {
-      eventTypes: filteredEventTypes,
-      search: deferredSearch,
-      regex: view.regex,
-      startDate: start,
-      endDate: end,
-      rangeFilters: view.ranges,
-      once: view.once,
-    });
-  }, [
-    history,
-    sortedHistory,
-    view.sort,
-    filteredEventTypes,
-    deferredSearch,
-    view.regex,
-    startDate,
-    endDate,
-    timeZone,
-    view.ranges,
-    view.once,
-  ]);
-
-  const totalCount = processedHistory.length;
-  const startIndex = (view.page - 1) * view.per;
-  const currentItems = processedHistory.slice(startIndex, startIndex + view.per);
 
   const setSearch = useCallback((value) => {
     startTransition(() => writeView({ q: value }));
@@ -182,28 +169,16 @@ export function HistoryProvider({ children, history }) {
 
   const dataValue = useMemo(
     () => ({
-      history,
-      processedHistory,
       currentItems,
       totalCount,
+      dbTotal,
       eventTypes,
       dateRange,
-      statsBounds,
-      ready: true,
-      searching: isPending || deferredSearch !== view.q,
+      ready: !loading,
+      searching,
+      queryMs,
     }),
-    [
-      history,
-      processedHistory,
-      currentItems,
-      totalCount,
-      eventTypes,
-      dateRange,
-      statsBounds,
-      isPending,
-      deferredSearch,
-      view.q,
-    ],
+    [currentItems, totalCount, dbTotal, eventTypes, dateRange, loading, searching, queryMs],
   );
 
   const filtersValue = useMemo(
