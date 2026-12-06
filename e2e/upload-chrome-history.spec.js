@@ -33,8 +33,8 @@ test.describe('Chrome History Upload', () => {
 
     await page.getByRole('banner').getByRole('button', { name: 'Help' }).click();
     const help = page.getByRole('dialog', { name: 'Help' });
-    await expect(help.getByText('places.sqlite')).toBeVisible();
-    await expect(help.getByText('History.db')).toBeVisible();
+    await expect(help.getByText('places.sqlite').first()).toBeVisible();
+    await expect(help.getByText('History.db').first()).toBeVisible();
     await expect(help.getByText('An extensionless History file is fine.')).toBeVisible();
     await expect(help.getByText(/labeled Chromium/)).toBeVisible();
     await expect(help.getByText('500k rows per event type.')).toBeVisible();
@@ -208,5 +208,42 @@ test.describe('Chrome History Upload', () => {
     await dialog.getByRole('button', { name: 'Wipe saved history' }).click();
     await expect(page.getByText('Saved history wiped.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
+  });
+
+  test('names the history files and acknowledges a drag', async ({ page }) => {
+    await page.goto('/');
+    const zone = page.getByLabel('Upload browser history file').first();
+    await expect(page.getByRole('main').getByText('places.sqlite')).toBeVisible();
+    await expect(page.getByText('It is not uploaded.')).toBeVisible();
+    await expect(zone).not.toContainText('places.sqlite');
+
+    await zone.evaluate((element) => {
+      const data = new DataTransfer();
+      data.items.add(new File(['x'], 'History'));
+      element.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: data }));
+      element.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data }));
+    });
+    await expect(page.getByText('Release to read this file')).toBeVisible();
+  });
+
+  test('shows the saved case when history is already loaded', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await page.getByRole('link', { name: 'View history', exact: true }).click();
+    await page.waitForURL(/\/viewer/);
+
+    await page.goto('/');
+    await expect(page.getByText(/Saved Chrome, \d+ rows/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View saved history' })).toBeVisible();
+    await expect(page.getByText('Drop a browser history file')).toBeVisible();
+  });
+
+  test('shows where the history file lives in Help', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('banner').getByRole('button', { name: 'Help' }).click();
+    const help = page.getByRole('dialog', { name: 'Help' });
+    await expect(help.getByText('Google/Chrome/User Data/Default/History')).toBeVisible();
+    await expect(help.getByText('~/Library/Safari/History.db')).toBeVisible();
+    await expect(help.getByText('BraveSoftware/Brave-Browser').first()).toBeVisible();
   });
 });

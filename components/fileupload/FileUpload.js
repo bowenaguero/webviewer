@@ -4,6 +4,8 @@ import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
+import db from '@/lib/db';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { isSqliteHeader } from '@/lib/sqlite';
 import {
   formatFileSize,
@@ -13,7 +15,7 @@ import {
   stageLabel,
 } from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
-import { ArrowRight, FlaskConical, FolderOpen, Upload } from 'lucide-react';
+import { AlertTriangle, ArrowRight, FlaskConical, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -31,46 +33,11 @@ function stagePercent(progress) {
   return Math.max(progress?.percent || 0, floors[progress?.stage] || 0);
 }
 
-function useDisplayedPercent(target, active) {
-  const shownRef = useRef(0);
-  const [shown, setShown] = useState(0);
-  const reduce =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  useEffect(() => {
-    if (!active) {
-      shownRef.current = 0;
-      return undefined;
-    }
-
-    if (reduce) {
-      shownRef.current = target;
-      const frame = requestAnimationFrame(() => setShown(target));
-      return () => cancelAnimationFrame(frame);
-    }
-
-    let frame;
-    const tick = () => {
-      const goal = Math.max(target, shownRef.current);
-      const delta = goal - shownRef.current;
-      const next = Math.abs(delta) < 0.4 ? goal : shownRef.current + delta * 0.18;
-      shownRef.current = next;
-      setShown(next);
-      if (next !== goal) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, active, reduce]);
-
-  if (!active) return 0;
-  return reduce ? target : shown;
-}
-
 const FileUpload = memo(function FileUpload() {
   const { parseHistory, progress, error, summary, isProcessing, reset } =
     useHistoryWorker();
   const { hasData } = useHasStoredHistory();
+  const stored = useLiveQuery(() => db.summary.get('current'), []);
   const viewRef = useRef(null);
   const [fileMeta, setFileMeta] = useState(null);
   const [localError, setLocalError] = useState(null);
@@ -80,7 +47,8 @@ const FileUpload = memo(function FileUpload() {
   const succeeded = !parsing && !error && !localError && summary?.total > 0;
   const empty = !parsing && !error && !localError && summary?.total === 0;
   const failed = !parsing && (localError || error);
-  const shownPercent = useDisplayedPercent(stagePercent(progress), parsing);
+  const acceptingFile = !parsing && !succeeded && !failed && !empty;
+  const percent = stagePercent(progress);
 
   useEffect(() => {
     if (!succeeded) return;
@@ -127,15 +95,15 @@ const FileUpload = memo(function FileUpload() {
     [parseHistory],
   );
 
-  const { getRootProps, getInputProps, open } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     multiple: false,
     disabled: parsing,
-    noClick: false,
+    noClick: !acceptingFile,
+    noKeyboard: !acceptingFile,
   });
 
   const chooseAnother = () => {
-    setLocalError(null);
     open();
   };
 
@@ -169,130 +137,185 @@ const FileUpload = memo(function FileUpload() {
     ? summary.browser || fileMeta?.browser || 'Browser history'
     : fileMeta?.browser;
 
+  const zoneClass = [
+    'flex min-h-52 w-full touch-manipulation flex-col items-center justify-center rounded-lg border-2 px-6 py-8 text-center select-none',
+    'motion-safe:transition-[color,background-color,border-color] motion-safe:duration-150',
+    'focus-within:border-white focus-within:ring-2 focus-within:ring-white/40',
+    isDragActive
+      ? 'cursor-pointer border-solid border-white bg-white/10'
+      : acceptingFile
+        ? 'cursor-pointer border-dashed border-white/40 hover:border-white hover:bg-white/[0.04] active:bg-white/[0.07]'
+        : 'border-dashed border-white/50 bg-white/[0.03]',
+  ].join(' ');
+
   return (
-    <div className="flex w-[300px] flex-col items-stretch gap-4 sm:w-[400px] md:w-[500px]">
+    <div className="flex w-full flex-col items-stretch gap-4">
       <div
-        {...getRootProps({ 'aria-label': 'Upload browser history file' })}
-        className="flex h-[200px] w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 hover:border-blue-500 hover:bg-gray-900 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent sm:h-[250px] md:h-[300px]"
+        {...getRootProps({
+          'aria-label': isDragActive ? 'Release to read this file' : 'Upload browser history file',
+          role: acceptingFile ? 'button' : 'group',
+        })}
+        className={zoneClass}
         aria-disabled={parsing || undefined}
+        data-drag-active={isDragActive ? 'true' : 'false'}
       >
-        <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
-        <div className="flex flex-col items-center gap-3">
-          <Upload className="size-10 text-gray-300" aria-hidden="true" />
-          <p className="text-sm text-gray-400">Drop a browser history file</p>
-        </div>
-      </div>
-
-      <div className="text-center">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={loadSample}
-          disabled={parsing}
-          className="h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/10"
-        >
-          <FlaskConical className="size-4" aria-hidden="true" />
-          Load a sample file
-        </Button>
-      </div>
-
-      <div aria-live="polite" className="min-h-6 text-center">
-        {notice && <p className="text-sm text-gray-400">{notice}</p>}
-
-        {fileMeta && (parsing || succeeded || empty || failed) && (
-          <p className="truncate text-sm text-gray-200" title={fileMeta.name}>
-            <span translate="no">{fileMeta.name}</span>
-            <span className="text-gray-500">
-              {' '}
-              {formatFileSize(fileMeta.size)}
-              {browserLabel ? `, ${browserLabel}` : ''}
-            </span>
-          </p>
-        )}
-
-        {parsing && (
-          <div className="mt-3">
+        <input
+          {...getInputProps({
+            'aria-label': 'Upload browser history file',
+            name: 'history',
+            autoComplete: 'off',
+            'aria-hidden': true,
+          })}
+        />
+        {parsing ? (
+          <div className="w-full max-w-sm">
+            <FileLine name={fileMeta?.name} detail={[formatFileSize(fileMeta?.size), browserLabel].filter(Boolean).join(', ')} />
             <div
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={Math.round(shownPercent)}
+              aria-valuenow={Math.round(percent)}
               aria-valuetext={stageLabel(progress?.stage)}
-              className="h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
+              className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
             >
               <div
-                className="h-full w-full origin-left bg-gray-200 motion-safe:transition-transform motion-safe:duration-300"
-                style={{ transform: `scaleX(${Math.max(shownPercent, 2) / 100})` }}
+                className="h-full w-full origin-left bg-gray-100 motion-safe:transition-transform motion-safe:duration-300"
+                style={{ transform: `scaleX(${Math.max(percent, 2) / 100})` }}
               />
             </div>
-            <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage)}</p>
-          </div>
-        )}
-
-        {succeeded && (
-          <div className="mt-2 space-y-1">
-            <p className="text-sm tabular-nums text-gray-300">
-              {formatTypeCounts(summary.eventTypes)}
+            <p className="mt-2 text-sm text-gray-300" aria-live="polite">
+              {stageLabel(progress?.stage)}
             </p>
-            {formatVisitRange(summary.earliest, summary.latest) && (
-              <p className="text-xs tabular-nums text-gray-500">
-                {formatVisitRange(summary.earliest, summary.latest)}
-              </p>
-            )}
           </div>
-        )}
-
-        {empty && (
-          <div className="mt-2 space-y-3">
-            <p className="text-sm text-gray-300">This file has no history rows.</p>
-            <Button variant="secondary" onClick={chooseAnother} className="h-11">
-              <FolderOpen className="size-4" aria-hidden="true" />
-              Choose another file
-            </Button>
-          </div>
-        )}
-
-        {failed && (
-          <div className="mt-2 space-y-3">
-            <p className="text-sm text-gray-200">
+        ) : failed ? (
+          <div className="flex w-full max-w-sm flex-col items-center gap-3" role="alert">
+            <AlertTriangle className="size-5 text-amber-400" aria-hidden="true" />
+            <p className="text-sm font-medium text-gray-100">
               {localError?.title || 'This file could not be read'}
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-300">
               {localError?.detail ||
                 error?.message ||
                 'Choose a History, places.sqlite, or History.db file.'}
             </p>
-            <Button variant="secondary" onClick={chooseAnother} className="h-11">
+            <Button
+              variant="secondary"
+              onClick={(event) => {
+                event.stopPropagation();
+                chooseAnother();
+              }}
+              className="h-11"
+            >
               <FolderOpen className="size-4" aria-hidden="true" />
               Choose another file
             </Button>
           </div>
+        ) : succeeded ? (
+          <div className="flex w-full max-w-sm flex-col items-center gap-3">
+            <FileLine name={fileMeta?.name} detail={[formatFileSize(fileMeta?.size), browserLabel].filter(Boolean).join(', ')} />
+            <p className="text-sm tabular-nums text-gray-200">{formatTypeCounts(summary.eventTypes)}</p>
+            {formatVisitRange(summary.earliest, summary.latest) && (
+              <p className="font-mono text-xs tabular-nums text-gray-400">
+                {formatVisitRange(summary.earliest, summary.latest)}
+              </p>
+            )}
+            <Button asChild className="h-11">
+              <Link ref={viewRef} href="/viewer">
+                <ArrowRight className="size-4" aria-hidden="true" />
+                View history
+              </Link>
+            </Button>
+          </div>
+        ) : empty ? (
+          <div className="flex w-full max-w-sm flex-col items-center gap-3" role="status">
+            <p className="text-sm font-medium text-gray-100">This file has no history rows.</p>
+            <Button
+              variant="secondary"
+              onClick={(event) => {
+                event.stopPropagation();
+                chooseAnother();
+              }}
+              className="h-11"
+            >
+              <FolderOpen className="size-4" aria-hidden="true" />
+              Choose another file
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3">
+            <Upload
+              className={`size-8 text-gray-200 motion-safe:transition-transform motion-safe:duration-150 ${isDragActive ? 'scale-110' : ''}`}
+              aria-hidden="true"
+            />
+            <p className="text-base font-medium text-gray-100">
+              {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
+            </p>
+            {isDragActive ? null : <p className="text-sm text-gray-400">or choose a file</p>}
+          </div>
         )}
       </div>
 
-      <div className="flex flex-col items-center gap-2">
-        {succeeded && (
-          <Button asChild className="h-11">
-            <Link ref={viewRef} href="/viewer">
-              <ArrowRight className="size-4" aria-hidden="true" />
-              View history
-            </Link>
-          </Button>
-        )}
-        {!succeeded && !parsing && hasData && (
-          <Button variant="secondary" asChild className="h-11">
+      <p className="text-sm leading-6 text-gray-200">
+        <span className="font-mono" translate="no">History</span>,{' '}
+        <span className="font-mono" translate="no">places.sqlite</span>, or{' '}
+        <span className="font-mono" translate="no">History.db</span>.
+      </p>
+
+      {notice && (
+        <p className="text-sm text-gray-300" role="status">
+          {notice}
+        </p>
+      )}
+
+      <Button
+        type="button"
+        variant="outline"
+        onClick={loadSample}
+        disabled={parsing}
+        className="h-11 w-fit border-white/20 bg-transparent text-gray-100 hover:bg-white/10"
+      >
+        <FlaskConical className="size-4" aria-hidden="true" />
+        Load a sample file
+      </Button>
+
+      {!succeeded && !parsing && !failed && hasData && (
+        <div className="rounded-md border border-white/10 px-3 py-3">
+          <p className="text-sm text-gray-200">
+            {stored?.total
+              ? `Saved ${stored.browser || 'history'}, ${stored.total.toLocaleString()} rows`
+              : 'Saved history'}
+          </p>
+          {formatVisitRange(stored?.earliest, stored?.latest) && (
+            <p className="mt-1 font-mono text-xs text-gray-400">
+              {formatVisitRange(stored.earliest, stored.latest)}
+            </p>
+          )}
+          <Button variant="secondary" asChild className="mt-3 h-11">
             <Link href="/viewer">
               <ArrowRight className="size-4" aria-hidden="true" />
               View saved history
             </Link>
           </Button>
-        )}
-        {hasData && !parsing && (
+        </div>
+      )}
+
+      {hasData && !parsing && (
+        <div className="border-t border-white/10 pt-4">
           <WipeDataButton label="Wipe saved history" onWiped={handleWiped} />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 });
+
+function FileLine({ name, detail }) {
+  if (!name) return null;
+  return (
+    <p className="w-full min-w-0 truncate text-sm text-gray-100" title={name}>
+      <span translate="no">{name}</span>
+      {detail ? <span className="text-gray-400"> {detail}</span> : null}
+    </p>
+  );
+}
 
 export default FileUpload;
