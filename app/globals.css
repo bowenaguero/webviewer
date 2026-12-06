@@ -34,6 +34,8 @@ html {
 body {
   background: var(--color-background);
   color: var(--color-foreground);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 dialog:not([open]) {

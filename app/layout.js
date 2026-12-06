@@ -10,6 +10,10 @@ export const metadata = {
   description: 'Analyze browser history',
 };
 
+export const viewport = {
+  themeColor: '#18181b',
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -29,6 +33,12 @@ export default function RootLayout({ children }) {
         </style>
       </head>
       <body className={GeistSans.className}>
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-gray-100 focus:px-3 focus:py-2 focus:text-sm focus:text-gray-950 focus:ring-2 focus:ring-white focus:outline-none"
+        >
+          Skip to content
+        </a>
         <Analytics />
         <ThemeProvider
           attribute="class"
@@ -38,7 +48,7 @@ export default function RootLayout({ children }) {
           <Toaster />
           <div className="flex min-h-dvh flex-col bg-gray-900">
             <Topbar />
-            <div className="flex flex-1 flex-col">{children}</div>
+            <div id="content" className="flex flex-1 flex-col">{children}</div>
           </div>
         </ThemeProvider>
       </body>
