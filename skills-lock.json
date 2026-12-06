@@ -25,12 +25,14 @@
       "sourceType": "github"
     },
     "impeccable": {
-      "commit": "2c8eadfe116fd49e53ac8bc7e0b90495758335e5",
-      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "version": "4.13.2",
+      "engine": "0.1.36",
+      "computedHash": "87e470e6d7b42ea5f4a420d61f80cadb32c34a086ef72200c0b955c7bf0ce42c",
       "installMode": "copy",
-      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "skillPath": ".cursor/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
-      "sourceType": "github"
+      "sourceType": "npm",
+      "installedBy": "npx impeccable install --providers=cursor --scope=project --yes"
     },
     "security-and-hardening": {
       "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
