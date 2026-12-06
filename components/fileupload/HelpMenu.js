@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { CloseButton, IconTooltip } from '@/components/ui/close-button';
 import { AlertTriangle, CircleQuestionMark } from 'lucide-react';
@@ -18,6 +18,19 @@ export default function HelpMenu() {
 
   const open = () => dialogRef.current?.show();
   const close = () => dialogRef.current?.close();
+
+  useEffect(() => {
+    const onOpen = (event) => {
+      const dialog = dialogRef.current;
+      dialog?.show();
+      if (event.detail?.section !== 'help-paths') return;
+      requestAnimationFrame(() => {
+        dialog?.querySelector('#help-paths')?.scrollIntoView({ block: 'start' });
+      });
+    };
+    window.addEventListener('viewer:open-help', onOpen);
+    return () => window.removeEventListener('viewer:open-help', onOpen);
+  }, []);
 
   return (
     <>
@@ -64,7 +77,7 @@ export default function HelpMenu() {
           </div>
           <p className="mt-3 text-xs text-gray-500">{HELP_FILE_NOTE}</p>
           <p className="mt-2 text-xs text-gray-500">{HELP_LABELING}</p>
-          <div className="mt-4 space-y-3">
+          <div id="help-paths" className="mt-4 scroll-mt-14 space-y-3">
             {Object.values(BROWSER_DATA)
               .filter((browser) => browser.paths?.length)
               .map((browser) => (

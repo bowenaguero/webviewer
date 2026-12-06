@@ -160,7 +160,7 @@ test.describe('Chrome History Upload', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Load a sample file' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
-    await expect(page.getByRole('main').getByText(/Chrome/)).toBeVisible();
+    await expect(page.getByText(/KB, Chrome/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
     await expect(page).not.toHaveURL(/\/viewer/);
   });
@@ -214,7 +214,13 @@ test.describe('Chrome History Upload', () => {
     await page.goto('/');
     const zone = page.getByLabel('Upload browser history file').first();
     await expect(page.getByRole('main').getByText('places.sqlite')).toBeVisible();
-    await expect(page.getByText('It is not uploaded.')).toBeVisible();
+    await expect(page.getByText('Nothing is uploaded.')).toBeVisible();
+    await page.getByRole('button', { name: 'Where do I find it?' }).click();
+    const paths = page.getByRole('dialog', { name: 'Help' });
+    await expect(paths.locator('#help-paths')).toBeVisible();
+    await expect(paths.getByText('Google/Chrome/User Data/Default/History')).toBeVisible();
+    await page.getByRole('button', { name: 'Close help' }).click();
+    await expect(paths).toBeHidden();
     await expect(zone).not.toContainText('places.sqlite');
 
     await zone.evaluate((element) => {
@@ -233,9 +239,13 @@ test.describe('Chrome History Upload', () => {
     await page.waitForURL(/\/viewer/);
 
     await page.goto('/');
-    await expect(page.getByText(/Saved Chrome, \d+ rows/)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'View saved history' })).toBeVisible();
-    await expect(page.getByText('Drop a browser history file')).toBeVisible();
+    await expect(page.getByText(/Chrome history/)).toBeVisible();
+    await expect(page.getByText(/\d+ rows/)).toBeVisible();
+    const resume = page.getByRole('link', { name: 'View saved history' });
+    await expect(resume).toBeVisible();
+    const resumeBox = await resume.boundingBox();
+    const dropBox = await page.getByText('Drop a browser history file').boundingBox();
+    expect(resumeBox.y).toBeLessThan(dropBox.y);
   });
 
   test('shows where the history file lives in Help', async ({ page }) => {

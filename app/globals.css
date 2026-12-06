@@ -67,6 +67,19 @@ dialog::backdrop {
   .sheet-in {
     animation: sheet-in 160ms ease-out;
   }
+
+  .drop-lift {
+    animation: drop-lift 640ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes drop-lift {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-10px) scale(1.15);
+  }
 }
 
 @keyframes chip-in {

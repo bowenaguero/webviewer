@@ -15,9 +15,15 @@ import {
   stageLabel,
 } from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
-import { AlertTriangle, ArrowRight, FlaskConical, FolderOpen, Upload } from 'lucide-react';
+import { AlertTriangle, ArrowRight, FlaskConical, FolderOpen, FolderSearch, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+
+const FILE_MAP = [
+  { browsers: 'Chrome, Edge, Brave, Opera', file: 'History' },
+  { browsers: 'Firefox', file: 'places.sqlite' },
+  { browsers: 'Safari', file: 'History.db' },
+];
 
 function stagePercent(progress) {
   const floors = {
@@ -48,6 +54,7 @@ const FileUpload = memo(function FileUpload() {
   const empty = !parsing && !error && !localError && summary?.total === 0;
   const failed = !parsing && (localError || error);
   const acceptingFile = !parsing && !succeeded && !failed && !empty;
+  const showSaved = !succeeded && !parsing && !failed && hasData;
   const percent = stagePercent(progress);
 
   useEffect(() => {
@@ -107,6 +114,10 @@ const FileUpload = memo(function FileUpload() {
     open();
   };
 
+  const openPaths = () => {
+    window.dispatchEvent(new CustomEvent('viewer:open-help', { detail: { section: 'help-paths' } }));
+  };
+
   const loadSample = async () => {
     setNotice('');
     setLocalError(null);
@@ -138,18 +149,48 @@ const FileUpload = memo(function FileUpload() {
     : fileMeta?.browser;
 
   const zoneClass = [
-    'flex min-h-52 w-full touch-manipulation flex-col items-center justify-center rounded-lg border-2 px-6 py-8 text-center select-none',
-    'motion-safe:transition-[color,background-color,border-color] motion-safe:duration-150',
+    'flex w-full touch-manipulation flex-col items-center justify-center rounded-lg border-2 px-6 py-10 text-center select-none',
+    showSaved ? 'min-h-48' : 'min-h-64 md:min-h-72',
+    'motion-safe:transition-[color,background-color,border-color,box-shadow] motion-safe:duration-150',
     'focus-within:border-white focus-within:ring-2 focus-within:ring-white/40',
     isDragActive
-      ? 'cursor-pointer border-solid border-white bg-white/10'
+      ? 'cursor-pointer border-solid border-white bg-zinc-600'
       : acceptingFile
-        ? 'cursor-pointer border-dashed border-white/40 hover:border-white hover:bg-white/[0.04] active:bg-white/[0.07]'
+        ? 'cursor-pointer border-dashed border-white/40 bg-white/[0.02] hover:border-white hover:bg-white/[0.05] active:bg-white/[0.08]'
         : 'border-dashed border-white/50 bg-white/[0.03]',
   ].join(' ');
 
+  const savedRange = formatVisitRange(stored?.earliest, stored?.latest);
+
   return (
-    <div className="flex w-full flex-col items-stretch gap-4">
+    <div className="flex w-full flex-col items-stretch gap-5">
+      {showSaved && (
+        <div className="rounded-lg border border-white/15 bg-white/[0.03] px-4 py-4">
+          <p className="text-base text-gray-100">
+            {stored?.total ? (
+              <>
+                {stored.browser || 'Browser'} history
+                <span className="px-2 text-gray-500" aria-hidden="true">
+                  ·
+                </span>
+                <span className="tabular-nums">{stored.total.toLocaleString()} rows</span>
+              </>
+            ) : (
+              'Saved history'
+            )}
+          </p>
+          {savedRange && (
+            <p className="mt-1 font-mono text-xs text-gray-400">{savedRange}</p>
+          )}
+          <Button asChild className="mt-3 h-11">
+            <Link href="/viewer">
+              <ArrowRight className="size-4" aria-hidden="true" />
+              View saved history
+            </Link>
+          </Button>
+        </div>
+      )}
+
       <div
         {...getRootProps({
           'aria-label': isDragActive ? 'Release to read this file' : 'Upload browser history file',
@@ -244,22 +285,47 @@ const FileUpload = memo(function FileUpload() {
         ) : (
           <div className="flex flex-col items-center gap-3">
             <Upload
-              className={`size-8 text-gray-200 motion-safe:transition-transform motion-safe:duration-150 ${isDragActive ? 'scale-110' : ''}`}
+              className={`size-10 text-gray-100 ${isDragActive ? 'drop-lift text-white' : ''}`}
               aria-hidden="true"
             />
-            <p className="text-base font-medium text-gray-100">
+            <p className="text-xl font-medium text-gray-50">
               {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
             </p>
-            {isDragActive ? null : <p className="text-sm text-gray-400">or choose a file</p>}
+            {isDragActive ? (
+              <p className="text-sm text-gray-200">The file stays in this browser</p>
+            ) : (
+              <p className="text-sm text-gray-400">or choose a file</p>
+            )}
           </div>
         )}
       </div>
 
-      <p className="text-sm leading-6 text-gray-200">
-        <span className="font-mono" translate="no">History</span>,{' '}
-        <span className="font-mono" translate="no">places.sqlite</span>, or{' '}
-        <span className="font-mono" translate="no">History.db</span>.
-      </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <ul className="flex min-w-0 flex-col gap-1.5 text-sm text-gray-300 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-0 sm:gap-y-1">
+          {FILE_MAP.map((item, index) => (
+            <li key={item.file} className="flex items-baseline gap-2">
+              {index > 0 && (
+                <span className="hidden px-3 text-gray-600 sm:inline" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              <span>{item.browsers}</span>
+              <span className="font-mono text-gray-100" translate="no">
+                {item.file}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={openPaths}
+          className="h-11 w-fit px-2 text-gray-200 hover:bg-white/10 hover:text-white"
+        >
+          <FolderSearch className="size-4" aria-hidden="true" />
+          Where do I find it?
+        </Button>
+      </div>
 
       {notice && (
         <p className="text-sm text-gray-300" role="status">
@@ -277,27 +343,6 @@ const FileUpload = memo(function FileUpload() {
         <FlaskConical className="size-4" aria-hidden="true" />
         Load a sample file
       </Button>
-
-      {!succeeded && !parsing && !failed && hasData && (
-        <div className="rounded-md border border-white/10 px-3 py-3">
-          <p className="text-sm text-gray-200">
-            {stored?.total
-              ? `Saved ${stored.browser || 'history'}, ${stored.total.toLocaleString()} rows`
-              : 'Saved history'}
-          </p>
-          {formatVisitRange(stored?.earliest, stored?.latest) && (
-            <p className="mt-1 font-mono text-xs text-gray-400">
-              {formatVisitRange(stored.earliest, stored.latest)}
-            </p>
-          )}
-          <Button variant="secondary" asChild className="mt-3 h-11">
-            <Link href="/viewer">
-              <ArrowRight className="size-4" aria-hidden="true" />
-              View saved history
-            </Link>
-          </Button>
-        </div>
-      )}
 
       {hasData && !parsing && (
         <div className="border-t border-white/10 pt-4">
