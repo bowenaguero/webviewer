@@ -38,6 +38,13 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Impeccable: local hook consent and runtime state stay on this machine
+.impeccable/config.local.json
+.impeccable/live/sessions/
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
