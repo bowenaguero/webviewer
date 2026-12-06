@@ -12,6 +12,8 @@ const eslintConfig = [
       'test-results/**',
       'public/historyParser.worker.js',
       'public/sql-wasm.js',
+      '.agents/**',
+      '.cursor/skills/**',
     ],
   },
   ...nextCoreWebVitals,
