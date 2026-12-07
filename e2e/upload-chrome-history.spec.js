@@ -36,10 +36,13 @@ test.describe('Chrome History Upload', () => {
     const help = page.getByRole('dialog', { name: 'Help' });
     await expect(help.getByText('places.sqlite').first()).toBeVisible();
     await expect(help.getByText('History.db').first()).toBeVisible();
-    await expect(help.getByText('An extensionless History file is fine.')).toBeVisible();
-    await expect(help.getByText(/labeled Chromium/)).toBeVisible();
-    await expect(help.getByText('500k rows per event type.')).toBeVisible();
     await expect(help.getByText('The file is not uploaded.')).toBeVisible();
+    await expect(help.getByText('An extensionless History file is fine.')).toHaveCount(0);
+    await expect(help.getByText(/labeled Chromium/)).toHaveCount(0);
+    await expect(help.getByText('500k rows per event type.')).toHaveCount(0);
+    await expect(help.getByText('host:example.com ext:zip')).toBeVisible();
+    const chromePath = '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History';
+    await expect(help.getByText(chromePath)).toBeVisible();
   });
 
   test('should upload Chrome history file and display results', async ({ page }) => {
@@ -209,6 +212,15 @@ test.describe('Chrome History Upload', () => {
     await dialog.getByRole('button', { name: 'Wipe saved history' }).click();
     await expect(page.getByText('Saved history wiped.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
+  });
+
+  test('copies a full history path from Help', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/');
+    await page.getByRole('main').getByRole('button', { name: 'Help' }).click();
+    const path = '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History';
+    await page.getByRole('button', { name: 'Copy Chrome Windows path' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(path);
   });
 
   test('fades the wipe confirmation', async ({ page }) => {
