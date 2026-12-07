@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CloseButton, IconTooltip } from '@/components/ui/close-button';
 import { Check, CircleQuestionMark, Copy } from 'lucide-react';
@@ -124,15 +124,45 @@ export default function HelpMenu({ appearance = 'button' }) {
   const open = () => dialogRef.current?.show();
   const close = () => dialogRef.current?.close();
 
-  const linkClass =
-    'inline-flex min-h-11 items-center rounded-sm px-1 text-sm font-medium text-gray-100 underline decoration-gray-500 underline-offset-4 hover:text-white focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none';
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const question = event.key === '?' || (event.key === '/' && event.shiftKey);
+      if (!question || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement &&
+        Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+      if (typing || dialogRef.current?.open) return;
+      event.preventDefault();
+      dialogRef.current?.show();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
-  const trigger =
-    appearance === 'text' ? (
-      <button type="button" aria-label="Help" aria-haspopup="dialog" onClick={open} className={linkClass}>
+  let trigger;
+  if (appearance === 'soft') {
+    trigger = (
+      <button
+        type="button"
+        aria-label="Help"
+        aria-keyshortcuts="?"
+        aria-haspopup="dialog"
+        onClick={open}
+        className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-gray-100 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors"
+      >
+        <CircleQuestionMark
+          className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5"
+          aria-hidden="true"
+        />
         Help
+        <kbd aria-hidden="true" className="rounded bg-white/10 px-1 font-mono text-[10px] leading-4 text-gray-300">
+          ?
+        </kbd>
       </button>
-    ) : (
+    );
+  } else {
+    trigger = (
       <IconTooltip label="Open help">
         <Button
           variant="ghost"
@@ -146,6 +176,7 @@ export default function HelpMenu({ appearance = 'button' }) {
         </Button>
       </IconTooltip>
     );
+  }
 
   return (
     <>

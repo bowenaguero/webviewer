@@ -214,6 +214,13 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
 
+  test('opens Help from the question mark key', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Help' }).waitFor();
+    await page.keyboard.press('Shift+/');
+    await expect(page.getByRole('dialog', { name: 'Help' })).toBeVisible();
+  });
+
   test('copies a full history path from Help', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
