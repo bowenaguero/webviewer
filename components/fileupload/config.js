@@ -24,10 +24,9 @@ export const HELP_FILES = [
 export const HELP_FILE_NOTE = 'An extensionless History file is fine.';
 
 export const HELP_LABELING =
-  'Edge, Brave, Opera, and Vivaldi are labeled from internal pages such as edge://. Without those, the file is labeled Chromium.';
+  'Edge, Brave, Opera, and Vivaldi are labeled Chromium unless the file has pages such as edge://.';
 
-// Warning messages displayed in the Help dropdown
 export const UPLOAD_WARNINGS = [
-  'Close the browser first, and copy any .wal file beside it.',
+  'Copy the History file while the browser is closed, or it may be locked or incomplete.',
   '500k rows per event type.',
 ];

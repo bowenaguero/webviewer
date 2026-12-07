@@ -1,6 +1,7 @@
 'use client';
 
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
+import HelpMenu from '@/components/fileupload/HelpMenu';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
@@ -75,6 +76,7 @@ const FileUpload = memo(function FileUpload() {
   const [fileMeta, setFileMeta] = useState(null);
   const [localError, setLocalError] = useState(null);
   const [notice, setNotice] = useState('');
+  const [noticeFading, setNoticeFading] = useState(false);
 
   const parsing = isProcessing;
   const succeeded = !parsing && !error && !localError && summary?.total > 0;
@@ -88,6 +90,29 @@ const FileUpload = memo(function FileUpload() {
       viewRef.current?.focus();
     }
   }, [succeeded]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hold = window.setTimeout(() => {
+      if (reduce) {
+        setNotice('');
+        setNoticeFading(false);
+        return;
+      }
+      setNoticeFading(true);
+    }, 2500);
+    return () => window.clearTimeout(hold);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!noticeFading) return undefined;
+    const hide = window.setTimeout(() => {
+      setNotice('');
+      setNoticeFading(false);
+    }, 800);
+    return () => window.clearTimeout(hide);
+  }, [noticeFading]);
 
   const onDrop = useCallback(
     async (acceptedFiles) => {
@@ -162,6 +187,7 @@ const FileUpload = memo(function FileUpload() {
     reset();
     setFileMeta(null);
     setLocalError(null);
+    setNoticeFading(false);
     setNotice('Saved history wiped.');
   };
 
@@ -183,13 +209,14 @@ const FileUpload = memo(function FileUpload() {
         </div>
       </div>
 
-      <div className="text-center">
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        <HelpMenu prominent />
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={loadSample}
           disabled={parsing}
-          className="h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/10"
+          className="h-11 px-3 text-gray-500 hover:bg-transparent hover:text-gray-200"
         >
           <FlaskConical className="size-4" aria-hidden="true" />
           Load a sample file
@@ -197,7 +224,13 @@ const FileUpload = memo(function FileUpload() {
       </div>
 
       <div aria-live="polite" className="min-h-6 text-center">
-        {notice && <p className="text-sm text-gray-400">{notice}</p>}
+        {notice && (
+          <p
+            className={`text-sm text-gray-400 motion-safe:transition-opacity motion-safe:duration-700 ${noticeFading ? 'motion-safe:opacity-0' : ''}`}
+          >
+            {notice}
+          </p>
+        )}
 
         {fileMeta && (parsing || succeeded || empty || failed) && (
           <p className="truncate text-sm text-gray-200" title={fileMeta.name}>
