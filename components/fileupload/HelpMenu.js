@@ -156,7 +156,10 @@ export default function HelpMenu({ appearance = 'button' }) {
           aria-hidden="true"
         />
         Help
-        <kbd aria-hidden="true" className="rounded bg-white/10 px-1 font-mono text-[10px] leading-4 text-gray-300">
+        <kbd
+          aria-hidden="true"
+          className="kbd-hint rounded bg-white/10 px-1 font-mono text-[10px] leading-4 text-gray-300"
+        >
           ?
         </kbd>
       </button>
