@@ -1,25 +1,171 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CloseButton, IconTooltip } from '@/components/ui/close-button';
-import { AlertTriangle, CircleQuestionMark } from 'lucide-react';
-import {
-  HELP_FILE_NOTE,
-  HELP_FILES,
-  HELP_LABELING,
-  HELP_STEPS,
-  UPLOAD_WARNINGS,
-} from './config';
+import { Check, CircleQuestionMark, Copy } from 'lucide-react';
+import { toast } from 'sonner';
+import { HELP_CLOSED, HELP_FILES } from './config';
 
-export default function HelpMenu() {
+const LOCATIONS = [
+  {
+    name: 'Chrome',
+    paths: [
+      {
+        os: 'Windows',
+        path: '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History',
+      },
+      {
+        os: 'macOS',
+        path: '~/Library/Application Support/Google/Chrome/Default/History',
+      },
+    ],
+  },
+  {
+    name: 'Edge',
+    paths: [
+      {
+        os: 'Windows',
+        path: '%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\History',
+      },
+      {
+        os: 'macOS',
+        path: '~/Library/Application Support/Microsoft/Edge/Default/History',
+      },
+    ],
+  },
+  {
+    name: 'Firefox',
+    paths: [
+      {
+        os: 'Windows',
+        path: '%APPDATA%\\Mozilla\\Firefox\\Profiles\\<profile>\\places.sqlite',
+      },
+      {
+        os: 'macOS',
+        path: '~/Library/Application Support/Firefox/Profiles/<profile>/places.sqlite',
+      },
+    ],
+  },
+  {
+    name: 'Safari',
+    paths: [{ os: 'macOS', path: '~/Library/Safari/History.db' }],
+  },
+];
+
+const SEARCH_EXAMPLES = [
+  { query: 'host:example.com', means: 'Visits to that site.' },
+  { query: 'ext:zip', means: 'Zip downloads.' },
+  { query: 'host:example.com ext:zip', means: 'Both at once.' },
+];
+
+function slashPieces(path) {
+  const pieces = [];
+  let current = '';
+  for (const char of path) {
+    current += char;
+    if (char === '/' || char === '\\') {
+      pieces.push(current);
+      current = '';
+    }
+  }
+  if (current) pieces.push(current);
+  return pieces;
+}
+
+function PathText({ path }) {
+  const pieces = slashPieces(path);
+  return (
+    <span className="mt-0.5 block min-w-0 font-mono text-sm leading-7 text-gray-100" translate="no">
+      {pieces.map((piece, index) => (
+        <span key={`${piece}-${index}`}>
+          {piece}
+          {index < pieces.length - 1 ? <wbr /> : null}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function CopyPathButton({ path, name }) {
+  const [copied, setCopied] = useState(false);
+  const label = copied ? `Copied ${name} path` : `Copy ${name} path`;
+  const Icon = copied ? Check : Copy;
+
+  return (
+    <IconTooltip label={label}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={label}
+        title={label}
+        className="size-11 shrink-0 text-gray-100 hover:bg-white/10 md:size-9"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(path);
+            toast.success('Path copied');
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          } catch {
+            toast.error('Could not copy the path');
+          }
+        }}
+      >
+        <Icon className="size-4" aria-hidden="true" />
+      </Button>
+    </IconTooltip>
+  );
+}
+
+export default function HelpMenu({ appearance = 'button' }) {
   const dialogRef = useRef(null);
 
   const open = () => dialogRef.current?.show();
   const close = () => dialogRef.current?.close();
 
-  return (
-    <>
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const question = event.key === '?' || (event.key === '/' && event.shiftKey);
+      if (!question || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement &&
+        Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+      if (typing || dialogRef.current?.open) return;
+      event.preventDefault();
+      dialogRef.current?.show();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  let trigger;
+  if (appearance === 'soft') {
+    trigger = (
+      <button
+        type="button"
+        aria-label="Help"
+        aria-keyshortcuts="?"
+        aria-haspopup="dialog"
+        onClick={open}
+        className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-gray-100 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors"
+      >
+        <CircleQuestionMark
+          className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5"
+          aria-hidden="true"
+        />
+        Help
+        <kbd
+          aria-hidden="true"
+          className="kbd-hint rounded bg-white/10 px-1 font-mono text-[10px] leading-4 text-gray-300"
+        >
+          ?
+        </kbd>
+      </button>
+    );
+  } else {
+    trigger = (
       <IconTooltip label="Open help">
         <Button
           variant="ghost"
@@ -32,78 +178,83 @@ export default function HelpMenu() {
           Help
         </Button>
       </IconTooltip>
+    );
+  }
+
+  return (
+    <>
+      {trigger}
       <dialog
         ref={dialogRef}
         aria-labelledby="help-title"
-        className="sheet-in fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(22rem,100vw)] overflow-y-auto border-l border-white/10 bg-gray-950 p-0 text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
+        className="sheet-in fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(32rem,100vw)] overflow-y-auto overscroll-contain border-l border-white/10 bg-gray-950 p-0 text-left text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
       >
-        <div className="sticky top-0 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-4 py-3">
-          <h2 id="help-title" className="text-sm font-medium text-gray-100">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-5 py-3">
+          <h2 id="help-title" className="text-base font-medium text-gray-50">
             Help
           </h2>
           <CloseButton label="Close help" onClick={close} />
         </div>
 
-        <div className="px-4 py-3">
-          <p className="text-sm text-gray-400">
+        <div className="px-5 py-4">
+          <p className="text-sm leading-7 text-gray-100">
             Parsed in this browser. The file is not uploaded.
           </p>
         </div>
-        <div className="border-t border-gray-800 px-4 py-3">
-          <p className="mb-3 text-sm font-medium text-gray-300">Steps</p>
-          <div className="space-y-3">
-            {HELP_STEPS.map((step) => (
-              <div key={step.label} className="flex items-start gap-3">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-800">
-                  <step.icon className="size-3.5 text-gray-400" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 pt-0.5">
-                  <span className="text-sm font-medium text-gray-200">{step.label}</span>
-                  <span className="ml-1.5 text-sm text-gray-500">{step.desc}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="border-t border-gray-800 px-4 py-3">
-          <p className="mb-3 text-sm font-medium text-gray-300">Files</p>
-          <div className="space-y-2">
+
+        <section className="border-t border-gray-800 px-5 py-4">
+          <h3 className="text-sm font-medium text-gray-50">Files</h3>
+          <ul className="mt-3 space-y-2">
             {HELP_FILES.map((item) => (
-              <div key={item.file} className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 text-xs text-gray-400">{item.browsers}</span>
-                <span className="shrink-0 whitespace-nowrap text-xs text-gray-200" translate="no">
+              <li key={item.file} className="flex items-baseline justify-between gap-4">
+                <span className="min-w-0 text-sm leading-7 text-gray-200">{item.browsers}</span>
+                <span className="shrink-0 font-mono text-sm text-gray-50" translate="no">
                   {item.file}
                 </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm leading-7 text-gray-200">{HELP_CLOSED}</p>
+        </section>
+
+        <section className="border-t border-gray-800 px-5 py-4">
+          <h3 className="text-sm font-medium text-gray-50">Search</h3>
+          <p className="mt-2 text-sm leading-7 text-gray-100">
+            Type words to search. Add a field to narrow the results.
+          </p>
+          <ul className="mt-3 space-y-3">
+            {SEARCH_EXAMPLES.map((example) => (
+              <li key={example.query}>
+                <p className="font-mono text-sm leading-7 text-gray-50" translate="no">
+                  {example.query}
+                </p>
+                <p className="text-sm leading-7 text-gray-200">{example.means}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="border-t border-gray-800 px-5 py-4">
+          <h3 className="text-sm font-medium text-gray-50">Where to find the file</h3>
+          <div className="mt-3 space-y-4">
+            {LOCATIONS.map((browser) => (
+              <div key={browser.name}>
+                <h4 className="text-sm font-medium text-gray-100">{browser.name}</h4>
+                <ul className="mt-1 space-y-1">
+                  {browser.paths.map((location) => (
+                    <li key={location.path} className="flex items-start gap-2">
+                      <p className="min-w-0 flex-1 pt-1.5">
+                        <span className="text-sm leading-7 text-gray-400">{location.os}</span>
+                        <PathText path={location.path} />
+                      </p>
+                      <CopyPathButton path={location.path} name={`${browser.name} ${location.os}`} />
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-gray-500">{HELP_FILE_NOTE}</p>
-          <p className="mt-2 text-xs text-gray-500">{HELP_LABELING}</p>
-        </div>
-        <div className="space-y-2 border-t border-gray-800 px-4 py-3">
-          <p className="text-sm font-medium text-gray-300">Search</p>
-          <p className="text-xs leading-5 text-gray-400">
-            Search is literal until Regex is on. Type a field, such as
-            host:example.com, and it leaves the box as a chip. The fields are
-            host, apex, url, title, type, ext, and referrer. host: and apex:
-            match the start of the name. Quote a phrase, and
-            put a minus before a field to exclude it. host:example.com ext:zip
-            -type:Visit. Backspace in an empty box removes the last chip.
-          </p>
-          <p className="text-xs leading-5 text-gray-500">
-            Press / to focus search, Ctrl K or Cmd K for commands, ] and [ for the next and previous page,
-            Enter to open a row, and Escape to clear filters. Arrow keys move
-            between rows.
-          </p>
-        </div>
-        <div className="space-y-2 border-t border-gray-800 px-4 py-3">
-          {UPLOAD_WARNINGS.map((warning) => (
-            <div key={warning} className="flex items-start gap-2.5">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
-              <span className="text-xs text-gray-400">{warning}</span>
-            </div>
-          ))}
-        </div>
+        </section>
       </dialog>
     </>
   );
