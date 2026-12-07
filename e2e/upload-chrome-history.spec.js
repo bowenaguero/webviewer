@@ -162,7 +162,7 @@ test.describe('Chrome History Upload', () => {
 
   test('loads the synthetic Chrome sample from the page', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Load a sample file' }).click();
+    await page.getByRole('button', { name: 'Load a sample' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
     await expect(page.getByText(/KB, Chrome/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();

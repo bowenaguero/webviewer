@@ -118,30 +118,38 @@ function CopyPathButton({ path, name }) {
   );
 }
 
-export default function HelpMenu({ prominent = false }) {
+export default function HelpMenu({ appearance = 'button' }) {
   const dialogRef = useRef(null);
 
   const open = () => dialogRef.current?.show();
   const close = () => dialogRef.current?.close();
 
-  return (
-    <>
+  const linkClass =
+    'inline-flex min-h-11 items-center rounded-sm px-1 text-sm font-medium text-gray-100 underline decoration-gray-500 underline-offset-4 hover:text-white focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none';
+
+  const trigger =
+    appearance === 'text' ? (
+      <button type="button" aria-label="Help" aria-haspopup="dialog" onClick={open} className={linkClass}>
+        Help
+      </button>
+    ) : (
       <IconTooltip label="Open help">
         <Button
-          variant={prominent ? 'outline' : 'ghost'}
+          variant="ghost"
           aria-label="Help"
           aria-haspopup="dialog"
           onClick={open}
-          className={
-            prominent
-              ? 'h-11 border-white/30 bg-transparent px-4 text-gray-50 hover:bg-white/10'
-              : 'h-11 px-3 text-gray-200 hover:bg-white/10 hover:text-white md:h-9'
-          }
+          className="h-11 px-3 text-gray-200 hover:bg-white/10 hover:text-white md:h-9"
         >
           <CircleQuestionMark className="size-4" aria-hidden="true" />
           Help
         </Button>
       </IconTooltip>
+    );
+
+  return (
+    <>
+      {trigger}
       <dialog
         ref={dialogRef}
         aria-labelledby="help-title"

@@ -14,7 +14,7 @@ import {
   stageLabel,
 } from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
-import { ArrowRight, FlaskConical, FolderOpen, Upload } from 'lucide-react';
+import { ArrowRight, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -209,18 +209,16 @@ const FileUpload = memo(function FileUpload() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-1">
-        <HelpMenu prominent />
-        <Button
+      <div className="flex flex-wrap items-center justify-center gap-6 text-sm">
+        <HelpMenu appearance="text" />
+        <button
           type="button"
-          variant="ghost"
           onClick={loadSample}
           disabled={parsing}
-          className="h-11 px-3 text-gray-500 hover:bg-transparent hover:text-gray-200"
+          className="inline-flex min-h-11 items-center rounded-sm px-1 text-gray-400 hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none disabled:opacity-50"
         >
-          <FlaskConical className="size-4" aria-hidden="true" />
-          Load a sample file
-        </Button>
+          Load a sample
+        </button>
       </div>
 
       <div aria-live="polite" className="min-h-6 text-center">
