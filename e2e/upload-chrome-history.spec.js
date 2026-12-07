@@ -28,17 +28,21 @@ test.describe('Chrome History Upload', () => {
     await expect(footer.getByRole('link', { name: 'GitHub' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Coffee' })).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toHaveCount(0);
-    await expect(page.getByRole('main').getByRole('button', { name: 'Help' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Help' })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Help' })).toHaveCount(0);
     await expect(dropzone.first()).not.toContainText('places.sqlite');
 
-    await page.getByRole('banner').getByRole('button', { name: 'Help' }).click();
+    await page.getByRole('main').getByRole('button', { name: 'Help' }).click();
     const help = page.getByRole('dialog', { name: 'Help' });
-    await expect(help.getByText('places.sqlite')).toBeVisible();
-    await expect(help.getByText('History.db')).toBeVisible();
-    await expect(help.getByText('An extensionless History file is fine.')).toBeVisible();
-    await expect(help.getByText(/labeled Chromium/)).toBeVisible();
-    await expect(help.getByText('500k rows per event type.')).toBeVisible();
+    await expect(help.getByText('places.sqlite').first()).toBeVisible();
+    await expect(help.getByText('History.db').first()).toBeVisible();
     await expect(help.getByText('The file is not uploaded.')).toBeVisible();
+    await expect(help.getByText('An extensionless History file is fine.')).toHaveCount(0);
+    await expect(help.getByText(/labeled Chromium/)).toHaveCount(0);
+    await expect(help.getByText('500k rows per event type.')).toHaveCount(0);
+    await expect(help.getByText('host:example.com ext:zip')).toBeVisible();
+    const chromePath = '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History';
+    await expect(help.getByText(chromePath)).toBeVisible();
   });
 
   test('should upload Chrome history file and display results', async ({ page }) => {
@@ -158,9 +162,9 @@ test.describe('Chrome History Upload', () => {
 
   test('loads the synthetic Chrome sample from the page', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Load a sample file' }).click();
+    await page.getByRole('button', { name: 'Load a sample' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
-    await expect(page.getByRole('main').getByText(/Chrome/)).toBeVisible();
+    await expect(page.getByText(/KB, Chrome/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
     await expect(page).not.toHaveURL(/\/viewer/);
   });
@@ -208,5 +212,51 @@ test.describe('Chrome History Upload', () => {
     await dialog.getByRole('button', { name: 'Wipe saved history' }).click();
     await expect(page.getByText('Saved history wiped.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
+  });
+
+  test('opens Help from the question mark key', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Help' }).waitFor();
+    await page.keyboard.press('Shift+/');
+    await expect(page.getByRole('dialog', { name: 'Help' })).toBeVisible();
+  });
+
+  test('copies a full history path from Help', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/');
+    await page.getByRole('main').getByRole('button', { name: 'Help' }).click();
+    const path = '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History';
+    await page.getByRole('button', { name: 'Copy Chrome Windows path' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(path);
+  });
+
+  test('fades the wipe confirmation', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
+
+    await page.getByRole('button', { name: 'Wipe saved history' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Wipe saved history' }).click();
+
+    const message = page.getByText('Saved history wiped.');
+    await expect(message).toBeVisible();
+    await expect(message).toHaveClass(/opacity-0/);
+    await expect(message).toBeHidden();
+  });
+
+  test('removes the wipe confirmation without fading when motion is reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
+
+    await page.getByRole('button', { name: 'Wipe saved history' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Wipe saved history' }).click();
+
+    const message = page.getByText('Saved history wiped.');
+    await expect(message).toBeVisible();
+    await expect(message).not.toHaveClass(/opacity-0/);
+    await expect(message).toBeHidden();
   });
 });
