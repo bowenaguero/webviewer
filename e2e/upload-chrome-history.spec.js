@@ -28,15 +28,20 @@ test.describe('Chrome History Upload', () => {
     await expect(footer.getByRole('link', { name: 'GitHub' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Coffee' })).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toHaveCount(0);
-    await expect(page.getByRole('main').getByRole('button', { name: 'Help' })).toBeVisible();
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Help' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
     await expect(dropzone.first()).not.toContainText('places.sqlite');
 
-    await page.getByRole('main').getByRole('button', { name: 'Help' }).click();
-    const help = page.getByRole('dialog', { name: 'Help' });
+    await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
+    const help = page.getByRole('dialog', { name: 'Getting started' });
+    await expect(help.getByRole('heading', { name: 'What this tool is' })).toBeVisible();
+    await expect(help.getByRole('heading', { name: 'The history file' })).toBeVisible();
+    await expect(help.getByRole('heading', { name: 'How to search' })).toBeVisible();
     await expect(help.getByText('places.sqlite').first()).toBeVisible();
     await expect(help.getByText('History.db').first()).toBeVisible();
     await expect(help.getByText('The file is not uploaded.')).toBeVisible();
+    await expect(help.getByText('type:Download')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' }).locator('kbd')).toHaveCount(0);
     await expect(help.getByText('An extensionless History file is fine.')).toHaveCount(0);
     await expect(help.getByText(/labeled Chromium/)).toHaveCount(0);
     await expect(help.getByText('500k rows per event type.')).toHaveCount(0);
@@ -164,8 +169,14 @@ test.describe('Chrome History Upload', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Load a sample' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
-    await expect(page.getByText(/KB, Chrome/)).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Chrome' })).toBeVisible();
+    await expect(page.getByText('records')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
+    const view = page.getByRole('link', { name: 'View history', exact: true });
+    const wipe = page.getByRole('button', { name: 'Wipe saved history' });
+    const viewBox = await view.boundingBox();
+    const wipeBox = await wipe.boundingBox();
+    expect(Math.abs(viewBox.y - wipeBox.y)).toBeLessThan(8);
     await expect(page).not.toHaveURL(/\/viewer/);
   });
 
@@ -177,6 +188,25 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
     await expect(page.getByText(/\d+ visits/)).toBeVisible();
     await expect(page).not.toHaveURL(/\/viewer/);
+  });
+
+  test('keeps saved history actions on the getting started row', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
+    await page.goto('/');
+
+    const help = page.getByRole('main').getByRole('button', { name: 'Getting started' });
+    const view = page.getByRole('link', { name: 'View saved history' });
+    const wipe = page.getByRole('button', { name: 'Wipe saved history' });
+    await expect(view).toBeVisible();
+    const [helpBox, viewBox, wipeBox] = await Promise.all([
+      help.boundingBox(),
+      view.boundingBox(),
+      wipe.boundingBox(),
+    ]);
+    expect(Math.abs(helpBox.y - viewBox.y)).toBeLessThan(8);
+    expect(Math.abs(viewBox.y - wipeBox.y)).toBeLessThan(8);
   });
 
   test('explains an empty database and offers another file', async ({ page }) => {
@@ -203,6 +233,7 @@ test.describe('Chrome History Upload', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Wipe saved history?')).toBeVisible();
+    await expect(dialog).not.toContainText(/original file/i);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
@@ -228,15 +259,18 @@ test.describe('Chrome History Upload', () => {
 
   test('opens Help from the question mark key', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Help' }).waitFor();
+    await page.getByRole('button', { name: 'Getting started' }).waitFor();
     await page.keyboard.press('Shift+/');
-    await expect(page.getByRole('dialog', { name: 'Help' })).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Getting started' });
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
   });
 
   test('copies a full history path from Help', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
-    await page.getByRole('main').getByRole('button', { name: 'Help' }).click();
+    await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
     const path = '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History';
     await page.getByRole('button', { name: 'Copy Chrome Windows path' }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(path);

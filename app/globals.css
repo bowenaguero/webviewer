@@ -31,12 +31,6 @@ html {
   color-scheme: dark;
 }
 
-@media (hover: none), (pointer: coarse) {
-  .kbd-hint {
-    display: none;
-  }
-}
-
 body {
   background: var(--color-background);
   color: var(--color-foreground);

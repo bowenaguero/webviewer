@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { CloseButton, IconTooltip } from '@/components/ui/close-button';
 import { Check, CircleQuestionMark, Copy } from 'lucide-react';
 import { toast } from 'sonner';
+import { SEARCH_TAGS } from '@/lib/query';
 import { HELP_CLOSED, HELP_FILES } from './config';
 
 const LOCATIONS = [
@@ -52,12 +53,45 @@ const LOCATIONS = [
     name: 'Safari',
     paths: [{ os: 'macOS', path: '~/Library/Safari/History.db' }],
   },
-];
-
-const SEARCH_EXAMPLES = [
-  { query: 'host:example.com', means: 'Visits to that site.' },
-  { query: 'ext:zip', means: 'Zip downloads.' },
-  { query: 'host:example.com ext:zip', means: 'Both at once.' },
+  {
+    name: 'Brave',
+    paths: [
+      {
+        os: 'Windows',
+        path: '%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Default\\History',
+      },
+      {
+        os: 'macOS',
+        path: '~/Library/Application Support/BraveSoftware/Brave-Browser/Default/History',
+      },
+    ],
+  },
+  {
+    name: 'Opera',
+    paths: [
+      {
+        os: 'Windows',
+        path: '%APPDATA%\\Opera Software\\Opera Stable\\History',
+      },
+      {
+        os: 'macOS',
+        path: '~/Library/Application Support/com.operasoftware.Opera/History',
+      },
+    ],
+  },
+  {
+    name: 'Vivaldi',
+    paths: [
+      {
+        os: 'Windows',
+        path: '%LOCALAPPDATA%\\Vivaldi\\User Data\\Default\\History',
+      },
+      {
+        os: 'macOS',
+        path: '~/Library/Application Support/Vivaldi/Default/History',
+      },
+    ],
+  },
 ];
 
 function slashPieces(path) {
@@ -122,7 +156,11 @@ function CopyPathButton({ path, name }) {
 export default function HelpMenu({ appearance = 'button' }) {
   const dialogRef = useRef(null);
 
-  const open = () => dialogRef.current?.show();
+  const open = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+  };
   const close = () => closeDialog(dialogRef.current);
   useDialogMotion(dialogRef);
 
@@ -136,7 +174,7 @@ export default function HelpMenu({ appearance = 'button' }) {
         Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
       if (typing || dialogRef.current?.open) return;
       event.preventDefault();
-      dialogRef.current?.show();
+      dialogRef.current?.showModal();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -147,7 +185,7 @@ export default function HelpMenu({ appearance = 'button' }) {
     trigger = (
       <button
         type="button"
-        aria-label="Help"
+        aria-label="Getting started"
         aria-keyshortcuts="?"
         aria-haspopup="dialog"
         onClick={open}
@@ -157,27 +195,21 @@ export default function HelpMenu({ appearance = 'button' }) {
           className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5"
           aria-hidden="true"
         />
-        Help
-        <kbd
-          aria-hidden="true"
-          className="kbd-hint rounded bg-white/10 px-1 font-mono text-[10px] leading-4 text-gray-300"
-        >
-          ?
-        </kbd>
+        Getting started
       </button>
     );
   } else {
     trigger = (
-      <IconTooltip label="Open help">
+        <IconTooltip label="Open getting started">
         <Button
           variant="ghost"
-          aria-label="Help"
+          aria-label="Getting started"
           aria-haspopup="dialog"
           onClick={open}
           className="h-11 px-3 text-gray-200 hover:bg-white/10 hover:text-white md:h-9"
         >
           <CircleQuestionMark className="size-4" aria-hidden="true" />
-          Help
+          Getting started
         </Button>
       </IconTooltip>
     );
@@ -192,56 +224,43 @@ export default function HelpMenu({ appearance = 'button' }) {
         className="fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(32rem,100vw)] overflow-y-auto overscroll-contain border-l border-white/10 bg-gray-950 p-0 text-left text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-5 py-3">
-          <h2 id="help-title" className="text-base font-medium text-gray-50">
-            Help
+          <h2 id="help-title" className="text-lg font-semibold text-gray-50">
+            Getting started
           </h2>
-          <CloseButton label="Close help" onClick={close} />
+          <CloseButton label="Close getting started" onClick={close} />
         </div>
 
-        <div className="px-5 py-4">
-          <p className="text-sm leading-7 text-gray-100">
-            Parsed in this browser. The file is not uploaded.
+        <section className="px-5 py-6">
+          <h3 className="text-xl font-semibold tracking-tight text-gray-50">What this tool is</h3>
+          <div className="mt-3 space-y-3 text-base leading-7 text-gray-100">
+            <p>
+              Viewer reads a browser history file on this computer and shows what was opened,
+              downloaded, or searched.
+            </p>
+            <p>Everything stays in this browser. The file is not uploaded.</p>
+          </div>
+        </section>
+
+        <section className="border-t border-white/10 px-5 py-6">
+          <h3 className="text-xl font-semibold tracking-tight text-gray-50">The history file</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">
+            Each browser keeps that record in one file.
           </p>
-        </div>
-
-        <section className="border-t border-gray-800 px-5 py-4">
-          <h3 className="text-sm font-medium text-gray-50">Files</h3>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-4 space-y-2">
             {HELP_FILES.map((item) => (
               <li key={item.file} className="flex items-baseline justify-between gap-4">
-                <span className="min-w-0 text-sm leading-7 text-gray-200">{item.browsers}</span>
+                <span className="min-w-0 text-base leading-7 text-gray-200">{item.browsers}</span>
                 <span className="shrink-0 font-mono text-sm text-gray-50" translate="no">
                   {item.file}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm leading-7 text-gray-200">{HELP_CLOSED}</p>
-        </section>
-
-        <section className="border-t border-gray-800 px-5 py-4">
-          <h3 className="text-sm font-medium text-gray-50">Search</h3>
-          <p className="mt-2 text-sm leading-7 text-gray-100">
-            Type words to search. Add a field to narrow the results.
-          </p>
-          <ul className="mt-3 space-y-3">
-            {SEARCH_EXAMPLES.map((example) => (
-              <li key={example.query}>
-                <p className="font-mono text-sm leading-7 text-gray-50" translate="no">
-                  {example.query}
-                </p>
-                <p className="text-sm leading-7 text-gray-200">{example.means}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="border-t border-gray-800 px-5 py-4">
-          <h3 className="text-sm font-medium text-gray-50">Where to find the file</h3>
-          <div className="mt-3 space-y-4">
+          <p className="mt-4 text-base font-medium leading-7 text-gray-50">{HELP_CLOSED}</p>
+          <div className="mt-6 space-y-5">
             {LOCATIONS.map((browser) => (
               <div key={browser.name}>
-                <h4 className="text-sm font-medium text-gray-100">{browser.name}</h4>
+                <h4 className="text-base font-semibold text-gray-50">{browser.name}</h4>
                 <ul className="mt-1 space-y-1">
                   {browser.paths.map((location) => (
                     <li key={location.path} className="flex items-start gap-2">
@@ -256,6 +275,27 @@ export default function HelpMenu({ appearance = 'button' }) {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="border-t border-white/10 px-5 py-6">
+          <h3 className="text-xl font-semibold tracking-tight text-gray-50">How to search</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">
+            Type words, or add a tag to narrow the results. You can combine them, as in
+            host:example.com ext:zip. A regular expression works too. If the pattern is not
+            valid, the words are matched as plain text.
+          </p>
+          <ul className="mt-5">
+            {SEARCH_TAGS.map((item) => (
+              <li key={item.tag} className="border-b border-white/10 py-3 last:border-b-0">
+                <p className="font-mono text-base text-gray-50" translate="no">
+                  {item.example}
+                </p>
+                <p className="mt-0.5 text-base leading-7 text-gray-200">
+                  <span className="font-mono text-gray-100" translate="no">{item.tag}</span> {item.description}
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       </dialog>
     </>
