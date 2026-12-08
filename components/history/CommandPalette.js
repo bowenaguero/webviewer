@@ -111,10 +111,10 @@ export default function CommandPalette() {
           <PaletteItem
             icon={CircleQuestionMark}
             onSelect={() =>
-              run(() => document.querySelector('header button[aria-label="Help"]')?.click())
+              run(() => document.querySelector('button[aria-label="Getting started"]')?.click())
             }
           >
-            Open help
+            Open getting started
           </PaletteItem>
         </Command.Group>
       </Command.List>
