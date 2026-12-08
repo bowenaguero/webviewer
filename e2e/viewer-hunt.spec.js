@@ -37,7 +37,7 @@ test.describe('Viewer hunt and pivot', () => {
   });
 
   test('documents field search in Help', async ({ page }) => {
-    await page.getByRole('banner').getByRole('button', { name: 'Help' }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Getting started' }).click();
     await expect(page.getByText('host:example.com ext:zip')).toBeVisible();
   });
 });

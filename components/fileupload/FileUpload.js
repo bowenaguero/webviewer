@@ -2,6 +2,7 @@
 
 import { m } from '@/components/motion/m';
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
+import BrowserMark from '@/components/fileupload/BrowserMark';
 import HelpMenu from '@/components/fileupload/HelpMenu';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
@@ -9,7 +10,6 @@ import { useHistoryWorker } from '@/hooks/useHistoryWorker';
 import { isSqliteHeader } from '@/lib/sqlite';
 import {
   formatFileSize,
-  formatTypeCounts,
   formatVisitRange,
   guessBrowserLabel,
   stageLabel,
@@ -196,42 +196,95 @@ const FileUpload = memo(function FileUpload() {
     ? summary.browser || fileMeta?.browser || 'Browser history'
     : fileMeta?.browser;
 
+  const showSaved = !parsing && hasData;
+  const dropzoneHeight = succeeded
+    ? 'min-h-[220px] px-5 py-8'
+    : 'h-[200px] sm:h-[250px] md:h-[300px]';
+
   return (
-    <div className="flex w-[300px] flex-col items-stretch gap-4 sm:w-[400px] md:w-[500px]">
+    <div className="flex w-full max-w-[300px] flex-col items-center gap-4 sm:max-w-[400px] md:max-w-[720px]">
       <m.div
         {...getRootProps({ 'aria-label': 'Upload browser history file' })}
         data-drag-active={isDragActive ? 'true' : 'false'}
         animate={{ scale: isDragActive ? 1.015 : 1, y: isDragActive ? -2 : 0 }}
         transition={{ type: 'spring', duration: 0.2, bounce: 0.16 }}
-        className={`flex h-[200px] w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 hover:border-blue-500 hover:bg-gray-900 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent sm:h-[250px] md:h-[300px] ${isDragActive ? 'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]' : ''}`}
+        className={`flex w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px] ${dropzoneHeight} ${succeeded ? 'border-white/15 hover:border-white/30' : 'hover:border-blue-500 hover:bg-gray-900'} ${isDragActive ? 'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]' : ''}`}
         aria-disabled={parsing || undefined}
       >
         <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
         <m.div
-          key={parsing ? 'parsing' : succeeded ? 'ready' : failed ? 'failed' : 'idle'}
+          key={parsing ? 'parsing' : succeeded ? 'ready' : 'idle'}
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col items-center gap-3"
+          className="flex w-full flex-col items-center gap-2 px-4 text-center"
         >
-          <Upload className="size-10 text-gray-300" aria-hidden="true" />
-          <p className="text-sm text-gray-400">
-            {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
-          </p>
+          {succeeded && summary ? (
+            <FileSummary fileMeta={fileMeta} summary={summary} browserLabel={browserLabel} />
+          ) : parsing ? (
+            <div className="w-full max-w-sm">
+              <p className="truncate text-sm text-gray-200" translate="no">{fileMeta?.name}</p>
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(shownPercent)}
+                aria-valuetext={stageLabel(progress?.stage)}
+                className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
+              >
+                <div
+                  className="h-full w-full origin-left bg-gray-200 motion-safe:transition-transform motion-safe:duration-300"
+                  style={{ transform: `scaleX(${Math.max(shownPercent, 2) / 100})` }}
+                />
+              </div>
+              <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage)}</p>
+            </div>
+          ) : (
+            <>
+              <Upload className="size-10 text-gray-300" aria-hidden="true" />
+              <p className="text-sm text-gray-400">
+                {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
+              </p>
+            </>
+          )}
         </m.div>
       </m.div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-sm md:flex-nowrap">
         <HelpMenu appearance="soft" />
         <button
           type="button"
           onClick={loadSample}
           disabled={parsing}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none disabled:opacity-50 motion-safe:transition-colors motion-safe:active:scale-[0.98]"
+          className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none disabled:opacity-50 motion-safe:transition-colors motion-safe:active:scale-[0.98]"
         >
-          <FlaskConical className="size-4" aria-hidden="true" />
+          <FlaskConical className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5" aria-hidden="true" />
           Load a sample
         </button>
+        {showSaved && (
+          <div className="flex items-center justify-center gap-2">
+            {succeeded ? (
+              <Button asChild className="h-11">
+                <Link ref={viewRef} href="/viewer">
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                  View history
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="secondary" asChild className="h-11">
+                <Link href="/viewer">
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                  View saved history
+                </Link>
+              </Button>
+            )}
+            <WipeDataButton
+              label="Wipe saved history"
+              onWiped={handleWiped}
+              className="h-11 md:h-11"
+            />
+          </div>
+        )}
       </div>
 
       <div aria-live="polite" className="min-h-6 text-center">
@@ -243,7 +296,7 @@ const FileUpload = memo(function FileUpload() {
           </p>
         )}
 
-        {fileMeta && (parsing || succeeded || empty || failed) && (
+        {fileMeta && (empty || failed) && (
           <p className="truncate text-sm text-gray-200" title={fileMeta.name}>
             <span translate="no">{fileMeta.name}</span>
             <span className="text-gray-500">
@@ -252,43 +305,6 @@ const FileUpload = memo(function FileUpload() {
               {browserLabel ? `, ${browserLabel}` : ''}
             </span>
           </p>
-        )}
-
-        {parsing && (
-          <div className="mt-3">
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(shownPercent)}
-              aria-valuetext={stageLabel(progress?.stage)}
-              className="h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
-            >
-              <div
-                className="h-full w-full origin-left bg-gray-200 motion-safe:transition-transform motion-safe:duration-300"
-                style={{ transform: `scaleX(${Math.max(shownPercent, 2) / 100})` }}
-              />
-            </div>
-            <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage)}</p>
-          </div>
-        )}
-
-        {succeeded && (
-          <m.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-2 space-y-1"
-          >
-            <p className="text-sm tabular-nums text-gray-300">
-              {formatTypeCounts(summary.eventTypes)}
-            </p>
-            {formatVisitRange(summary.earliest, summary.latest) && (
-              <p className="text-xs tabular-nums text-gray-500">
-                {formatVisitRange(summary.earliest, summary.latest)}
-              </p>
-            )}
-          </m.div>
         )}
 
         {empty && (
@@ -306,7 +322,7 @@ const FileUpload = memo(function FileUpload() {
             <p className="text-sm text-gray-200">
               {localError?.title || 'This file could not be read'}
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-300">
               {localError?.detail ||
                 error?.message ||
                 'Choose a History, places.sqlite, or History.db file.'}
@@ -319,35 +335,59 @@ const FileUpload = memo(function FileUpload() {
         )}
       </div>
 
-      <div className="flex flex-col items-center gap-2">
-        {succeeded && (
-          <Button asChild className="h-11">
-            <Link ref={viewRef} href="/viewer">
-              <ArrowRight className="size-4" aria-hidden="true" />
-              View history
-            </Link>
-          </Button>
-        )}
-        {!succeeded && !parsing && hasData && (
-          <m.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <Button variant="secondary" asChild className="h-11">
-              <Link href="/viewer">
-                <ArrowRight className="size-4" aria-hidden="true" />
-                View saved history
-              </Link>
-            </Button>
-          </m.div>
-        )}
-        {hasData && !parsing && (
-          <WipeDataButton label="Wipe saved history" onWiped={handleWiped} />
-        )}
-      </div>
     </div>
   );
 });
+
+function FileSummary({ fileMeta, summary, browserLabel }) {
+  const name = summary.browser || browserLabel;
+  const range = formatVisitRange(summary.earliest, summary.latest);
+  const types = summary.eventTypes || [];
+  return (
+    <div className="flex w-full flex-col items-center">
+      <BrowserMark name={name} />
+      <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight text-gray-50">
+        {summary.total.toLocaleString()}
+      </p>
+      <p className="text-sm text-gray-300">records</p>
+      {fileMeta?.name && (
+        <p
+          className="mt-3 max-w-full truncate font-mono text-sm text-gray-100"
+          title={fileMeta.name}
+          translate="no"
+        >
+          {fileMeta.name}
+        </p>
+      )}
+      {range && <p className="mt-1 font-mono text-xs text-gray-300">{range}</p>}
+      {types.length > 0 && (
+        <ul className="mt-3 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1">
+          {types.map(({ type, count }) => (
+            <li key={type} className="text-sm text-gray-200">
+              <span className="font-medium tabular-nums text-gray-50">
+                {count.toLocaleString()}
+              </span>{' '}
+              {typeNoun(type, count)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-sm text-gray-400">Drop another file to replace this one</p>
+    </div>
+  );
+}
+
+function typeNoun(type, count) {
+  const word = String(type || 'row').toLowerCase();
+  const plurals = {
+    visit: 'visits',
+    download: 'downloads',
+    bookmark: 'bookmarks',
+    autofill: 'autofills',
+    keyword: 'keywords',
+  };
+  if (count === 1) return word;
+  return plurals[word] || `${word}s`;
+}
 
 export default FileUpload;

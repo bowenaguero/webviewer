@@ -60,8 +60,7 @@ export default function WipeDataButton({
           Wipe saved history?
         </h2>
         <p id="wipe-description" className="mt-2 text-sm text-gray-400">
-          This removes the parsed copy stored in this browser. The original file
-          is left where it is.
+          This removes the parsed copy stored in this browser.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="outline" className="h-11 border-white/20 text-gray-100 md:h-9" onClick={close}>
