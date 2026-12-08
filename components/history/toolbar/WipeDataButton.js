@@ -5,6 +5,7 @@ import { CloseButton } from '@/components/ui/close-button';
 import { cn } from '@/lib/utils';
 import db from '@/lib/db';
 import { Trash2 } from 'lucide-react';
+import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
 
@@ -15,9 +16,10 @@ export default function WipeDataButton({
 }) {
   const router = useRouter();
   const dialogRef = useRef(null);
+  useDialogMotion(dialogRef);
 
   const open = () => dialogRef.current?.showModal();
-  const close = () => dialogRef.current?.close();
+  const close = () => closeDialog(dialogRef.current);
 
   const confirmWipe = async () => {
     await db.history.clear();

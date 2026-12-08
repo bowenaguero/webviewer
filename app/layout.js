@@ -1,5 +1,6 @@
 import './globals.css';
 import Analytics from '@/components/analytics/Analytics';
+import MotionRoot from '@/components/motion/MotionRoot';
 import Topbar from '@/components/topbar/Topbar';
 import { Toaster } from '@/components/ui/sonner';
 import { GeistSans } from 'geist/font/sans';
@@ -30,17 +31,19 @@ export default function RootLayout({ children }) {
       </head>
       <body className={GeistSans.className}>
         <Analytics />
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem={false}
-        >
-          <Toaster />
-          <div className="flex min-h-dvh flex-col bg-gray-900">
-            <Topbar />
-            <div className="flex flex-1 flex-col">{children}</div>
-          </div>
-        </ThemeProvider>
+        <MotionRoot>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="dark"
+            enableSystem={false}
+          >
+            <Toaster />
+            <div className="flex min-h-dvh flex-col bg-gray-900">
+              <Topbar />
+              <div className="flex flex-1 flex-col">{children}</div>
+            </div>
+          </ThemeProvider>
+        </MotionRoot>
       </body>
     </html>
   );

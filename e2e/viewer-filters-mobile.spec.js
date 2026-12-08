@@ -99,8 +99,9 @@ test.describe('Mobile filters sheet', () => {
 });
 
 async function openFilters(page) {
-  await page.getByRole('button', { name: 'Filters' }).tap();
   const sheet = page.getByRole('dialog', { name: 'Filters' });
+  if (await sheet.isVisible()) await expect(sheet).toBeHidden();
+  await page.getByRole('button', { name: 'Filters' }).tap();
   await expect(sheet).toBeVisible();
   return sheet;
 }
