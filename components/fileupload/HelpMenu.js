@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { Button } from '@/components/ui/button';
 import { CloseButton, IconTooltip } from '@/components/ui/close-button';
 import { Check, CircleQuestionMark, Copy } from 'lucide-react';
@@ -122,7 +123,8 @@ export default function HelpMenu({ appearance = 'button' }) {
   const dialogRef = useRef(null);
 
   const open = () => dialogRef.current?.show();
-  const close = () => dialogRef.current?.close();
+  const close = () => closeDialog(dialogRef.current);
+  useDialogMotion(dialogRef);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -149,7 +151,7 @@ export default function HelpMenu({ appearance = 'button' }) {
         aria-keyshortcuts="?"
         aria-haspopup="dialog"
         onClick={open}
-        className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-gray-100 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors"
+        className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-gray-100 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
       >
         <CircleQuestionMark
           className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5"
@@ -187,7 +189,7 @@ export default function HelpMenu({ appearance = 'button' }) {
       <dialog
         ref={dialogRef}
         aria-labelledby="help-title"
-        className="sheet-in fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(32rem,100vw)] overflow-y-auto overscroll-contain border-l border-white/10 bg-gray-950 p-0 text-left text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
+        className="fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(32rem,100vw)] overflow-y-auto overscroll-contain border-l border-white/10 bg-gray-950 p-0 text-left text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-5 py-3">
           <h2 id="help-title" className="text-base font-medium text-gray-50">

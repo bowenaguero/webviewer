@@ -1,5 +1,6 @@
 'use client';
 
+import { m } from '@/components/motion/m';
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import HelpMenu from '@/components/fileupload/HelpMenu';
 import { Button } from '@/components/ui/button';
@@ -152,7 +153,7 @@ const FileUpload = memo(function FileUpload() {
     [parseHistory],
   );
 
-  const { getRootProps, getInputProps, open } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     multiple: false,
     disabled: parsing,
@@ -197,17 +198,28 @@ const FileUpload = memo(function FileUpload() {
 
   return (
     <div className="flex w-[300px] flex-col items-stretch gap-4 sm:w-[400px] md:w-[500px]">
-      <div
+      <m.div
         {...getRootProps({ 'aria-label': 'Upload browser history file' })}
-        className="flex h-[200px] w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 hover:border-blue-500 hover:bg-gray-900 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent sm:h-[250px] md:h-[300px]"
+        data-drag-active={isDragActive ? 'true' : 'false'}
+        animate={{ scale: isDragActive ? 1.015 : 1, y: isDragActive ? -2 : 0 }}
+        transition={{ type: 'spring', duration: 0.2, bounce: 0.16 }}
+        className={`flex h-[200px] w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 hover:border-blue-500 hover:bg-gray-900 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent sm:h-[250px] md:h-[300px] ${isDragActive ? 'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]' : ''}`}
         aria-disabled={parsing || undefined}
       >
         <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
-        <div className="flex flex-col items-center gap-3">
+        <m.div
+          key={parsing ? 'parsing' : succeeded ? 'ready' : failed ? 'failed' : 'idle'}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col items-center gap-3"
+        >
           <Upload className="size-10 text-gray-300" aria-hidden="true" />
-          <p className="text-sm text-gray-400">Drop a browser history file</p>
-        </div>
-      </div>
+          <p className="text-sm text-gray-400">
+            {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
+          </p>
+        </m.div>
+      </m.div>
 
       <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
         <HelpMenu appearance="soft" />
@@ -215,7 +227,7 @@ const FileUpload = memo(function FileUpload() {
           type="button"
           onClick={loadSample}
           disabled={parsing}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none disabled:opacity-50 motion-safe:transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none disabled:opacity-50 motion-safe:transition-colors motion-safe:active:scale-[0.98]"
         >
           <FlaskConical className="size-4" aria-hidden="true" />
           Load a sample
@@ -262,7 +274,12 @@ const FileUpload = memo(function FileUpload() {
         )}
 
         {succeeded && (
-          <div className="mt-2 space-y-1">
+          <m.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-2 space-y-1"
+          >
             <p className="text-sm tabular-nums text-gray-300">
               {formatTypeCounts(summary.eventTypes)}
             </p>
@@ -271,7 +288,7 @@ const FileUpload = memo(function FileUpload() {
                 {formatVisitRange(summary.earliest, summary.latest)}
               </p>
             )}
-          </div>
+          </m.div>
         )}
 
         {empty && (
@@ -312,12 +329,18 @@ const FileUpload = memo(function FileUpload() {
           </Button>
         )}
         {!succeeded && !parsing && hasData && (
-          <Button variant="secondary" asChild className="h-11">
-            <Link href="/viewer">
-              <ArrowRight className="size-4" aria-hidden="true" />
-              View saved history
-            </Link>
-          </Button>
+          <m.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Button variant="secondary" asChild className="h-11">
+              <Link href="/viewer">
+                <ArrowRight className="size-4" aria-hidden="true" />
+                View saved history
+              </Link>
+            </Button>
+          </m.div>
         )}
         {hasData && !parsing && (
           <WipeDataButton label="Wipe saved history" onWiped={handleWiped} />

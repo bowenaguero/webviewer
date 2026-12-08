@@ -1,5 +1,6 @@
 'use client';
 
+import CountUp from '@/components/motion/CountUp';
 import { memo, useState } from 'react';
 import { IconTooltip } from '@/components/ui/close-button';
 import { MoreHorizontal } from 'lucide-react';
@@ -27,7 +28,7 @@ const ToolBar = memo(function ToolBar() {
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <p role="status" className="flex min-w-0 items-baseline gap-2">
             <span className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
-              {totalCount.toLocaleString()} {totalCount === 1 ? 'result' : 'results'}
+              <CountUp value={totalCount} /> {totalCount === 1 ? 'result' : 'results'}
             </span>
             {timing && (
               <span className="hidden font-mono text-[11px] tabular-nums text-gray-600 md:inline" title="Time to paint this page">
