@@ -8,11 +8,13 @@ import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { CloseButton } from '@/components/ui/close-button';
+import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
 
 const HistoryCard = memo(function HistoryCard({ item }) {
   const { search, regex, timeZone } = useHistoryFilters();
   const dialogRef = useRef(null);
+  useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
   const title = item.fileName || item.title || 'Untitled';
 
@@ -64,13 +66,13 @@ const HistoryCard = memo(function HistoryCard({ item }) {
         aria-label="Row detail"
         className="bottom-sheet"
         onClick={(event) => {
-          if (event.target === dialogRef.current) dialogRef.current?.close();
+          if (event.target === dialogRef.current) closeDialog(dialogRef.current);
         }}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#8a8a96]" aria-hidden="true" />
         <div className="mb-1 flex items-center justify-between gap-3">
           <p className="min-w-0 truncate text-sm font-medium text-gray-100">{title}</p>
-          <CloseButton label="Close row detail" onClick={() => dialogRef.current?.close()} />
+          <CloseButton label="Close row detail" onClick={() => closeDialog(dialogRef.current)} />
         </div>
         <RowDetail item={item} />
       </dialog>

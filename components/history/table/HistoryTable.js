@@ -1,5 +1,6 @@
 'use client';
 
+import { m } from '@/components/motion/m';
 import { Button } from '../../ui/button';
 import { FunnelX, Upload } from 'lucide-react';
 import {
@@ -110,7 +111,12 @@ function HistoryTableContent() {
       </div>
 
       {/* Desktop: Table view (md and up) */}
-      <div className="mx-auto hidden w-full px-3 md:block md:w-[90%] md:px-0">
+      <m.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="mx-auto hidden w-full px-3 md:block md:w-[90%] md:px-0"
+      >
       <div className="overflow-hidden rounded-md border border-white/8 bg-gray-950">
         <Table containerClassName="overflow-visible">
           <TableHeader className="sticky top-0 z-20 bg-gray-950">
@@ -157,9 +163,14 @@ function HistoryTableContent() {
           </div>
         )}
       </div>
-      </div>
+      </m.div>
 
-      <div className="mx-auto w-full space-y-2 px-3 md:hidden">
+      <m.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="mx-auto w-full space-y-2 px-3 md:hidden"
+      >
         {searching && currentItems.length === 0 ? (
           <div role="status">
             <SkeletonRows />
@@ -179,7 +190,7 @@ function HistoryTableContent() {
             />
           ))
         )}
-      </div>
+      </m.div>
 
       <div className="mx-auto mb-4 mt-4 flex w-full justify-center px-3 md:w-[90%] md:px-0">
         <PaginationMenu

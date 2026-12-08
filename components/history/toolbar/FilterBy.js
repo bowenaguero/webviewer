@@ -1,6 +1,7 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState } from 'react';
+import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import {
   useHistoryData,
   useHistoryFilters,
@@ -50,6 +51,8 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
   } = useHistoryFilters();
   const { setPage, itemsPerPage, setItemsPerPage } = useHistoryPagination();
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef(null);
+  useDialogMotion(dialogRef);
   const selectedTypes = useMemo(
     () => filteredEventTypes.value || [],
     [filteredEventTypes],
@@ -76,7 +79,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
         onClick={() => {
           const dialog = document.getElementById(SHEET_ID);
           if (!dialog || !(dialog instanceof HTMLDialogElement)) return;
-          if (dialog.open) dialog.close();
+          if (dialog.open) closeDialog(dialog);
           else dialog.showModal();
         }}
       >
@@ -95,10 +98,11 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
     return (
       <dialog
         id={SHEET_ID}
+        ref={dialogRef}
         aria-label="Filters"
         className="bottom-sheet filter-sheet"
         onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
+          if (event.target === event.currentTarget) closeDialog(event.currentTarget);
         }}
       >
         <div className="sheet-header">
@@ -126,7 +130,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
               </Button>
               <CloseButton
                 label="Close filters"
-                onClick={() => document.getElementById(SHEET_ID)?.close()}
+                onClick={() => closeDialog(document.getElementById(SHEET_ID))}
               />
             </div>
           </div>
@@ -148,7 +152,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
           <Button
             type="button"
             className="h-11 w-full bg-[#f4f4f5] text-[#16161a] hover:bg-white"
-            onClick={() => document.getElementById(SHEET_ID)?.close()}
+            onClick={() => closeDialog(document.getElementById(SHEET_ID))}
           >
             <Eye className="size-4" aria-hidden="true" />
             {`Show ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`}

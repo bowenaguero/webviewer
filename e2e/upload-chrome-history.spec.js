@@ -214,6 +214,18 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
 
+  test('marks the dropzone while a file is dragged over it', async ({ page }) => {
+    await page.goto('/');
+    const zone = page.getByLabel('Upload browser history file').first();
+    await zone.evaluate((element) => {
+      const data = new DataTransfer();
+      data.items.add(new File(['x'], 'History'));
+      element.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: data }));
+    });
+    await expect(zone).toHaveAttribute('data-drag-active', 'true');
+    await expect(page.getByText('Release to read this file')).toBeVisible();
+  });
+
   test('opens Help from the question mark key', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Help' }).waitFor();
