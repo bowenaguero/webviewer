@@ -3,6 +3,7 @@
 const SIZES = {
   compact: 'h-8 px-2 text-xs',
   touch: 'min-h-11 px-2 text-sm',
+  responsive: 'min-h-11 px-2 text-sm md:min-h-8 md:text-xs',
 };
 
 export default function Segmented({ label, value, onChange, options, size = 'compact' }) {

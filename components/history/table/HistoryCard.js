@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useRef } from 'react';
+import { memo, useRef, useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
@@ -13,13 +13,16 @@ import { formatTimestamp } from '@/lib/time';
 const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
   const { search, timeZone } = useHistoryFilters();
   const dialogRef = useRef(null);
+  const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
   const title = item.fileName || item.title || 'Untitled';
 
   const openSheet = () => {
     const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (!dialog || dialog.open) return;
+    setOpen(true);
+    dialog.showModal();
   };
 
   return (
@@ -63,6 +66,7 @@ const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
         ref={dialogRef}
         aria-label="Row detail"
         className="bottom-sheet"
+        onClose={() => setOpen(false)}
         onClick={(event) => {
           if (event.target === dialogRef.current) closeDialog(dialogRef.current);
         }}
@@ -72,7 +76,7 @@ const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
           <p className="min-w-0 truncate text-sm font-medium text-gray-100">{title}</p>
           <CloseButton label="Close row detail" onClick={() => closeDialog(dialogRef.current)} />
         </div>
-        <RowDetail item={item} />
+        {open && <RowDetail item={item} />}
       </dialog>
     </article>
   );

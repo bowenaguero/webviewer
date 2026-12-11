@@ -33,11 +33,11 @@ test.describe('Mobile filters sheet', () => {
 
     await page.getByRole('button', { name: '15 per page' }).tap();
     await page.getByRole('menuitem', { name: '50' }).tap();
-    await expect(page.locator('article')).toHaveCount(24);
+    await expect(page.locator('article')).toHaveCount(26);
 
     await page.getByRole('button', { name: 'Date range, All' }).tap();
     await page.getByRole('button', { name: '7d' }).tap();
-    await expect.poll(() => listedCount(page)).toBeLessThan(24);
+    await expect.poll(() => listedCount(page)).toBeLessThan(26);
     const weekCount = await listedCount(page);
     expect(weekCount).toBeGreaterThan(0);
 
@@ -49,7 +49,7 @@ test.describe('Mobile filters sheet', () => {
     expect(await listedCount(page)).toBeGreaterThan(0);
 
     await page.getByRole('button', { name: 'All' }).tap();
-    await expect.poll(() => listedCount(page)).toBe(24);
+    await expect.poll(() => listedCount(page)).toBe(26);
 
     const sheet = await openFilters(page);
     await sheet.getByRole('button', { name: 'Download', exact: true }).tap();
@@ -61,7 +61,7 @@ test.describe('Mobile filters sheet', () => {
     await openFilters(page);
     await sheet.getByRole('button', { name: 'Download', exact: true }).tap();
     await sheet.getByRole('button', { name: 'Visit', exact: true }).tap();
-    await expect(showButton(sheet)).not.toHaveText('Show 24 results');
+    await expect(showButton(sheet)).not.toHaveText('Show 26 results');
     await showButton(sheet).tap();
     await expect(page.locator('article').filter({ hasText: 'Technology - BBC News' }).first()).toBeVisible();
     await expect(page.locator('article').filter({ hasText: 'invoice-attachment.zip' })).toHaveCount(0);
@@ -69,26 +69,26 @@ test.describe('Mobile filters sheet', () => {
     await openFilters(page);
     await sheet.getByRole('button', { name: 'Visit', exact: true }).tap();
     await sheet.getByRole('button', { name: 'Keyword', exact: true }).tap();
-    await expect(showButton(sheet)).not.toHaveText('Show 24 results');
+    await expect(showButton(sheet)).not.toHaveText('Show 26 results');
     const keywordCount = await resultCount(sheet);
     expect(keywordCount).toBeGreaterThan(0);
     await sheet.getByRole('button', { name: 'Keyword', exact: true }).tap();
-    await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Show 26 results' })).toBeVisible();
     await showButton(sheet).tap();
 
     await openFilters(page);
     await sheet.getByRole('switch', { name: 'Rare hosts only' }).tap();
     await expect(sheet.getByRole('spinbutton', { name: 'Times or fewer' })).toHaveValue('1');
-    await expect.poll(() => resultCount(sheet)).toBeLessThan(24);
+    await expect.poll(() => resultCount(sheet)).toBeLessThan(26);
     await sheet.getByRole('spinbutton', { name: 'Times or fewer' }).fill('50');
-    await expect.poll(() => resultCount(sheet)).toBe(24);
+    await expect.poll(() => resultCount(sheet)).toBe(26);
     await showButton(sheet).tap();
     await expect(page.getByRole('button', { name: /Filters/ }).first()).toContainText('1');
 
     await openFilters(page);
     await sheet.getByRole('button', { name: 'Reset filters' }).tap();
-    await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();
-    await sheet.getByRole('button', { name: 'Show 24 results' }).tap();
+    await expect(sheet.getByRole('button', { name: 'Show 26 results' })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Show 26 results' }).tap();
     await expect(sheet).toBeHidden();
     await expect(page.locator('article')).toHaveCount(15);
     await expect(page.locator('article').first()).toContainText('UTC');
