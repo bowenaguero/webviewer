@@ -6,14 +6,13 @@ import { TableCell, TableRow } from '../../ui/table';
 import { formatTimestamp } from '@/lib/time';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { useDensity } from '../useDensity';
-import ActionsMenu from './ActionsMenu';
 import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
 
 const HistoryRow = memo(function HistoryRow({ item }) {
-  const { search, regex, timeZone } = useHistoryFilters();
+  const { search, timeZone } = useHistoryFilters();
   const { density } = useDensity();
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
@@ -52,9 +51,6 @@ const HistoryRow = memo(function HistoryRow({ item }) {
           open ? 'bg-white/[0.04]' : ''
         }`}
       >
-        <TableCell className={`${COL_WIDTHS.actions} px-2 ${pad}`}>
-          <ActionsMenu event={item} />
-        </TableCell>
         <TableCell
           className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums text-gray-400 ${GeistMono.className}`}
         >
@@ -67,19 +63,18 @@ const HistoryRow = memo(function HistoryRow({ item }) {
           <HighlightedText
             text={item.url}
             query={search}
-            regex={regex}
             className={`block truncate text-[13px] text-gray-100 ${GeistMono.className}`}
           />
         </TableCell>
         <TableCell className={`${COL_WIDTHS.title} px-3 ${pad}`}>
           <span className="block truncate text-sm text-gray-400" title={title}>
-            <HighlightedText text={title} query={search} regex={regex} />
+            <HighlightedText text={title} query={search} />
           </span>
         </TableCell>
       </TableRow>
       {open && (
         <TableRow className="border-white/10 bg-[#141418] hover:bg-[#141418]">
-          <TableCell colSpan={5} className="whitespace-normal bg-[#141418] px-4 py-3 align-top">
+          <TableCell colSpan={4} className="whitespace-normal bg-[#141418] px-4 py-3 align-top">
             <RowDetail item={item} />
           </TableCell>
         </TableRow>

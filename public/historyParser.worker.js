@@ -10192,6 +10192,11 @@
     }
     return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
   }
+  var SPAN_MS = {
+    "24h": 24 * 60 * 60 * 1e3,
+    "7d": 7 * 24 * 60 * 60 * 1e3,
+    "30d": 30 * 24 * 60 * 60 * 1e3
+  };
 
   // lib/browser-parser/processing.js
   var COLUMN_MAP = {
@@ -10456,8 +10461,9 @@
     const urlStats = /* @__PURE__ */ new Map();
     const domainStats = /* @__PURE__ */ new Map();
     const apexDomainStats = /* @__PURE__ */ new Map();
+    const referrerStats = /* @__PURE__ */ new Map();
     for (const row of allRows) {
-      const { url, domain, apexDomain, visitTime } = row;
+      const { url, domain, apexDomain, visitTime, referrer } = row;
       if (!urlStats.has(url)) {
         urlStats.set(url, {
           count: 0,
@@ -10497,10 +10503,11 @@
       aStats.unique_subdomains.add(domain);
       if (visitTime < aStats.first_visit) aStats.first_visit = visitTime;
       if (visitTime > aStats.last_visit) aStats.last_visit = visitTime;
+      if (referrer) referrerStats.set(referrer, (referrerStats.get(referrer) || 0) + 1);
     }
-    return { urlStats, domainStats, apexDomainStats };
+    return { urlStats, domainStats, apexDomainStats, referrerStats };
   };
-  var attachStats = (row, urlStats, domainStats, apexDomainStats) => {
+  var attachStats = (row, urlStats, domainStats, apexDomainStats, referrerStats) => {
     const uStats = urlStats.get(row.url);
     const dStats = domainStats.get(row.domain);
     const aStats = apexDomainStats.get(row.apexDomain);
@@ -10514,6 +10521,7 @@
     row.apex_domain_count = aStats?.count || 0;
     row.apex_domain_unique_urls = aStats?.unique_urls?.size || 0;
     row.apex_domain_unique_subdomains = aStats?.unique_subdomains?.size || 0;
+    row.referrer_count = row.referrer ? referrerStats?.get(row.referrer) || 0 : 0;
     return row;
   };
 
@@ -10575,7 +10583,7 @@
           totalRows: collectedRows
         }
       });
-      const { urlStats, domainStats, apexDomainStats } = buildStats(allRows);
+      const { urlStats, domainStats, apexDomainStats, referrerStats } = buildStats(allRows);
       self.postMessage({
         type: "PROGRESS",
         payload: {
@@ -10589,7 +10597,7 @@
       let streamedRows = 0;
       let chunk = [];
       for (const row of allRows) {
-        attachStats(row, urlStats, domainStats, apexDomainStats);
+        attachStats(row, urlStats, domainStats, apexDomainStats, referrerStats);
         chunk.push(row);
         streamedRows++;
         if (chunk.length >= WORKER_CHUNK_SIZE) {

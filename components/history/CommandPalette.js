@@ -22,7 +22,7 @@ import {
 
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
-  const { clearFilters, setSortBy, setOnce, once, timeZone } = useHistoryFilters();
+  const { clearFilters, setSortBy, setSeen, seen, timeZone } = useHistoryFilters();
   const { page, setPage } = useHistoryPagination();
   const { density, setDensity } = useDensity();
 
@@ -85,8 +85,8 @@ export default function CommandPalette() {
           >
             Wipe saved history
           </PaletteItem>
-          <PaletteItem icon={Eye} onSelect={() => run(() => setOnce(!once))}>
-            {once ? 'Show every host' : 'Only hosts seen once'}
+          <PaletteItem icon={Eye} onSelect={() => run(() => setSeen(seen == null ? 1 : null))}>
+            {seen == null ? 'Only hosts seen 1 time or fewer' : 'Show every host'}
           </PaletteItem>
         </Command.Group>
         <Command.Group heading="View" className="px-2 py-1 text-[11px] text-gray-500">
@@ -95,9 +95,6 @@ export default function CommandPalette() {
           </PaletteItem>
           <PaletteItem icon={ArrowUpWideNarrow} onSelect={() => run(() => setSortBy('asc'))}>
             Sort oldest first
-          </PaletteItem>
-          <PaletteItem icon={ArrowUpWideNarrow} onSelect={() => run(() => setSortBy('rare'))}>
-            Sort rare hosts first
           </PaletteItem>
           <PaletteItem icon={Rows3} onSelect={() => run(() => setDensity(density === 'compact' ? 'comfortable' : 'compact'))}>
             {density === 'compact' ? 'Use comfortable rows' : 'Use compact rows'}

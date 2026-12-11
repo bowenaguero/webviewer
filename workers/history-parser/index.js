@@ -80,7 +80,7 @@ const parseHistory = async (data, wasmUrl) => {
     });
 
     // Build statistics from all collected rows
-    const { urlStats, domainStats, apexDomainStats } = buildStats(allRows);
+    const { urlStats, domainStats, apexDomainStats, referrerStats } = buildStats(allRows);
 
     self.postMessage({
       type: 'PROGRESS',
@@ -98,7 +98,7 @@ const parseHistory = async (data, wasmUrl) => {
     let chunk = [];
 
     for (const row of allRows) {
-      attachStats(row, urlStats, domainStats, apexDomainStats);
+      attachStats(row, urlStats, domainStats, apexDomainStats, referrerStats);
       chunk.push(row);
       streamedRows++;
 

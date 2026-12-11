@@ -1,4 +1,4 @@
-import { canUseTimeIndex, fieldIndexPlan, orderRows, pageOf, rowMatches } from '../../lib/history-query';
+import { canUseTimeIndex, fieldIndexPlan, orderRows, pageOf, rowMatches, withSpan } from '../../lib/history-query';
 
 const DB_NAME = 'browserHistory';
 
@@ -247,17 +247,18 @@ self.onmessage = async (event) => {
     const summary = await readSummary(db);
     const dbTotal = await requestResult(historyStore(db).count());
     if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
+    const active = withSpan(criteria, summary?.latest);
     let page = null;
-    const plan = fieldIndexPlan(criteria);
-    if (plan) page = await fieldPage(db, criteria, plan);
-    if (!page && canUseTimeIndex(criteria)) page = await indexedPage(db, criteria);
+    const plan = fieldIndexPlan(active);
+    if (plan) page = await fieldPage(db, active, plan);
+    if (!page && canUseTimeIndex(active)) page = await indexedPage(db, active);
     if (!page) {
       const rows = await loadRows(db);
       if (activeId !== id) {
         self.postMessage({ id, cancelled: true });
         return;
       }
-      page = cachedPage(rows, criteria, () => activeId === id);
+      page = cachedPage(rows, active, () => activeId === id);
     }
     if (!page || activeId !== id) {
       self.postMessage({ id, cancelled: true });

@@ -10,12 +10,13 @@ test.describe('Viewer hunt and pivot', () => {
     await waitForTableLoad(page);
   });
 
-  test('pivots to a host from the row and shows a removable chip', async ({ page }) => {
+  test('shows how many rows share a host and still accepts host:', async ({ page }) => {
     await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'github.com' }).first().click();
-    await page.getByRole('button', { name: 'Filter to host github.com' }).click();
+    await expect(page.getByRole('button', { name: 'Filter to host github.com' })).toHaveCount(0);
+    await expect(page.getByText(/\d+ in this file/).first()).toBeVisible();
+    await page.getByRole('textbox', { name: 'Search history' }).fill('host:github.com');
     await expect(page).toHaveURL(/host(?:%3A|:)github\.com/);
     await expect(page.getByRole('button', { name: 'Remove Host: github.com' })).toBeVisible();
-    await expect(page.locator('table tbody').getByText('github.com').first()).toBeVisible();
   });
 
   test('filters downloads by extension from the search box', async ({ page }) => {
@@ -30,8 +31,8 @@ test.describe('Viewer hunt and pivot', () => {
     await expect(page.getByRole('textbox', { name: 'Search history' })).toBeFocused();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: /Export \d+ results/ }).click();
-    await page.getByRole('menuitem', { name: 'Download JSON' }).click();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('button', { name: /Export \d+ results as JSON/ }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.json$/);
   });
