@@ -8,9 +8,10 @@ export const buildStats = (allRows) => {
   const urlStats = new Map();
   const domainStats = new Map();
   const apexDomainStats = new Map();
+  const referrerStats = new Map();
 
   for (const row of allRows) {
-    const { url, domain, apexDomain, visitTime } = row;
+    const { url, domain, apexDomain, visitTime, referrer } = row;
 
     // URL stats
     if (!urlStats.has(url)) {
@@ -56,9 +57,11 @@ export const buildStats = (allRows) => {
     aStats.unique_subdomains.add(domain);
     if (visitTime < aStats.first_visit) aStats.first_visit = visitTime;
     if (visitTime > aStats.last_visit) aStats.last_visit = visitTime;
+
+    if (referrer) referrerStats.set(referrer, (referrerStats.get(referrer) || 0) + 1);
   }
 
-  return { urlStats, domainStats, apexDomainStats };
+  return { urlStats, domainStats, apexDomainStats, referrerStats };
 };
 
 /**
@@ -68,7 +71,7 @@ export const buildStats = (allRows) => {
  * @param {Map} domainStats - Domain statistics map
  * @param {Map} apexDomainStats - Apex domain statistics map
  */
-export const attachStats = (row, urlStats, domainStats, apexDomainStats) => {
+export const attachStats = (row, urlStats, domainStats, apexDomainStats, referrerStats) => {
   const uStats = urlStats.get(row.url);
   const dStats = domainStats.get(row.domain);
   const aStats = apexDomainStats.get(row.apexDomain);
@@ -83,6 +86,7 @@ export const attachStats = (row, urlStats, domainStats, apexDomainStats) => {
   row.apex_domain_count = aStats?.count || 0;
   row.apex_domain_unique_urls = aStats?.unique_urls?.size || 0;
   row.apex_domain_unique_subdomains = aStats?.unique_subdomains?.size || 0;
+  row.referrer_count = row.referrer ? referrerStats?.get(row.referrer) || 0 : 0;
 
   return row;
 };

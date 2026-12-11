@@ -2,7 +2,7 @@
 
 import { m } from '@/components/motion/m';
 import { Button } from '../../ui/button';
-import { FunnelX, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, FunnelX, Upload } from 'lucide-react';
 import {
   HistoryProvider,
   useHistoryData,
@@ -22,6 +22,7 @@ import {
 import { COL_WIDTHS } from './config';
 import HistoryCard from './HistoryCard';
 import HistoryRow from './HistoryRow';
+import ItemsPerPage from '../toolbar/ItemsPerPage';
 import PaginationMenu from './PaginationMenu';
 import ViewerShortcuts from '../ViewerShortcuts';
 import CommandPalette from '../CommandPalette';
@@ -95,8 +96,8 @@ function HistoryGate() {
 
 function HistoryTableContent() {
   const { currentItems, totalCount, searching, queryMs, searchReady } = useHistoryData();
-  const { clearFilters } = useHistoryFilters();
-  const { page, setPage, itemsPerPage } = useHistoryPagination();
+  const { clearFilters, sortBy, setSortBy } = useHistoryFilters();
+  const { page, setPage, itemsPerPage, setItemsPerPage } = useHistoryPagination();
 
   return (
     <>
@@ -121,9 +122,23 @@ function HistoryTableContent() {
         <Table containerClassName="overflow-visible">
           <TableHeader className="sticky top-0 z-20 bg-gray-950">
             <TableRow className="border-white/8 hover:bg-transparent">
-              <TableHead className={`${COL_WIDTHS.actions} text-xs font-medium text-gray-500`} />
-              <TableHead className={`${COL_WIDTHS.time} px-3 text-xs font-medium text-gray-500`}>
-                Time
+              <TableHead
+                aria-sort={sortBy === 'asc' ? 'ascending' : 'descending'}
+                className={`${COL_WIDTHS.time} px-3 text-xs font-medium text-gray-500`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSortBy(sortBy === 'asc' ? 'desc' : 'asc')}
+                  className="inline-flex items-center gap-1 rounded-sm text-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+                >
+                  Time
+                  {sortBy === 'asc' ? (
+                    <ArrowUp className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <ArrowDown className="size-3.5" aria-hidden="true" />
+                  )}
+                  <span className="sr-only">{sortBy === 'asc' ? 'oldest first' : 'newest first'}</span>
+                </button>
               </TableHead>
               <TableHead className={`${COL_WIDTHS.type} px-2 text-xs font-medium text-gray-500`}>
                 Type
@@ -139,7 +154,7 @@ function HistoryTableContent() {
           <TableBody>
             {searching && currentItems.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="space-y-2 py-3">
+                <TableCell colSpan={4} className="space-y-2 py-3">
                   <SkeletonRows />
                 </TableCell>
               </TableRow>
@@ -192,7 +207,10 @@ function HistoryTableContent() {
         )}
       </m.div>
 
-      <div className="mx-auto mb-4 mt-4 flex w-full justify-center px-3 md:w-[90%] md:px-0">
+      <div className="mx-auto mb-4 mt-4 flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 px-3 md:w-[90%] md:px-0">
+        <div className="w-full max-w-xs">
+          <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} />
+        </div>
         <PaginationMenu
           page={page}
           setPage={setPage}

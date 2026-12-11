@@ -14,8 +14,10 @@ test.describe('Viewer presentation', () => {
     await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'github.com' }).first().click();
     const table = page.locator('table');
     await expect(table.getByText('Host', { exact: true })).toBeVisible();
-    await expect(table.getByRole('button', { name: 'Filter to host github.com' })).toBeVisible();
+    await expect(table.getByRole('button', { name: 'Filter to host github.com' })).toHaveCount(0);
+    await expect(table.getByText(/\d+ in this file/).first()).toBeVisible();
     await expect(table.getByRole('button', { name: 'Copy host github.com' })).toBeVisible();
+    await expect(table.getByRole('link', { name: 'Open in VirusTotal' })).toBeVisible();
     await expect(table.locator('tbody').getByText('URL', { exact: true })).toBeVisible();
     await expect(table.locator('tbody').getByText('First seen', { exact: true })).toBeVisible();
   });
@@ -26,7 +28,8 @@ test.describe('Viewer presentation', () => {
     const sheet = page.getByRole('dialog', { name: 'Row detail' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Host', { exact: true })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: /^Filter to host / })).toBeVisible();
+    await expect(sheet.getByText(/\d+ in this file/).first()).toBeVisible();
+    await expect(sheet.getByRole('link', { name: 'Open in VirusTotal' })).toBeVisible();
     const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('transparent');
     expect(background).not.toBe('rgba(0, 0, 0, 0)');
@@ -37,10 +40,14 @@ test.describe('Viewer presentation', () => {
     await page.getByRole('button', { name: 'Filters' }).click();
     const sheet = page.getByRole('dialog', { name: 'Filters' });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole('group', { name: 'Time zone' })).toBeVisible();
-    await expect(sheet.getByRole('switch', { name: 'Seen once' })).toBeVisible();
+    await expect(sheet.getByText('Event type', { exact: true })).toBeVisible();
     const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('transparent');
     expect(background).not.toBe('rgba(0, 0, 0, 0)');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await page.getByRole('button', { name: 'View settings' }).click();
+    await expect(page.getByRole('group', { name: 'Time zone' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Seen this many times or fewer' })).toBeVisible();
   });
 });

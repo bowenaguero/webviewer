@@ -14,7 +14,7 @@ function highlightMany(text, needles, regex) {
   return parts.filter((part) => part.text);
 }
 
-export default function HighlightedText({ text, query, regex = false, className }) {
+export default function HighlightedText({ text, query, regex = true, className }) {
   const source = text == null || text === '' ? '' : String(text);
   const parts = useMemo(() => {
     const needles = query ? queryNeedles(query) : [];

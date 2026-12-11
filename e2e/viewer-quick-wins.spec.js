@@ -13,6 +13,7 @@ test.describe('Viewer quick wins', () => {
   });
 
   test('shows UTC timestamps and keeps a local-time choice', async ({ page }) => {
+    await page.getByRole('button', { name: 'View settings' }).click();
     await expect(page.getByRole('button', { name: 'UTC', pressed: true })).toBeVisible();
     await expect(page.locator('table tbody').getByText(/\d{2}:\d{2}:\d{2} UTC/).first()).toBeVisible();
 
@@ -21,7 +22,18 @@ test.describe('Viewer quick wins', () => {
 
     await page.reload();
     await waitForTableLoad(page);
+    await page.getByRole('button', { name: 'View settings' }).click();
     await expect(page.getByRole('button', { name: 'Local', pressed: true })).toBeVisible();
+  });
+
+  test('sorts newest or oldest from the time column', async ({ page }) => {
+    const header = page.getByRole('columnheader', { name: /Time/ });
+    await expect(header).toHaveAttribute('aria-sort', 'descending');
+    const first = await page.locator('table tbody tr[data-history-row]').first().innerText();
+    await header.getByRole('button', { name: /Time/ }).click();
+    await expect(header).toHaveAttribute('aria-sort', 'ascending');
+    await expect(page).toHaveURL(/sort=asc/);
+    await expect(page.locator('table tbody tr[data-history-row]').first()).not.toHaveText(first);
   });
 
   test('highlights a literal match and restores it from the URL', async ({ page }) => {
@@ -44,8 +56,7 @@ test.describe('Viewer quick wins', () => {
     await expect(page.getByText('invoice-attachment.zip').first()).toBeVisible();
     await expect(page.getByText('https://example.com/files/invoice-attachment.zip').first()).toBeVisible();
     await page.locator('table tbody tr[data-history-row]').filter({ hasText: 'invoice-attachment.zip' }).click();
-    await expect(
-      page.getByRole('button', { name: 'Filter to referrer https://example.com/invoice-portal' }),
-    ).toBeVisible();
+    await expect(page.getByText('https://example.com/invoice-portal').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Copy referrer/ })).toBeVisible();
   });
 });

@@ -10,13 +10,7 @@ import {
 import { Button } from '../../ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { Eye, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { calendarDayKey } from '@/lib/time';
-import DateRangePicker from './DateRangePicker';
 import EventTypeFilter from './EventTypeFilter';
-import ItemsPerPage from './ItemsPerPage';
-import SeenOnceSwitch from './SeenOnceSwitch';
-import SortBy from './SortBy';
-import TimeZoneToggle from './TimeZoneToggle';
 
 const SHEET_ID = 'mobile-filters';
 
@@ -33,9 +27,8 @@ function Section({ title, hint, children }) {
 }
 
 function useActiveFilterCount() {
-  const { filteredEventTypes, once, startDate, endDate } = useHistoryFilters();
-  const selectedTypes = filteredEventTypes.value || [];
-  return selectedTypes.length + (once ? 1 : 0) + (startDate && endDate ? 1 : 0);
+  const { filteredEventTypes } = useHistoryFilters();
+  return (filteredEventTypes.value || []).length;
 }
 
 const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
@@ -44,12 +37,11 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
     filteredEventTypes,
     setFilteredEventTypes,
     sortBy,
-    setSortBy,
-    startDate,
-    endDate,
+    seen,
+    span,
     resetListing,
   } = useHistoryFilters();
-  const { setPage, itemsPerPage, setItemsPerPage } = useHistoryPagination();
+  const { setPage, itemsPerPage } = useHistoryPagination();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef(null);
   useDialogMotion(dialogRef);
@@ -58,7 +50,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
     [filteredEventTypes],
   );
   const activeCount = useActiveFilterCount();
-  const narrowed = activeCount > 0 || sortBy !== 'desc' || itemsPerPage !== 15;
+  const narrowed = activeCount > 0 || sortBy !== 'desc' || itemsPerPage !== 15 || seen != null || Boolean(span);
 
   const handleToggle = useCallback(
     (eventType) => {
@@ -122,7 +114,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
                 variant="ghost"
                 onClick={resetListing}
                 disabled={!narrowed}
-                title="Clear dates, event types, seen once, sort, and page size"
+                title="Clear event types, the date range, the host limit, sort, and page size"
                 className="h-11 px-2 text-[#f4f4f5] hover:bg-white/10 disabled:text-[#8a8a96]"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
@@ -140,12 +132,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
             eventTypes={eventTypes}
             selectedTypes={selectedTypes}
             onToggle={handleToggle}
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            itemsPerPage={itemsPerPage}
-            setItemsPerPage={setItemsPerPage}
             size="touch"
-            dateHint={startDate && endDate ? `${calendarDayKey(startDate)} – ${calendarDayKey(endDate)}` : 'Ends on the newest event'}
           />
         </div>
         <div className="sheet-footer">
@@ -169,7 +156,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
         aria-expanded={open}
         aria-controls="history-filters"
         onClick={() => setOpen((value) => !value)}
-        className="h-9 gap-2 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10"
+        className="hidden h-9 gap-2 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:inline-flex"
       >
         <SlidersHorizontal className="size-4" aria-hidden="true" />
         Filters
@@ -188,52 +175,23 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
             <h2 className="text-sm font-medium text-gray-100">Filters</h2>
             <CloseButton label="Close filters" onClick={() => setOpen(false)} />
           </div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Section
-              title="Date range"
-              hint={startDate && endDate ? `${calendarDayKey(startDate)} – ${calendarDayKey(endDate)}` : 'Ends on the newest event'}
-            >
-              <DateRangePicker size="compact" />
-            </Section>
-            <div className="flex flex-col gap-5">
-              <Section title="Event type">
-                <EventTypeFilter
-                  eventTypes={eventTypes}
-                  selectedTypes={selectedTypes}
-                  onToggle={handleToggle}
-                  size="compact"
-                />
-              </Section>
-              <Section title="Seen once" hint="Hosts that appear a single time">
-                <SeenOnceSwitch />
-              </Section>
-            </div>
-          </div>
+          <Section title="Event type">
+            <EventTypeFilter
+              eventTypes={eventTypes}
+              selectedTypes={selectedTypes}
+              onToggle={handleToggle}
+              size="compact"
+            />
+          </Section>
         </div>
       )}
     </>
   );
 });
 
-function FilterSections({
-  eventTypes,
-  selectedTypes,
-  onToggle,
-  sortBy,
-  setSortBy,
-  itemsPerPage,
-  setItemsPerPage,
-  size,
-  dateHint,
-}) {
+function FilterSections({ eventTypes, selectedTypes, onToggle, size }) {
   return (
     <div className="flex flex-col gap-3.5">
-      <Section title="Time zone">
-        <TimeZoneToggle size={size} />
-      </Section>
-      <Section title="Date range" hint={dateHint}>
-        <DateRangePicker size={size} />
-      </Section>
       <Section title="Event type">
         <EventTypeFilter
           eventTypes={eventTypes}
@@ -241,15 +199,6 @@ function FilterSections({
           onToggle={onToggle}
           size={size}
         />
-      </Section>
-      <Section title="Sort">
-        <SortBy sortBy={sortBy} setSortBy={setSortBy} size={size} />
-      </Section>
-      <Section title="Page size">
-        <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} size={size} />
-      </Section>
-      <Section title="Seen once" hint="Hosts that appear a single time">
-        <SeenOnceSwitch />
       </Section>
     </div>
   );
