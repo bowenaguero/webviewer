@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { IconTooltip } from '@/components/ui/close-button';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
-import { Crosshair, Download, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, Crosshair, Download, FileBraces, FileText, MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { IocMenu, openIocSheet } from '../ioc';
 import { useIocMatchCount } from '@/hooks/useIocs';
@@ -60,6 +60,7 @@ const ToolBar = memo(function ToolBar() {
 
 function MoreMenu() {
   const [open, setOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const { totalCount } = useHistoryData();
   const { timeZone } = useHistoryFilters();
   const iocMatches = useIocMatchCount();
@@ -96,7 +97,10 @@ function MoreMenu() {
           aria-label="More actions"
           title="More actions"
           aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            setExportOpen(false);
+            setOpen((value) => !value);
+          }}
         className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-9"
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />
@@ -105,20 +109,33 @@ function MoreMenu() {
       <div className={open ? 'absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl' : 'hidden'}>
         <button
           type="button"
-          onClick={() => exportAs('csv')}
+          aria-expanded={exportOpen}
+          aria-controls="export-formats"
+          onClick={() => setExportOpen((value) => !value)}
           className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
         >
           <Download className="size-4" aria-hidden="true" />
-          {`${countLabel} as CSV`}
+          <span className="flex-1">{countLabel}</span>
+          <ChevronDown className={`size-4 transition-transform ${exportOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          onClick={() => exportAs('json')}
-          className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
-        >
-          <Download className="size-4" aria-hidden="true" />
-          {`${countLabel} as JSON`}
-        </button>
+        <div id="export-formats" role="group" aria-label="Export format" className={exportOpen ? 'pl-4' : 'hidden'}>
+          <button
+            type="button"
+            onClick={() => exportAs('csv')}
+            className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
+          >
+            <FileText className="size-4" aria-hidden="true" />
+            CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => exportAs('json')}
+            className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
+          >
+            <FileBraces className="size-4" aria-hidden="true" />
+            JSON
+          </button>
+        </div>
         <button
           type="button"
           onClick={() => {
