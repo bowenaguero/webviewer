@@ -43,7 +43,7 @@ test.describe('Chrome History Upload', () => {
     await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
     const help = page.getByRole('dialog', { name: 'Getting started' });
     await expect(help.getByRole('heading', { name: 'What this tool is' })).toBeVisible();
-    await expect(help.getByRole('heading', { name: 'The history file' })).toBeVisible();
+    await expect(help.getByRole('heading', { name: 'Find your history file' })).toBeVisible();
     await expect(help.getByRole('heading', { name: 'How to search' })).toBeVisible();
     await expect(help.getByText('places.sqlite').first()).toBeVisible();
     await expect(help.getByText('History.db').first()).toBeVisible();

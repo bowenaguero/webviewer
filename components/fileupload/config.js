@@ -1,11 +1,14 @@
-import { FolderSearch, Upload, Search } from 'lucide-react';
 import { HELP_BROWSER_LIST } from '@/lib/constants/index';
 
-// Steps displayed in the Help dropdown
+export const HELP_INTRO =
+  'Viewer opens a browser history file and lists the pages you visited, files you downloaded, and searches you made.';
+
+export const HELP_PRIVACY = 'Everything stays in this browser. The file is not uploaded.';
+
 export const HELP_STEPS = [
-  { icon: FolderSearch, label: 'Find', desc: 'Browser history file' },
-  { icon: Upload, label: 'Upload', desc: 'Drop it here' },
-  { icon: Search, label: 'Explore', desc: 'Search, filter, analyze' },
+  { label: 'Find', desc: 'your browser’s history file (below).' },
+  { label: 'Copy', desc: 'it to somewhere easy, like your Desktop.' },
+  { label: 'Drop', desc: 'it on the home page, then search and filter.' },
 ];
 
 // Supported browsers displayed in the Help dropdown (re-export from constants)
@@ -22,7 +25,7 @@ export const HELP_FILES = [
 ];
 
 export const HELP_CLOSED =
-  'Copy the file while the browser is closed, or it may be locked or incomplete.';
+  'Close your browser before copying the file. If it is open, the copy can be locked or incomplete.';
 
 export const HELP_OS = ['Windows', 'macOS', 'Linux'];
 
