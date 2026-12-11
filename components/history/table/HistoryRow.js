@@ -11,7 +11,7 @@ import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
 
-const HistoryRow = memo(function HistoryRow({ item }) {
+const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
   const { search, timeZone } = useHistoryFilters();
   const { density } = useDensity();
   const [open, setOpen] = useState(false);
@@ -25,6 +25,14 @@ const HistoryRow = memo(function HistoryRow({ item }) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       toggle();
+    }
+    if (event.key === 'ArrowRight' && !open) {
+      event.preventDefault();
+      setOpen(true);
+    }
+    if (event.key === 'ArrowLeft' && open) {
+      event.preventDefault();
+      setOpen(false);
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -40,14 +48,16 @@ const HistoryRow = memo(function HistoryRow({ item }) {
     <>
       <TableRow
         data-history-row
-        tabIndex={0}
+        tabIndex={tabbable ? 0 : -1}
+        aria-level={1}
         aria-expanded={open}
+        onFocus={onRowFocus}
         onClick={(event) => {
           if (event.target.closest('button, a, input, [role="menuitem"]')) return;
           toggle();
         }}
         onKeyDown={onKeyDown}
-        className={`border-white/10 bg-transparent font-normal hover:bg-white/[0.035] focus-visible:bg-white/[0.04] focus-visible:outline focus-visible:outline-1 focus-visible:outline-gray-400 ${
+        className={`border-white/10 bg-transparent font-normal hover:bg-white/[0.035] focus-visible:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200 ${
           open ? 'bg-white/[0.04]' : ''
         }`}
       >
@@ -73,7 +83,7 @@ const HistoryRow = memo(function HistoryRow({ item }) {
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow className="border-white/10 bg-[#141418] hover:bg-[#141418]">
+        <TableRow aria-level={2} className="border-white/10 bg-[#141418] hover:bg-[#141418]">
           <TableCell colSpan={4} className="whitespace-normal bg-[#141418] px-4 py-3 align-top">
             <RowDetail item={item} />
           </TableCell>

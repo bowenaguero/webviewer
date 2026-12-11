@@ -57,6 +57,8 @@ const PaginationMenu = memo(function PaginationMenu({
     return pages;
   }, [page, totalPages]);
 
+  if (totalPages <= 1) return null;
+
   return (
     <div className="flex items-center gap-1">
       <PageButton label="First page" onClick={handleFirst} disabled={!canGoPrev}>
@@ -68,6 +70,9 @@ const PaginationMenu = memo(function PaginationMenu({
 
       {style !== 'compact' && (
         <>
+          <span className="px-3 text-sm tabular-nums text-gray-200 md:hidden" aria-live="polite">
+            Page {page} of {totalPages.toLocaleString()}
+          </span>
           {pageNumbers.map((pageNum) => (
             <Button
               key={pageNum}
@@ -75,11 +80,11 @@ const PaginationMenu = memo(function PaginationMenu({
               size="sm"
               data-page={pageNum}
               onClick={handlePageClick}
-              className={
+              className={`hidden md:inline-flex ${
                 pageNum === page
                   ? 'bg-gray-700 text-white'
                   : 'text-gray-400 hover:bg-gray-800'
-              }
+              }`}
               aria-label={`Page ${pageNum}`}
               aria-current={pageNum === page ? 'page' : undefined}
             >
@@ -90,7 +95,7 @@ const PaginationMenu = memo(function PaginationMenu({
       )}
 
       {style === 'compact' && (
-        <span className="text-gray-500 text-sm px-2">{page}</span>
+        <span className="text-gray-400 text-sm px-2">{page}</span>
       )}
 
       <PageButton label="Next page" onClick={handleNext} disabled={!canGoNext}>

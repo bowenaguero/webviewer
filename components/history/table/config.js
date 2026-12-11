@@ -1,10 +1,11 @@
 import { EXTERNAL_URLS } from '@/lib/constants/index';
 
-// Column widths for desktop table (must add up to 100%)
+// Time and type keep a fixed width so a full timestamp never runs under the
+// type badge. Title keeps a share and URL takes whatever is left.
 export const COL_WIDTHS = {
-  time: 'w-[18%]',
-  type: 'w-[14%]',
-  url: 'w-[40%]',
+  time: 'w-[190px]',
+  type: 'w-[112px]',
+  url: '',
   title: 'w-[28%]',
 };
 
