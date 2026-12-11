@@ -39,6 +39,8 @@ const story = [
   { days: 2, hours: 5, url: 'https://github.com/owasp/cheatsheetseries', title: 'OWASP Cheat Sheet Series', transition: 0, referrer: 'https://github.com/' },
   { days: 1, hours: 2, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 1, referrer: '' },
   { days: 0, hours: 4, url: 'https://www.bbc.com/news/technology', title: 'Technology - BBC News', transition: 0, referrer: 'https://www.bbc.com/news' },
+  { days: 10, hours: 5, minutes: -1, url: 'https://example.com/go/invoice', title: 'Redirecting', transition: 0, redirect: true, referrer: 'https://example.com/invoice-portal' },
+  { days: 18, hours: 5, minutes: -10, url: 'https://github.com/', title: 'GitHub', transition: 8, reload: true, referrer: 'https://github.com/' },
 ];
 
 const searches = [
@@ -56,6 +58,7 @@ const downloads = [
     days: 10,
     hours: 5,
     tab: 'https://example.com/invoice-portal',
+    minutes: -2,
   },
   {
     file: 'security-notes.pdf',
@@ -69,20 +72,46 @@ const downloads = [
   },
 ];
 
-function whenMs(days, hours) {
-  return ANCHOR_MS - (days * 24 + hours) * 60 * 60 * 1000;
+const CHROME_SERVER_REDIRECT = 0x80000000;
+const CHROME_RELOAD = 8;
+
+function whenMs(days, hours, minutes = 0) {
+  return ANCHOR_MS - ((days * 24 + hours) * 60 + minutes) * 60 * 1000;
 }
 
-function chromeTime(days, hours) {
-  return (BigInt(whenMs(days, hours)) * 1000n + CHROME_EPOCH_OFFSET).toString();
+function chromeTime(days, hours, minutes) {
+  return (BigInt(whenMs(days, hours, minutes)) * 1000n + CHROME_EPOCH_OFFSET).toString();
 }
 
-function firefoxTime(days, hours) {
-  return (BigInt(whenMs(days, hours)) * 1000n).toString();
+function firefoxTime(days, hours, minutes) {
+  return (BigInt(whenMs(days, hours, minutes)) * 1000n).toString();
 }
 
-function safariTime(days, hours) {
-  return Math.floor(whenMs(days, hours) / 1000) - SAFARI_EPOCH_OFFSET;
+function safariTime(days, hours, minutes) {
+  return Math.floor(whenMs(days, hours, minutes) / 1000) - SAFARI_EPOCH_OFFSET;
+}
+
+function chromeTransition(visit) {
+  if (visit.redirect) return CHROME_SERVER_REDIRECT;
+  return visit.transition;
+}
+
+function firefoxVisitType(visit) {
+  if (visit.redirect) return 5;
+  if (visit.reload) return 9;
+  return visit.transition === 1 ? 2 : 1;
+}
+
+function parentOf(visit, visitsByUrl) {
+  const at = whenMs(visit.days, visit.hours, visit.minutes);
+  const earlier = (visitsByUrl.get(visit.from || visit.referrer) || []).filter((entry) => entry.at <= at);
+  return earlier.length ? earlier.reduce((a, b) => (b.at > a.at ? b : a)).id : 0;
+}
+
+function remember(visitsByUrl, visit, id) {
+  const list = visitsByUrl.get(visit.url) || [];
+  list.push({ id, at: whenMs(visit.days, visit.hours, visit.minutes) });
+  visitsByUrl.set(visit.url, list);
 }
 
 function openDatabase(fileName) {
@@ -166,7 +195,7 @@ function writeChromium(fileName, internalUrls) {
     'INSERT INTO urls (url, title, visit_count, typed_count, last_visit_time, hidden) VALUES (?, ?, ?, ?, ?, 0)',
   );
   const insertVisit = db.prepare(
-    'INSERT INTO visits (url, visit_time, from_visit, transition, external_referrer_url) VALUES (?, ?, 0, ?, ?)',
+    'INSERT INTO visits (url, visit_time, from_visit, transition, external_referrer_url) VALUES (?, ?, ?, ?, ?)',
   );
   const urlIds = new Map();
 
@@ -179,7 +208,7 @@ function writeChromium(fileName, internalUrls) {
 
   for (const page of internalUrls) {
     const id = ensureUrl(page.url, page.title, page.days, page.hours);
-    insertVisit.run(id, chromeTime(page.days, page.hours), 1, '');
+    insertVisit.run(id, chromeTime(page.days, page.hours), 0, 1, '');
   }
 
   const visitIdsByUrl = new Map();
@@ -187,13 +216,12 @@ function writeChromium(fileName, internalUrls) {
     const id = ensureUrl(visit.url, visit.title, visit.days, visit.hours);
     const info = insertVisit.run(
       id,
-      chromeTime(visit.days, visit.hours),
-      visit.transition,
+      chromeTime(visit.days, visit.hours, visit.minutes),
+      parentOf(visit, visitIdsByUrl),
+      chromeTransition(visit),
       visit.referrer,
     );
-    const list = visitIdsByUrl.get(visit.url) || [];
-    list.push(Number(info.lastInsertRowid));
-    visitIdsByUrl.set(visit.url, list);
+    remember(visitIdsByUrl, visit, Number(info.lastInsertRowid));
   }
 
   const insertTerm = db.prepare(
@@ -204,7 +232,7 @@ function writeChromium(fileName, internalUrls) {
   );
   for (const search of searches) {
     const urlId = urlIds.get(search.url);
-    const visitId = (visitIdsByUrl.get(search.url) || [])[0];
+    const visitId = (visitIdsByUrl.get(search.url) || [])[0]?.id;
     insertTerm.run(urlId, search.term, search.term.toLowerCase());
     insertAnnotation.run(visitId, search.term);
   }
@@ -220,7 +248,7 @@ function writeChromium(fileName, internalUrls) {
   );
   downloads.forEach((item, index) => {
     const target = `C:\\Users\\analyst\\Downloads\\${item.file}`;
-    const started = chromeTime(item.days, item.hours);
+    const started = chromeTime(item.days, item.hours, item.minutes);
     const info = insertDownload.run(
       `sample-download-${index + 1}`,
       target,
@@ -329,7 +357,7 @@ function writeFirefox() {
     ) VALUES (?, ?, ?, 1, ?, 100, ?, ?, ?)`,
   );
   const insertVisit = db.prepare(
-    'INSERT INTO moz_historyvisits (from_visit, place_id, visit_date, visit_type, session) VALUES (0, ?, ?, ?, 1)',
+    'INSERT INTO moz_historyvisits (from_visit, place_id, visit_date, visit_type, session) VALUES (?, ?, ?, ?, 1)',
   );
   const places = new Map();
   const ensurePlace = (url, title, days, hours, typed) => {
@@ -348,9 +376,16 @@ function writeFirefox() {
     return places.get(url);
   };
 
+  const visitIdsByUrl = new Map();
   for (const visit of story) {
     const id = ensurePlace(visit.url, visit.title, visit.days, visit.hours, visit.transition === 1);
-    insertVisit.run(id, firefoxTime(visit.days, visit.hours), visit.transition === 1 ? 2 : 1);
+    const info = insertVisit.run(
+      parentOf(visit, visitIdsByUrl),
+      id,
+      firefoxTime(visit.days, visit.hours, visit.minutes),
+      firefoxVisitType(visit),
+    );
+    remember(visitIdsByUrl, visit, Number(info.lastInsertRowid));
   }
 
   const insertBookmark = db.prepare(
@@ -370,7 +405,8 @@ function writeFirefox() {
   );
   for (const item of downloads) {
     const id = ensurePlace(item.url, item.file, item.days, item.hours, 0);
-    const when = firefoxTime(item.days, item.hours);
+    const when = firefoxTime(item.days, item.hours, item.minutes);
+    insertVisit.run(parentOf({ ...item, from: item.tab }, visitIdsByUrl), id, when, 7);
     insertAnno.run(
       id,
       1,
@@ -432,7 +468,7 @@ function writeSafari() {
       const info = insertItem.run(visit.url);
       items.set(visit.url, Number(info.lastInsertRowid));
     }
-    insertVisit.run(items.get(visit.url), safariTime(visit.days, visit.hours), visit.title);
+    insertVisit.run(items.get(visit.url), safariTime(visit.days, visit.hours, visit.minutes), visit.title);
   }
   finish(db);
 }
