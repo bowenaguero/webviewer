@@ -4,33 +4,45 @@ import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { IconTooltip } from '@/components/ui/close-button';
 import { X } from 'lucide-react';
 import { clauseLabel, parseQuery, removeClause } from '@/lib/query';
+import { useIocs } from '@/hooks/useIocs';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 
+const chipClass =
+  'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-[#6a6a76] bg-[#2c2c34] px-2.5 text-xs font-medium text-[#f4f4f5] hover:border-[#9a9aa6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] max-md:h-11';
+
+function Chip({ label, onRemove }) {
+  const name = `Remove ${label}`;
+  return (
+    <IconTooltip label={name}>
+      <button type="button" className={chipClass} onClick={onRemove} aria-label={name} title={name}>
+        <span>{label}</span>
+        <X className="size-3.5 text-[#e4e4e7]" aria-hidden="true" />
+      </button>
+    </IconTooltip>
+  );
+}
+
 export default function FilterChips() {
-  const { search, setSearch } = useHistoryFilters();
+  const { search, setSearch, iocOnly, setIocOnly } = useHistoryFilters();
   const { setPage } = useHistoryPagination();
+  const { total: iocTotal } = useIocs();
   const [parent] = useAutoAnimate({ duration: 180, easing: 'ease-out' });
   const clauses = parseQuery(search).clauses;
-  if (!clauses.length) return null;
+  const showIoc = iocOnly && iocTotal > 0;
+  if (!clauses.length && !showIoc) return null;
 
   return (
     <div ref={parent} className="flex flex-wrap gap-2" aria-label="Active query filters">
+      {showIoc && <Chip label="IOC matches only" onRemove={() => setIocOnly(false)} />}
       {clauses.map((clause, index) => (
-        <IconTooltip key={`${clause.field}-${clause.value}-${index}`} label={`Remove ${clauseLabel(clause)}`}>
-          <button
-            type="button"
-            className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-[#6a6a76] bg-[#2c2c34] px-2.5 text-xs font-medium text-[#f4f4f5] hover:border-[#9a9aa6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] max-md:h-11"
-            onClick={() => {
-              setSearch(removeClause(search, index));
-              setPage(1);
-            }}
-            aria-label={`Remove ${clauseLabel(clause)}`}
-            title={`Remove ${clauseLabel(clause)}`}
-          >
-            <span>{clauseLabel(clause)}</span>
-            <X className="size-3.5 text-[#e4e4e7]" aria-hidden="true" />
-          </button>
-        </IconTooltip>
+        <Chip
+          key={`${clause.field}-${clause.value}-${index}`}
+          label={clauseLabel(clause)}
+          onRemove={() => {
+            setSearch(removeClause(search, index));
+            setPage(1);
+          }}
+        />
       ))}
     </div>
   );

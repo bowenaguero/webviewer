@@ -1,4 +1,64 @@
 (() => {
+  // lib/ioc/classify.js
+  var SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+  function normalizeUrl(value) {
+    return String(value).trim().replace(SCHEME, "").replace(/#.*$/, "").replace(/\/+$/, "").toLowerCase();
+  }
+  function normalizeHost(host) {
+    return String(host || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  }
+
+  // lib/ioc/match.js
+  function urlCandidates(url) {
+    const candidates = [];
+    let current = normalizeUrl(url);
+    if (!current) return candidates;
+    candidates.push(current);
+    const query = current.indexOf("?");
+    if (query >= 0) {
+      current = current.slice(0, query);
+      candidates.push(current);
+    }
+    for (let slash = current.lastIndexOf("/"); slash > 0; slash = current.lastIndexOf("/")) {
+      current = current.slice(0, slash);
+      candidates.push(current);
+    }
+    return candidates;
+  }
+  function hostCandidates(host) {
+    const labels = host.split(".");
+    const candidates = [];
+    for (let index = 0; index < labels.length - 1; index += 1) {
+      candidates.push(labels.slice(index).join("."));
+    }
+    return candidates;
+  }
+  function createMatcher(iocs) {
+    const domains = new Set(iocs.domains);
+    const ips = new Set(iocs.ips);
+    const urls = new Set(iocs.urls);
+    const hashes = new Set(iocs.hashes);
+    const match = (row) => {
+      if (hashes.size && row.fileHash) {
+        const hash = String(row.fileHash).toLowerCase();
+        if (hashes.has(hash)) return { kind: "hash", value: hash };
+      }
+      if (urls.size && row.url) {
+        const hit = urlCandidates(row.url).find((candidate) => urls.has(candidate));
+        if (hit) return { kind: "url", value: hit };
+      }
+      const host = normalizeHost(row.domainLower || row.domain);
+      if (!host || host === "unknown") return null;
+      if (ips.has(host)) return { kind: "ip", value: host };
+      if (domains.size) {
+        const hit = hostCandidates(host).find((candidate) => domains.has(candidate));
+        if (hit) return { kind: "domain", value: hit };
+      }
+      return null;
+    };
+    return { match };
+  }
+
   // lib/search.js
   var SEARCH_FIELDS = [
     "url",
@@ -139,13 +199,13 @@
   }
   function canUseTimeIndex(criteria) {
     if (!criteria || criteria.mode === "all" || criteria.mode === "summary") return false;
-    if (criteria.q) return false;
+    if (criteria.q || criteria.ioc) return false;
     if (seenMax(criteria) != null) return false;
     const ranges = criteria.ranges || {};
     return !Object.values(ranges).some((range) => range && (range.min != null || range.max != null));
   }
   function fieldIndexPlan(criteria) {
-    if (!criteria || criteria.mode === "all" || seenMax(criteria) != null) {
+    if (!criteria || criteria.mode === "all" || criteria.ioc || seenMax(criteria) != null) {
       return null;
     }
     const ranges = criteria.ranges || {};
@@ -195,6 +255,7 @@
     if (parsed.clauses.length && !itemMatchesQuery(row, { text: "", clauses: parsed.clauses })) {
       return false;
     }
+    if (criteria.iocMatcher && !criteria.iocMatcher.match(row)) return false;
     if (criteria.types?.length && !criteria.types.includes(row.eventType)) return false;
     const maxSeen = seenMax(criteria);
     if (maxSeen != null && (row.domain_count || 0) > maxSeen) return false;
@@ -403,6 +464,17 @@
     await writeSummary(db, summary);
     return summary;
   }
+  var cachedMatcher = null;
+  async function iocMatcherFor(db, ioc) {
+    if (!ioc) return null;
+    if (cachedMatcher?.version === ioc.version) return cachedMatcher.matcher;
+    if (!db.objectStoreNames.contains("iocs")) return null;
+    const store = db.transaction("iocs", "readonly").objectStore("iocs");
+    const record = await requestResult(store.get("current"));
+    if (!record || record.version !== ioc.version) return null;
+    cachedMatcher = { version: record.version, matcher: createMatcher(record.iocs) };
+    return cachedMatcher.matcher;
+  }
   var activeId = 0;
   self.onmessage = async (event) => {
     const { id, criteria, type } = event.data || {};
@@ -441,6 +513,7 @@
       const dbTotal = await requestResult(historyStore(db).count());
       if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
       const active = withSpan(criteria, summary?.latest);
+      active.iocMatcher = await iocMatcherFor(db, criteria.ioc);
       let page = null;
       const plan = fieldIndexPlan(active);
       if (plan) page = await fieldPage(db, active, plan);

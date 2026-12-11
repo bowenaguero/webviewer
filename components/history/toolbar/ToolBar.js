@@ -5,8 +5,10 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { IconTooltip } from '@/components/ui/close-button';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
-import { Download, MoreHorizontal } from 'lucide-react';
+import { Crosshair, Download, MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
+import { IocMenu, openIocSheet } from '../ioc';
+import { useIocs } from '@/hooks/useIocs';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
 import ItemsPerPage from './ItemsPerPage';
@@ -43,6 +45,7 @@ const ToolBar = memo(function ToolBar() {
             <ItemsPerPage />
           </div>
           <div className="flex flex-wrap items-center gap-1">
+            <IocMenu />
             <FilterBy variant="mobile" />
             <FilterBy />
             <MoreMenu />
@@ -59,6 +62,7 @@ function MoreMenu() {
   const [open, setOpen] = useState(false);
   const { totalCount } = useHistoryData();
   const { timeZone } = useHistoryFilters();
+  const { total: iocTotal } = useIocs();
   const countLabel = `Export ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`;
 
   useEffect(() => {
@@ -114,6 +118,17 @@ function MoreMenu() {
         >
           <Download className="size-4" aria-hidden="true" />
           {`${countLabel} as JSON`}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            openIocSheet();
+          }}
+          className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10 md:hidden"
+        >
+          <Crosshair className="size-4" aria-hidden="true" />
+          {iocTotal > 0 ? `IOC list (${iocTotal.toLocaleString()})` : 'IOC list'}
         </button>
         <WipeDataButton className="w-full" onWiped={() => setOpen(false)} />
       </div>

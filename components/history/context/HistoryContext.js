@@ -19,6 +19,7 @@ import {
 } from '@/lib/time';
 import { parseViewState, serializeViewState } from '@/lib/view-state';
 import { appendClause } from '@/lib/query';
+import { useIocs, useLoadIocs } from '@/hooks/useIocs';
 
 const HistoryDataContext = createContext(null);
 const HistoryFiltersContext = createContext(null);
@@ -59,6 +60,8 @@ export function HistoryProvider({ children }) {
     () => '',
   );
   const timeZone = useSyncExternalStore(subscribeTimeZone, readStoredTimeZone, () => 'utc');
+  const { version: storedIocVersion } = useIocs();
+  useLoadIocs();
   const view = useMemo(
     () => parseViewState(new URLSearchParams(locationSearch)),
     [locationSearch],
@@ -72,6 +75,7 @@ export function HistoryProvider({ children }) {
   const [searchReady, setSearchReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(true);
+  const iocVersion = view.ioc ? storedIocVersion : 0;
   const queryKey = `${locationSearch}|${timeZone}`;
   const [seenQueryKey, setSeenQueryKey] = useState(queryKey);
   if (queryKey !== seenQueryKey) {
@@ -111,7 +115,7 @@ export function HistoryProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [locationSearch, timeZone]);
+  }, [locationSearch, timeZone, iocVersion]);
 
   const dateRange = useMemo(() => {
     if (summary?.earliest == null || summary?.latest == null) {
@@ -175,6 +179,7 @@ export function HistoryProvider({ children }) {
       to: null,
       span: null,
       seen: null,
+      ioc: false,
       once: false,
       sort: 'desc',
       per: 15,
@@ -191,6 +196,7 @@ export function HistoryProvider({ children }) {
     const ranges = typeof value === 'function' ? value(current.ranges) : value;
     writeView({ ranges, page: 1 });
   }, []);
+  const setIocOnly = useCallback((value) => writeView({ ioc: Boolean(value), page: 1 }), []);
   const setOnce = useCallback((value) => writeView({ seen: value ? 1 : null, page: 1 }), []);
   const showField = useCallback((field, value) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
@@ -205,6 +211,7 @@ export function HistoryProvider({ children }) {
       to: null,
       span: null,
       seen: null,
+      ioc: false,
       ranges: empty.ranges,
       sort: 'desc',
       per: 15,
@@ -244,6 +251,8 @@ export function HistoryProvider({ children }) {
       setSpan,
       seen: view.seen,
       setSeen,
+      iocOnly: view.ioc,
+      setIocOnly,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
@@ -270,6 +279,8 @@ export function HistoryProvider({ children }) {
       setSpan,
       view.seen,
       setSeen,
+      view.ioc,
+      setIocOnly,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,

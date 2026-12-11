@@ -1,3 +1,4 @@
+import { createMatcher } from '../../lib/ioc/match';
 import { canUseTimeIndex, fieldIndexPlan, orderRows, pageOf, rowMatches, withSpan } from '../../lib/history-query';
 
 const DB_NAME = 'browserHistory';
@@ -208,6 +209,19 @@ async function buildSummary(db) {
   return summary;
 }
 
+let cachedMatcher = null;
+
+async function iocMatcherFor(db, ioc) {
+  if (!ioc) return null;
+  if (cachedMatcher?.version === ioc.version) return cachedMatcher.matcher;
+  if (!db.objectStoreNames.contains('iocs')) return null;
+  const store = db.transaction('iocs', 'readonly').objectStore('iocs');
+  const record = await requestResult(store.get('current'));
+  if (!record || record.version !== ioc.version) return null;
+  cachedMatcher = { version: record.version, matcher: createMatcher(record.iocs) };
+  return cachedMatcher.matcher;
+}
+
 let activeId = 0;
 
 self.onmessage = async (event) => {
@@ -248,6 +262,7 @@ self.onmessage = async (event) => {
     const dbTotal = await requestResult(historyStore(db).count());
     if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
     const active = withSpan(criteria, summary?.latest);
+    active.iocMatcher = await iocMatcherFor(db, criteria.ioc);
     let page = null;
     const plan = fieldIndexPlan(active);
     if (plan) page = await fieldPage(db, active, plan);
