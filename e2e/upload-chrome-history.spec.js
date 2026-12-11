@@ -246,6 +246,41 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
 
+  test('shows a moving save bar while writes are still finishing', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__WV_SAVE_DELAY__ = 700;
+    });
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+
+    const saving = page.getByRole('progressbar', { name: 'Saving history…' });
+    await expect(saving).toBeVisible();
+    await expect(page.getByText('Saving history…')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
+    await expect(saving).toBeHidden();
+  });
+
+  test('shows clearing progress and keeps the dialog open until it finishes', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__WV_CLEAR_DELAY__ = 800;
+    });
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
+
+    await page.getByRole('button', { name: 'Start over', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Start over', exact: true }).click();
+    const clearing = dialog.getByRole('button', { name: 'Clearing…' });
+    await expect(clearing).toBeDisabled();
+    await expect(dialog.getByRole('progressbar')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Clearing…' }).click({ force: true });
+    await expect(page.getByText('Started over.')).toBeVisible();
+    await expect(dialog).toBeHidden();
+  });
+
   test('marks the dropzone while a file is dragged over it', async ({ page }) => {
     await page.goto('/');
     const zone = page.getByLabel('Upload browser history file').first();
