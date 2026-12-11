@@ -1,72 +1,88 @@
 'use client';
 
 import CountUp from '@/components/motion/CountUp';
-import { memo, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { IconTooltip } from '@/components/ui/close-button';
-import { MoreHorizontal } from 'lucide-react';
-import { useHistoryData, useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
-import DensityToggle from './DensityToggle';
-import ExportMenu from './ExportMenu';
+import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
+import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
+import { Download, MoreHorizontal } from 'lucide-react';
+import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
 import ItemsPerPage from './ItemsPerPage';
+import RangeMenu from './RangeMenu';
 import SearchBar from './SearchBar';
-import SortBy from './SortBy';
-import TimeZoneToggle from './TimeZoneToggle';
+import SettingsMenu from './SettingsMenu';
 import WipeDataButton from './WipeDataButton';
 
 const ToolBar = memo(function ToolBar() {
   const { totalCount, searching, queryMs } = useHistoryData();
-  const { sortBy, setSortBy } = useHistoryFilters();
-  const { itemsPerPage, setItemsPerPage } = useHistoryPagination();
   const timing = searching ? 'Searching' : queryMs != null ? `${queryMs.toLocaleString()} ms` : '';
 
   return (
     <div className="mt-3 flex flex-col gap-2 md:mt-6 md:gap-3">
       <div className="sticky top-0 z-30 -mx-3 flex flex-col gap-2 bg-gray-900 px-3 py-2 md:static md:mx-0 md:bg-transparent md:p-0">
-        <SearchBar />
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <p role="status" className="flex min-w-0 items-baseline gap-2">
-            <span className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchBar />
+          </div>
+          <RangeMenu />
+          <SettingsMenu />
+        </div>
+        <div data-results-row className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
+            <p role="status" className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
               <CountUp value={totalCount} /> {totalCount === 1 ? 'result' : 'results'}
-            </span>
+            </p>
             {timing && (
-              <span className="hidden font-mono text-[11px] tabular-nums text-gray-600 md:inline" title="Time to paint this page">
+              <span className="font-mono text-[11px] tabular-nums text-gray-500" title="Time to paint this page">
+                <span aria-hidden="true">· </span>
                 {timing}
               </span>
             )}
-          </p>
+            <ItemsPerPage />
+          </div>
           <div className="flex flex-wrap items-center gap-1">
             <FilterBy variant="mobile" />
-            <ExportMenu />
+            <FilterBy />
             <MoreMenu />
           </div>
         </div>
       </div>
       <FilterChips />
       <FilterBy variant="sheet" />
-      <div className="hidden flex-wrap items-center gap-2 border-t border-white/8 pt-2 md:flex">
-        <div className="w-36">
-          <TimeZoneToggle />
-        </div>
-        <FilterBy />
-        <div className="w-56">
-          <SortBy sortBy={sortBy} setSortBy={setSortBy} />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-gray-300">Per page</span>
-          <div className="w-44">
-            <ItemsPerPage itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} />
-          </div>
-        </div>
-        <DensityToggle />
-      </div>
     </div>
   );
 });
 
 function MoreMenu() {
   const [open, setOpen] = useState(false);
+  const { totalCount } = useHistoryData();
+  const { timeZone } = useHistoryFilters();
+  const countLabel = `Export ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const exportAs = useCallback(
+    async (kind) => {
+      const { rows } = await queryHistory(criteriaFromLocation('all'));
+      const stamp = new Date().toISOString().slice(0, 10);
+      if (kind === 'csv') {
+        downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');
+      } else {
+        downloadTextFile(`history-${stamp}.json`, historyToJson(rows, timeZone), 'application/json');
+      }
+      setOpen(false);
+    },
+    [timeZone],
+  );
 
   return (
     <div className="relative">
@@ -77,12 +93,28 @@ function MoreMenu() {
           title="More actions"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-9"
+        className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-9"
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />
         </button>
       </IconTooltip>
-      <div className={open ? 'absolute right-0 z-40 mt-1 w-56 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl' : 'hidden'}>
+      <div className={open ? 'absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl' : 'hidden'}>
+        <button
+          type="button"
+          onClick={() => exportAs('csv')}
+          className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {`${countLabel} as CSV`}
+        </button>
+        <button
+          type="button"
+          onClick={() => exportAs('json')}
+          className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {`${countLabel} as JSON`}
+        </button>
         <WipeDataButton className="w-full" onWiped={() => setOpen(false)} />
       </div>
     </div>

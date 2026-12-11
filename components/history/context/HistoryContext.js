@@ -131,7 +131,6 @@ export function HistoryProvider({ children }) {
   const setSearch = useCallback((value) => {
     startTransition(() => writeView({ q: value }));
   }, []);
-  const setRegex = useCallback((value) => writeView({ regex: Boolean(value) }), []);
   const setPage = useCallback((value) => writeView({ page: value }), []);
   const setItemsPerPage = useCallback((value) => writeView({ per: value, page: 1 }), []);
   const setSortBy = useCallback((value) => {
@@ -142,14 +141,40 @@ export function HistoryProvider({ children }) {
   const setStartDate = useCallback((value) => writeView({ from: calendarDayKey(value), page: 1 }), []);
   const setEndDate = useCallback((value) => writeView({ to: calendarDayKey(value), page: 1 }), []);
   const setDateBounds = useCallback(
-    (from, to) => writeView({ from: from || null, to: to || null, page: 1 }),
+    (from, to) => writeView({
+      from: from || null,
+      to: to || null,
+      span: from || to ? 'custom' : null,
+      page: 1,
+    }),
     [],
   );
+  const setSpan = useCallback((span) => {
+    if (!span || span === 'all') {
+      writeView({ span: null, from: null, to: null, page: 1 });
+      return;
+    }
+    if (span === 'custom') {
+      writeView({ span: 'custom', page: 1 });
+      return;
+    }
+    writeView({ span, from: null, to: null, page: 1 });
+  }, []);
+  const setSeen = useCallback((value) => {
+    if (value == null || value === false) {
+      writeView({ seen: null, page: 1 });
+      return;
+    }
+    const next = Math.max(1, Math.floor(Number(value)) || 1);
+    writeView({ seen: next, page: 1 });
+  }, []);
   const resetListing = useCallback(
     () => writeView({
       types: [],
       from: null,
       to: null,
+      span: null,
+      seen: null,
       once: false,
       sort: 'desc',
       per: 15,
@@ -166,7 +191,7 @@ export function HistoryProvider({ children }) {
     const ranges = typeof value === 'function' ? value(current.ranges) : value;
     writeView({ ranges, page: 1 });
   }, []);
-  const setOnce = useCallback((value) => writeView({ once: Boolean(value), page: 1 }), []);
+  const setOnce = useCallback((value) => writeView({ seen: value ? 1 : null, page: 1 }), []);
   const showField = useCallback((field, value) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
     writeView({ q: appendClause(current.q, field, value), page: 1 });
@@ -175,12 +200,14 @@ export function HistoryProvider({ children }) {
     const empty = parseViewState(new URLSearchParams());
     writeView({
       q: '',
-      regex: false,
       types: [],
       from: null,
       to: null,
+      span: null,
+      seen: null,
       ranges: empty.ranges,
-      once: false,
+      sort: 'desc',
+      per: 15,
       page: 1,
     });
   }, []);
@@ -213,6 +240,10 @@ export function HistoryProvider({ children }) {
       endDate,
       setEndDate,
       setDateBounds,
+      span: view.span,
+      setSpan,
+      seen: view.seen,
+      setSeen,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
@@ -220,9 +251,7 @@ export function HistoryProvider({ children }) {
       setRangeFilters,
       search: view.q,
       setSearch,
-      regex: view.regex,
-      setRegex,
-      once: view.once,
+      once: view.seen != null,
       setOnce,
       showField,
       clearFilters,
@@ -237,6 +266,10 @@ export function HistoryProvider({ children }) {
       endDate,
       setEndDate,
       setDateBounds,
+      view.span,
+      setSpan,
+      view.seen,
+      setSeen,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
@@ -244,9 +277,6 @@ export function HistoryProvider({ children }) {
       setRangeFilters,
       view.q,
       setSearch,
-      view.regex,
-      setRegex,
-      view.once,
       setOnce,
       showField,
       clearFilters,

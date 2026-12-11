@@ -102,15 +102,15 @@
       return text.toLowerCase().includes(expected.toLowerCase());
     }
   }
-  function itemMatchesQuery(item, query, options = {}) {
+  function itemMatchesQuery(item, query) {
     const parsed = typeof query === "string" ? parseQuery(query) : query;
-    if (parsed.text && !itemMatchesSearch(item, parsed.text, options)) return false;
+    if (parsed.text && !itemMatchesSearch(item, parsed.text, { regex: true })) return false;
     for (const clause of parsed.clauses) {
       const exact = clause.field === "ext" || clause.field === "type";
-      const prefix = !options.regex && (clause.field === "host" || clause.field === "domain" || clause.field === "apex");
+      const prefix = clause.field === "host" || clause.field === "domain" || clause.field === "apex";
       const matched = matchesValue(fieldValue(item, clause.field), clause.value, {
-        regex: options.regex,
-        exact: exact && !options.regex,
+        regex: false,
+        exact,
         prefix
       });
       if (clause.negate ? matched : !matched) return false;
@@ -118,17 +118,34 @@
     return true;
   }
 
+  // lib/time.js
+  var SPAN_MS = {
+    "24h": 24 * 60 * 60 * 1e3,
+    "7d": 7 * 24 * 60 * 60 * 1e3,
+    "30d": 30 * 24 * 60 * 60 * 1e3
+  };
+  function spanBounds(span, latest) {
+    const width = SPAN_MS[span];
+    const end = latest instanceof Date ? latest.getTime() : Number(latest);
+    if (!width || !Number.isFinite(end)) return { start: null, end: null };
+    return { start: end - width, end };
+  }
+
   // lib/history-query.js
+  function seenMax(criteria) {
+    if (criteria?.seen != null) return criteria.seen;
+    if (criteria?.once) return 1;
+    return null;
+  }
   function canUseTimeIndex(criteria) {
     if (!criteria || criteria.mode === "all" || criteria.mode === "summary") return false;
     if (criteria.q) return false;
-    if (criteria.once) return false;
-    if (criteria.sort === "rare") return false;
+    if (seenMax(criteria) != null) return false;
     const ranges = criteria.ranges || {};
     return !Object.values(ranges).some((range) => range && (range.min != null || range.max != null));
   }
   function fieldIndexPlan(criteria) {
-    if (!criteria || criteria.mode === "all" || criteria.regex || criteria.once || criteria.sort === "rare") {
+    if (!criteria || criteria.mode === "all" || seenMax(criteria) != null) {
       return null;
     }
     const ranges = criteria.ranges || {};
@@ -152,30 +169,35 @@
     row.searchText = [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventType].filter(Boolean).join(" ").toLowerCase();
     return row.searchText;
   }
+  function withSpan(criteria, latest) {
+    if (!criteria?.span || criteria.span === "custom") return criteria;
+    const bounds = spanBounds(criteria.span, latest);
+    if (bounds.start == null) return criteria;
+    return { ...criteria, start: bounds.start, end: bounds.end };
+  }
   function rowMatches(row, criteria) {
     if (!criteria.parsed) criteria.parsed = parseQuery(criteria.q || "");
     const parsed = criteria.parsed;
     if (parsed.text) {
       const haystack = searchHaystack(row);
-      if (criteria.regex) {
-        if (!criteria._regex) {
-          try {
-            criteria._regex = new RegExp(parsed.text, "i");
-          } catch {
-            criteria._regex = null;
-          }
+      if (criteria._regexSource !== parsed.text) {
+        criteria._regexSource = parsed.text;
+        try {
+          criteria._regex = new RegExp(parsed.text, "i");
+        } catch {
+          criteria._regex = null;
         }
-        const matched = criteria._regex ? criteria._regex.test(haystack) : haystack.includes(parsed.text.toLowerCase());
-        if (!matched) return false;
-      } else if (!haystack.includes(parsed.text.toLowerCase())) {
-        return false;
       }
+      const matched = criteria._regex ? criteria._regex.test(haystack) : haystack.includes(parsed.text.toLowerCase());
+      if (criteria._regex) criteria._regex.lastIndex = 0;
+      if (!matched) return false;
     }
-    if (parsed.clauses.length && !itemMatchesQuery(row, { text: "", clauses: parsed.clauses }, { regex: criteria.regex })) {
+    if (parsed.clauses.length && !itemMatchesQuery(row, { text: "", clauses: parsed.clauses })) {
       return false;
     }
     if (criteria.types?.length && !criteria.types.includes(row.eventType)) return false;
-    if (criteria.once && (row.domain_count || 0) > 1) return false;
+    const maxSeen = seenMax(criteria);
+    if (maxSeen != null && (row.domain_count || 0) > maxSeen) return false;
     if (criteria.start != null && criteria.end != null) {
       if (row.visitTime < criteria.start || row.visitTime > criteria.end) return false;
     }
@@ -189,12 +211,6 @@
   }
   function orderRows(rows, sort) {
     const copy = [...rows];
-    if (sort === "rare") {
-      copy.sort(
-        (a, b) => (a.domain_count || 0) - (b.domain_count || 0) || b.visitTime - a.visitTime
-      );
-      return copy;
-    }
     copy.sort((a, b) => sort === "asc" ? a.visitTime - b.visitTime : b.visitTime - a.visitTime);
     return copy;
   }
@@ -424,17 +440,18 @@
       const summary = await readSummary(db);
       const dbTotal = await requestResult(historyStore(db).count());
       if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
+      const active = withSpan(criteria, summary?.latest);
       let page = null;
-      const plan = fieldIndexPlan(criteria);
-      if (plan) page = await fieldPage(db, criteria, plan);
-      if (!page && canUseTimeIndex(criteria)) page = await indexedPage(db, criteria);
+      const plan = fieldIndexPlan(active);
+      if (plan) page = await fieldPage(db, active, plan);
+      if (!page && canUseTimeIndex(active)) page = await indexedPage(db, active);
       if (!page) {
         const rows = await loadRows(db);
         if (activeId !== id) {
           self.postMessage({ id, cancelled: true });
           return;
         }
-        page = cachedPage(rows, criteria, () => activeId === id);
+        page = cachedPage(rows, active, () => activeId === id);
       }
       if (!page || activeId !== id) {
         self.postMessage({ id, cancelled: true });

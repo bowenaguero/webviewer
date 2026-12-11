@@ -4,15 +4,15 @@ import { attachStats, buildStats } from './stats';
 describe('buildStats', () => {
   it('counts repeat URLs and domains', () => {
     const rows = [
-      { url: 'https://example.com/page1', domain: 'example.com', apexDomain: 'example.com', visitTime: 1 },
-      { url: 'https://example.com/page1', domain: 'example.com', apexDomain: 'example.com', visitTime: 2 },
+      { url: 'https://example.com/page1', domain: 'example.com', apexDomain: 'example.com', referrer: 'https://news.example', visitTime: 1 },
+      { url: 'https://example.com/page1', domain: 'example.com', apexDomain: 'example.com', referrer: 'https://news.example', visitTime: 2 },
       { url: 'https://example.com/page2', domain: 'example.com', apexDomain: 'example.com', visitTime: 3 },
-      { url: 'https://other.com/page', domain: 'other.com', apexDomain: 'other.com', visitTime: 4 },
+      { url: 'https://other.com/page', domain: 'other.com', apexDomain: 'other.com', referrer: 'https://news.example', visitTime: 4 },
     ].map((row) => ({ ...row }));
 
     const stats = buildStats(rows);
     rows.forEach((row) =>
-      attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats),
+      attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats),
     );
 
     expect(rows[0].url_count).toBe(2);
@@ -21,5 +21,7 @@ describe('buildStats', () => {
     expect(rows[0].domain_count).toBe(3);
     expect(rows[3].domain_count).toBe(1);
     expect(rows[0].domain_unique_urls).toBe(2);
+    expect(rows[0].referrer_count).toBe(3);
+    expect(rows[2].referrer_count).toBe(0);
   });
 });

@@ -5,12 +5,12 @@ import { Button } from '../../ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
 import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
 import { useCallback, useRef, useState } from 'react';
-import { Regex, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { mergeQuery, parseQuery, removeClause } from '@/lib/query';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 
 export default function SearchBar() {
-  const { search, setSearch, regex, setRegex } = useHistoryFilters();
+  const { search, setSearch } = useHistoryFilters();
   const { setPage } = useHistoryPagination();
   const freeText = parseQuery(search).text;
   const [inputValue, setInputValue] = useState(freeText);
@@ -64,11 +64,6 @@ export default function SearchBar() {
     [inputValue, search, setPage, setSearch],
   );
 
-  const handleRegex = useCallback(() => {
-    setRegex(!regex);
-    setPage(1);
-  }, [regex, setRegex, setPage]);
-
   return (
     <div className="flex w-full items-center gap-2">
       <div className="relative flex-1">
@@ -98,20 +93,6 @@ export default function SearchBar() {
           </IconTooltip>
         )}
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        aria-pressed={regex}
-        aria-label={regex ? 'Regex search on' : 'Regex search off'}
-        title={regex ? 'Regular expression search is on' : 'Search with a regular expression'}
-        onClick={handleRegex}
-        className={`h-11 shrink-0 border-white/20 px-3 md:h-10 ${
-          regex ? 'bg-[#3f3f4a] text-white' : 'bg-transparent text-[#d4d4d8]'
-        }`}
-      >
-        <Regex className="size-4" aria-hidden="true" />
-        Regex
-      </Button>
     </div>
   );
 }

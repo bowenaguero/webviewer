@@ -2,7 +2,6 @@
 
 import { memo, useRef } from 'react';
 import { GeistMono } from 'geist/font/mono';
-import ActionsMenu from './ActionsMenu';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
@@ -12,7 +11,7 @@ import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
 
 const HistoryCard = memo(function HistoryCard({ item }) {
-  const { search, regex, timeZone } = useHistoryFilters();
+  const { search, timeZone } = useHistoryFilters();
   const dialogRef = useRef(null);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
@@ -52,13 +51,11 @@ const HistoryCard = memo(function HistoryCard({ item }) {
           <TypeBadge eventType={item.eventType} />
           <span className={`truncate text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>{when}</span>
         </div>
-        <ActionsMenu event={item} />
       </div>
       <p className="mt-1 truncate text-sm text-gray-100">{title}</p>
       <HighlightedText
         text={item.url}
         query={search}
-        regex={regex}
         className={`mt-0.5 block truncate text-xs text-gray-300 ${GeistMono.className}`}
       />
       <dialog

@@ -18,46 +18,40 @@ test.describe('Mobile filters sheet', () => {
   });
 
   test('every control changes the results, and reset restores them', async ({ page }) => {
-    const sheet = await openFilters(page);
-    await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();
+    const newestDay = (await page.locator('article').first().innerText()).match(/\d{4}-\d{2}-\d{2}/)[0];
 
-    await sheet.getByRole('button', { name: 'Local' }).tap();
-    await sheet.getByRole('button', { name: 'Show 24 results' }).tap();
-    await expect(sheet).toBeHidden();
+    await page.getByRole('button', { name: 'View settings' }).tap();
+    await page.getByRole('button', { name: 'Local' }).tap();
     await expect(page.locator('article').first()).toContainText('EST');
     await expect(page.locator('article').first()).not.toContainText('UTC');
 
-    await openFilters(page);
-    await sheet.getByRole('button', { name: 'UTC' }).tap();
+    await page.getByRole('button', { name: 'UTC' }).tap();
     const beforeSort = await page.locator('article').first().innerText();
-    await sheet.getByRole('button', { name: 'Oldest' }).tap();
-    await sheet.getByRole('button', { name: 'Show 24 results' }).tap();
+    await page.getByRole('button', { name: 'Oldest' }).tap();
     await expect(page.locator('article').first()).not.toHaveText(beforeSort);
+    await page.getByRole('button', { name: 'View settings' }).tap();
 
-    await openFilters(page);
-    await sheet.getByRole('button', { name: 'Show 50 rows per page' }).tap();
-    await sheet.getByRole('button', { name: 'Show 24 results' }).tap();
+    await page.getByRole('button', { name: '15 per page' }).tap();
+    await page.getByRole('menuitem', { name: '50' }).tap();
     await expect(page.locator('article')).toHaveCount(24);
 
-    await openFilters(page);
-    await sheet.getByRole('button', { name: '7d' }).tap();
-    await expect(showButton(sheet)).not.toHaveText('Show 24 results');
-    const weekCount = await resultCount(sheet);
+    await page.getByRole('button', { name: 'Date range, All' }).tap();
+    await page.getByRole('button', { name: '7d' }).tap();
+    await expect.poll(() => listedCount(page)).toBeLessThan(24);
+    const weekCount = await listedCount(page);
     expect(weekCount).toBeGreaterThan(0);
-    expect(weekCount).toBeLessThan(24);
 
-    const newestDay = await sheet.getByLabel('To').inputValue();
-    await sheet.getByLabel('From').tap();
-    await sheet.getByLabel('From').fill(newestDay);
-    await sheet.getByLabel('To').tap();
-    await sheet.getByLabel('To').fill(newestDay);
-    await expect.poll(() => resultCount(sheet)).toBeLessThan(weekCount);
-    const dayCount = await resultCount(sheet);
-    expect(dayCount).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Date range, 7d' }).tap();
+    await page.getByRole('button', { name: 'Custom' }).tap();
+    await page.getByRole('textbox', { name: 'From', exact: true }).fill(newestDay);
+    await page.getByRole('textbox', { name: 'To', exact: true }).fill(newestDay);
+    await expect.poll(() => listedCount(page)).toBeLessThan(weekCount);
+    expect(await listedCount(page)).toBeGreaterThan(0);
 
-    await sheet.getByRole('button', { name: 'All' }).tap();
-    await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();
+    await page.getByRole('button', { name: 'All' }).tap();
+    await expect.poll(() => listedCount(page)).toBe(24);
 
+    const sheet = await openFilters(page);
     await sheet.getByRole('button', { name: 'Download', exact: true }).tap();
     await expect(sheet.getByRole('button', { name: 'Show 2 results' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Show 2 results' }).tap();
@@ -78,23 +72,38 @@ test.describe('Mobile filters sheet', () => {
     await expect(showButton(sheet)).not.toHaveText('Show 24 results');
     const keywordCount = await resultCount(sheet);
     expect(keywordCount).toBeGreaterThan(0);
-
     await sheet.getByRole('button', { name: 'Keyword', exact: true }).tap();
-    await sheet.getByRole('switch', { name: 'Seen once' }).tap();
-    await expect.poll(() => resultCount(sheet)).not.toBe(24);
-    expect(await resultCount(sheet)).toBeGreaterThan(0);
+    await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();
+    await showButton(sheet).tap();
 
+    await openFilters(page);
+    await sheet.getByRole('switch', { name: 'Rare hosts only' }).tap();
+    await expect(sheet.getByRole('spinbutton', { name: 'Times or fewer' })).toHaveValue('1');
+    await expect.poll(() => resultCount(sheet)).toBeLessThan(24);
+    await sheet.getByRole('spinbutton', { name: 'Times or fewer' }).fill('50');
+    await expect.poll(() => resultCount(sheet)).toBe(24);
+    await showButton(sheet).tap();
+    await expect(page.getByRole('button', { name: /Filters/ }).first()).toContainText('1');
+
+    await openFilters(page);
     await sheet.getByRole('button', { name: 'Reset filters' }).tap();
-    await expect(sheet.getByRole('button', { name: 'UTC', pressed: true })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: 'Newest', pressed: true })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: 'Show 15 rows per page', pressed: true })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: 'All', pressed: true })).toBeVisible();
-    await expect(sheet.getByRole('switch', { name: 'Seen once' })).toHaveAttribute('aria-checked', 'false');
     await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Show 24 results' }).tap();
     await expect(sheet).toBeHidden();
     await expect(page.locator('article')).toHaveCount(15);
     await expect(page.locator('article').first()).toContainText('UTC');
+    await expect(page.getByRole('button', { name: 'Date range, All' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '15 per page' })).toBeVisible();
+  });
+
+  test('the filters sheet does not stretch the results row', async ({ page }) => {
+    const row = page.locator('[data-results-row]');
+    const before = await row.boundingBox();
+    await page.getByRole('button', { name: 'Filters' }).tap();
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+    const after = await row.boundingBox();
+    expect(Math.abs(after.height - before.height)).toBeLessThan(2);
+    expect(Math.abs(after.width - before.width)).toBeLessThan(2);
   });
 });
 
@@ -113,4 +122,9 @@ function showButton(sheet) {
 async function resultCount(sheet) {
   const label = await showButton(sheet).innerText();
   return Number(label.match(/Show ([\d,]+)/)[1].replace(/,/g, ''));
+}
+
+async function listedCount(page) {
+  const text = await page.getByRole('status').innerText();
+  return Number(text.match(/([\d,]+)/)[1].replace(/,/g, ''));
 }
