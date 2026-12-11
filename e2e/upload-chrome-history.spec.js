@@ -172,8 +172,10 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByRole('img', { name: 'Chrome' })).toBeVisible();
     await expect(page.getByText('records')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Load a sample' })).toHaveCount(0);
     const view = page.getByRole('link', { name: 'View history', exact: true });
-    const wipe = page.getByRole('button', { name: 'Wipe saved history' });
+    const wipe = page.getByRole('button', { name: 'Start over', exact: true });
     const viewBox = await view.boundingBox();
     const wipeBox = await wipe.boundingBox();
     expect(Math.abs(viewBox.y - wipeBox.y)).toBeLessThan(8);
@@ -190,23 +192,22 @@ test.describe('Chrome History Upload', () => {
     await expect(page).not.toHaveURL(/\/viewer/);
   });
 
-  test('keeps saved history actions on the getting started row', async ({ page }) => {
+  test('restores the file summary and hides the intro actions', async ({ page }) => {
     await page.goto('/');
     await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
-    await page.goto('/');
+    await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
+    await page.reload();
 
-    const help = page.getByRole('main').getByRole('button', { name: 'Getting started' });
+    await expect(page.getByText('chrome-history.db')).toBeVisible();
+    await expect(page.getByText('records')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Load a sample' })).toHaveCount(0);
     const view = page.getByRole('link', { name: 'View saved history' });
-    const wipe = page.getByRole('button', { name: 'Wipe saved history' });
+    const startOver = page.getByRole('button', { name: 'Start over', exact: true });
     await expect(view).toBeVisible();
-    const [helpBox, viewBox, wipeBox] = await Promise.all([
-      help.boundingBox(),
-      view.boundingBox(),
-      wipe.boundingBox(),
-    ]);
-    expect(Math.abs(helpBox.y - viewBox.y)).toBeLessThan(8);
-    expect(Math.abs(viewBox.y - wipeBox.y)).toBeLessThan(8);
+    const [viewBox, startBox] = await Promise.all([view.boundingBox(), startOver.boundingBox()]);
+    expect(Math.abs(viewBox.y - startBox.y)).toBeLessThan(8);
   });
 
   test('explains an empty database and offers another file', async ({ page }) => {
@@ -229,19 +230,19 @@ test.describe('Chrome History Upload', () => {
     await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
 
-    await page.getByRole('button', { name: 'Wipe saved history' }).click();
+    await page.getByRole('button', { name: 'Start over', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('Wipe saved history?')).toBeVisible();
+    await expect(dialog.getByText('Start over?')).toBeVisible();
     await expect(dialog).not.toContainText(/original file/i);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Wipe saved history' }).click();
-    await dialog.getByRole('button', { name: 'Wipe saved history' }).click();
-    await expect(page.getByText('Saved history wiped.')).toBeVisible();
+    await page.getByRole('button', { name: 'Start over', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Start over', exact: true }).click();
+    await expect(page.getByText('Started over.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
 
@@ -282,10 +283,10 @@ test.describe('Chrome History Upload', () => {
     await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
 
-    await page.getByRole('button', { name: 'Wipe saved history' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Wipe saved history' }).click();
+    await page.getByRole('button', { name: 'Start over', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Start over', exact: true }).click();
 
-    const message = page.getByText('Saved history wiped.');
+    const message = page.getByText('Started over.');
     await expect(message).toBeVisible();
     await expect(message).toHaveClass(/opacity-0/);
     await expect(message).toBeHidden();
@@ -297,10 +298,10 @@ test.describe('Chrome History Upload', () => {
     await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
 
-    await page.getByRole('button', { name: 'Wipe saved history' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Wipe saved history' }).click();
+    await page.getByRole('button', { name: 'Start over', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Start over', exact: true }).click();
 
-    const message = page.getByText('Saved history wiped.');
+    const message = page.getByText('Started over.');
     await expect(message).toBeVisible();
     await expect(message).not.toHaveClass(/opacity-0/);
     await expect(message).toBeHidden();

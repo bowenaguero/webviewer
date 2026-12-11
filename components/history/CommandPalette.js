@@ -83,7 +83,7 @@ export default function CommandPalette() {
             destructive
             onSelect={() => run(() => document.querySelector('[data-wipe-trigger]')?.click())}
           >
-            Wipe saved history
+            Start over
           </PaletteItem>
           <PaletteItem icon={Eye} onSelect={() => run(() => setOnce(!once))}>
             {once ? 'Show every host' : 'Only hosts seen once'}
