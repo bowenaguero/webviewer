@@ -23,7 +23,7 @@ test.describe('Search Functionality', () => {
     await pageTwo.click();
     await expect(pageTwo).toHaveAttribute('aria-current', 'page');
 
-    await page.getByPlaceholder(/search/i).first().fill('github');
+    await page.getByPlaceholder(/search/i).first().fill('https');
     await page.waitForTimeout(1000);
 
     await expect(page.getByRole('button', { name: 'Page 1' })).toHaveAttribute(

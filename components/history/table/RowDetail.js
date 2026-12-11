@@ -55,9 +55,13 @@ function Field({ label, value, count, mono = false, copyLabel }) {
   return (
     <div className="grid grid-cols-1 gap-1 border-b border-white/5 py-2 sm:grid-cols-[7rem_1fr] sm:items-start sm:gap-3">
       <div className="text-xs text-gray-400">{label}</div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className={`min-w-0 break-all text-sm text-gray-100 ${mono ? 'font-mono' : ''}`}>{value}</span>
-        {shared && <span className="shrink-0 text-xs tabular-nums text-gray-400">{shared}</span>}
+      <div className="flex min-w-0 items-center gap-2">
+        <p className="min-w-0 flex-1 text-sm text-gray-100 md:flex-initial">
+          <span className={`break-all ${mono ? 'font-mono' : ''}`}>{value}</span>
+          {shared && (
+            <span className="ml-2 whitespace-nowrap text-xs tabular-nums text-gray-400">{shared}</span>
+          )}
+        </p>
         <CopyControl value={value} label={label} copyLabel={copyLabel} />
       </div>
     </div>

@@ -6,9 +6,11 @@ import { Suspense } from 'react';
 
 export default function ViewerPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <HistoryTable />
-    </Suspense>
+    <main className="flex flex-1 flex-col">
+      <Suspense fallback={<LoadingSpinner />}>
+        <HistoryTable />
+      </Suspense>
+    </main>
   );
 }
 
