@@ -9,6 +9,7 @@
  */
 
 import Database from 'better-sqlite3';
+import { createHash } from 'crypto';
 import { mkdirSync, readdirSync, rmSync, statSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -166,7 +167,8 @@ const CHROMIUM_SCHEMA = `
     tab_url TEXT,
     tab_referrer_url TEXT,
     mime_type TEXT,
-    original_mime_type TEXT
+    original_mime_type TEXT,
+    hash BLOB
   );
   CREATE TABLE downloads_url_chains (
     id INTEGER NOT NULL,
@@ -240,8 +242,8 @@ function writeChromium(fileName, internalUrls) {
   const insertDownload = db.prepare(
     `INSERT INTO downloads (
       guid, current_path, target_path, start_time, received_bytes, total_bytes,
-      state, end_time, referrer, tab_url, tab_referrer_url, mime_type, original_mime_type
-    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
+      state, end_time, referrer, tab_url, tab_referrer_url, mime_type, original_mime_type, hash
+    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertChain = db.prepare(
     'INSERT INTO downloads_url_chains (id, chain_index, url) VALUES (?, ?, ?)',
@@ -262,6 +264,7 @@ function writeChromium(fileName, internalUrls) {
       '',
       item.mime,
       item.mime,
+      createHash('sha256').update(item.file).digest(),
     );
     item.chain.forEach((url, chainIndex) => {
       insertChain.run(Number(info.lastInsertRowid), chainIndex, url);
