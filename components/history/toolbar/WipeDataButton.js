@@ -2,12 +2,19 @@
 
 import { Button } from '@/components/ui/button';
 import { CloseButton } from '@/components/ui/close-button';
+import TrackProgress from '@/components/fileupload/TrackProgress';
 import { cn } from '@/lib/utils';
 import db from '@/lib/db';
 import { Trash2 } from 'lucide-react';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { useRouter } from 'next/navigation';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+function paintFrame() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
 
 export default function WipeDataButton({
   label = 'Start over',
@@ -16,19 +23,55 @@ export default function WipeDataButton({
 }) {
   const router = useRouter();
   const dialogRef = useRef(null);
+  const clearingRef = useRef(false);
+  const statusRef = useRef(null);
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState(false);
   useDialogMotion(dialogRef);
 
-  const open = () => dialogRef.current?.showModal();
+  const open = () => {
+    setClearError(false);
+    dialogRef.current?.showModal();
+  };
   const close = () => closeDialog(dialogRef.current);
 
+  useEffect(() => {
+    if (clearing) statusRef.current?.focus();
+  }, [clearing]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    const onCancel = (event) => {
+      if (!clearingRef.current) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    dialog.addEventListener('cancel', onCancel, true);
+    return () => dialog.removeEventListener('cancel', onCancel, true);
+  }, []);
+
   const confirmWipe = async () => {
-    await db.history.clear();
-    await db.summary.clear();
+    if (clearingRef.current) return;
+    clearingRef.current = true;
+    setClearing(true);
+    try {
+      await paintFrame();
+      await db.history.clear();
+      await db.summary.clear();
+    } catch (error) {
+      console.error(error);
+      clearingRef.current = false;
+      setClearing(false);
+      setClearError(true);
+      return;
+    }
+
+    clearingRef.current = false;
+    setClearing(false);
     close();
     onWiped?.();
-    if (window.location.pathname !== '/') {
-      router.push('/');
-    }
+    if (window.location.pathname !== '/') router.push('/');
   };
 
   return (
@@ -54,6 +97,7 @@ export default function WipeDataButton({
         <CloseButton
           label="Close start over"
           onClick={close}
+          disabled={clearing}
           className="absolute right-3 top-3"
         />
         <h2 id="wipe-title" className="pr-12 text-base font-medium text-balance">
@@ -62,13 +106,33 @@ export default function WipeDataButton({
         <p id="wipe-description" className="mt-2 text-sm text-gray-400">
           This removes the parsed history stored in this browser.
         </p>
+        {clearing && (
+          <div ref={statusRef} tabIndex={-1} className="mt-4 outline-none">
+            <TrackProgress label="Clearing…" align="start" />
+          </div>
+        )}
+        {clearError && !clearing && (
+          <p className="mt-4 text-sm text-gray-300">
+            Couldn’t clear the saved history. Try again.
+          </p>
+        )}
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="outline" className="h-11 border-white/20 text-gray-100 md:h-9" onClick={close}>
+          <Button
+            variant="outline"
+            className="h-11 border-white/20 text-gray-100 md:h-9"
+            onClick={close}
+            disabled={clearing}
+          >
             Cancel
           </Button>
-          <Button variant="destructive" className="h-11 bg-red-600 text-white hover:bg-red-500 md:h-9" onClick={confirmWipe}>
+          <Button
+            variant="destructive"
+            className="h-11 bg-red-600 text-white hover:bg-red-500 md:h-9"
+            onClick={confirmWipe}
+            disabled={clearing}
+          >
             <Trash2 className="size-4" aria-hidden="true" />
-            Start over
+            {clearing ? 'Clearing…' : 'Start over'}
           </Button>
         </div>
       </dialog>

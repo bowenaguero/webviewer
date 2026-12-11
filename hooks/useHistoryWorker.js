@@ -1,20 +1,46 @@
 'use client';
 
 import db from '@/lib/db';
+import { createWriteQueue } from '@/lib/save-queue';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+const writeChunk = (items) => db.history.bulkAdd(items);
 
 export function useHistoryWorker() {
   const workerRef = useRef(null);
   const fileNameRef = useRef('');
+  const summaryRef = useRef(null);
+  const [queue] = useState(() => createWriteQueue(writeChunk));
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
   const [summary, setSummary] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [save, setSave] = useState({ active: false, saved: 0, total: 0, error: null });
+  const [summaryStored, setSummaryStored] = useState(false);
 
   useEffect(() => {
-    workerRef.current = new Worker('/historyParser.worker.js');
+    const storeSummary = (snap) => {
+      const next = summaryRef.current;
+      if (!snap.active && !snap.error && next && snap.saved > 0) {
+        db.summary
+          .put({ id: 'current', ...next })
+          .then(() => {
+            setSummaryStored(true);
+            setSave(snap);
+          })
+          .catch((err) => {
+            console.error(err);
+            setSave({ ...snap, error: 'save-failed' });
+          });
+        return;
+      }
+      setSave(snap);
+    };
+    const unsubscribe = queue.subscribe(storeSummary);
+    const worker = new Worker('/historyParser.worker.js');
+    workerRef.current = worker;
 
-    workerRef.current.onmessage = async (event) => {
+    worker.onmessage = (event) => {
       const { type, payload } = event.data;
 
       switch (type) {
@@ -23,13 +49,7 @@ export function useHistoryWorker() {
           break;
 
         case 'CHUNK':
-          try {
-            await db.history.bulkAdd(payload.items);
-          } catch (e) {
-            if (!e.message?.includes('Key already exists')) {
-              console.error('IndexedDB write error:', e);
-            }
-          }
+          queue.enqueue(payload.items, payload.totalRows);
           setProgress({
             stage: 'processing',
             message: `Processed ${payload.processedRows.toLocaleString()} rows...`,
@@ -44,8 +64,9 @@ export function useHistoryWorker() {
             ...(payload.summary || { total: payload.totalProcessed || 0 }),
             fileName: fileNameRef.current || null,
           };
-          await db.summary.put({ id: 'current', ...nextSummary });
+          summaryRef.current = nextSummary;
           setSummary(nextSummary);
+          storeSummary(queue.snapshot());
           setProgress({
             stage: 'complete',
             message: 'Ready',
@@ -68,26 +89,31 @@ export function useHistoryWorker() {
       }
     };
 
-    workerRef.current.onerror = (error) => {
-      console.error('Worker error:', error);
-      setError({ message: error.message || 'Worker error occurred' });
+    worker.onerror = (workerError) => {
+      console.error('Worker error:', workerError);
+      setError({ message: workerError.message || 'Worker error occurred' });
       setIsProcessing(false);
     };
 
     return () => {
-      workerRef.current?.terminate();
+      unsubscribe();
+      worker.terminate();
     };
-  }, []);
+  }, [queue]);
 
   const parseHistory = useCallback(async (file) => {
     if (!workerRef.current) return;
 
     fileNameRef.current = file?.name || '';
+    summaryRef.current = null;
+    setSummaryStored(false);
     setIsProcessing(true);
     setError(null);
     setSummary(null);
     setProgress({ stage: 'reading', message: 'Reading the file…', percent: 2 });
 
+    await queue.settle();
+    queue.reset();
     await db.history.clear();
     await db.summary.clear();
 
@@ -99,7 +125,7 @@ export function useHistoryWorker() {
       type: 'PARSE_HISTORY',
       payload: { data: uint8Array, wasmUrl },
     });
-  }, []);
+  }, [queue]);
 
   const cancel = useCallback(() => {
     workerRef.current?.postMessage({ type: 'CANCEL' });
@@ -108,19 +134,35 @@ export function useHistoryWorker() {
   }, []);
 
   const reset = useCallback(() => {
+    summaryRef.current = null;
+    queue.reset();
+    setSummaryStored(false);
+    setSave({ active: false, saved: 0, total: 0, error: null });
     setSummary(null);
     setProgress(null);
     setError(null);
     setIsProcessing(false);
-  }, []);
+  }, [queue]);
+
+  const cancelSave = useCallback(async () => {
+    summaryRef.current = null;
+    queue.reset();
+    await queue.settle();
+    await db.history.clear();
+    await db.summary.clear();
+    reset();
+  }, [queue, reset]);
 
   return {
     parseHistory,
     cancel,
+    cancelSave,
     reset,
     progress,
     error,
     summary,
     isProcessing,
+    save,
+    summaryStored,
   };
 }
