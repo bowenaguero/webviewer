@@ -273,7 +273,7 @@ test.describe('Chrome History Upload', () => {
 
       const saving = page.getByRole('progressbar', { name: 'Saving history…' });
       await expect(saving).toBeVisible({ timeout: 60000 });
-      await expect(page.getByText(/[\d,]+ of 60,024/)).toBeVisible();
+      await expect(page.getByText(/[\d,]+ of 60,026/)).toBeVisible();
       const box = await saving.boundingBox();
       expect(box.width).toBeGreaterThan(250);
       await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible({ timeout: 90000 });

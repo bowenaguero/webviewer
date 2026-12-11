@@ -8,6 +8,7 @@ import { IconTooltip } from '@/components/ui/close-button';
 import { formatTimestamp } from '@/lib/time';
 import { SEND_TO_PROVIDERS } from './config';
 import { useHistoryFilters } from '../context/HistoryContext';
+import RowContext from './RowContext';
 
 async function copyValue(value, label) {
   try {
@@ -98,10 +99,12 @@ export default function RowDetail({ item }) {
         mono
         copyLabel={item.referrer ? `Copy referrer ${item.referrer}` : undefined}
       />
+      <Field label="Arrived by" value={item.transition || ''} copyLabel="Copy transition" />
       <Field label="First seen" value={first} mono copyLabel="Copy first seen time" />
       <Field label="Last seen" value={last} mono copyLabel="Copy last seen time" />
       <Field label="Path" value={item.filePath || ''} mono copyLabel="Copy file path" />
       <Field label="URL" value={item.url || ''} count={item.url_count} mono copyLabel="Copy URL" />
+      <RowContext item={item} />
       <div className="flex flex-wrap gap-2 pt-3">
         {Object.entries(SEND_TO_PROVIDERS).map(([key, config]) => {
           const target = key === 'browserling' ? item.url : item.domain;

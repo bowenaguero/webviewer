@@ -16,6 +16,10 @@
         moz_places.title,
         moz_annos.content AS filePath,
         moz_annos.content AS eventEntity,
+        (SELECT visits.from_visit FROM moz_historyvisits AS visits
+          WHERE visits.place_id = moz_places.id AND visits.from_visit > 0
+          ORDER BY visits.visit_date DESC
+          LIMIT 1) AS fromVisit,
         'File path' AS eventEntityType,
         'Download' AS eventType,
         'Firefox' as browser
@@ -37,6 +41,9 @@
           moz_places.url,
           moz_places.title,
           moz_places.url as eventEntity,
+          moz_historyvisits.id AS visitId,
+          moz_historyvisits.from_visit AS fromVisit,
+          moz_historyvisits.visit_type AS transition,
           'URL' AS eventEntityType,
           'Visit' AS eventType,
           'Firefox' as browser
@@ -116,6 +123,9 @@
       urls.title,
       urls.url as eventEntity,
       visits.external_referrer_url as referrer,
+      visits.id AS visitId,
+      visits.from_visit AS fromVisit,
+      visits.transition AS transition,
       'URL' as eventEntityType,
       'Visit' as eventType,
       'Chromium' as browser
@@ -10198,6 +10208,47 @@
     "30d": 30 * 24 * 60 * 60 * 1e3
   };
 
+  // lib/browser-parser/transitions.js
+  var CHROMIUM_CORE_TYPES = {
+    0: "Link",
+    1: "Typed",
+    2: "Bookmark",
+    3: "Frame",
+    4: "Frame",
+    5: "Search",
+    6: "Typed",
+    7: "Form",
+    8: "Reload",
+    9: "Search",
+    10: "Search"
+  };
+  var CHROMIUM_CORE_MASK = 255;
+  var CHROMIUM_CLIENT_REDIRECT = 1073741824;
+  var CHROMIUM_SERVER_REDIRECT = 2147483648;
+  var FIREFOX_VISIT_TYPES = {
+    1: "Link",
+    2: "Typed",
+    3: "Bookmark",
+    4: "Frame",
+    5: "Redirect",
+    6: "Redirect",
+    7: "Download",
+    8: "Frame",
+    9: "Reload"
+  };
+  function chromiumTransition(raw) {
+    const value = Number(raw) >>> 0;
+    if (value & (CHROMIUM_CLIENT_REDIRECT | CHROMIUM_SERVER_REDIRECT)) return "Redirect";
+    return CHROMIUM_CORE_TYPES[value & CHROMIUM_CORE_MASK] || "Other";
+  }
+  function firefoxTransition(raw) {
+    return FIREFOX_VISIT_TYPES[Number(raw)] || "Other";
+  }
+  function describeTransition(raw, browser) {
+    if (raw == null) return "";
+    return browser === "Firefox" ? firefoxTransition(raw) : chromiumTransition(raw);
+  }
+
   // lib/browser-parser/processing.js
   var COLUMN_MAP = {
     lastVisitTime: "visitTime",
@@ -10273,6 +10324,12 @@
       } else if (column === "referrer") {
         if (value) historyObject.referrer = value;
         return;
+      } else if (column === "fromVisit") {
+        if (value > 0) historyObject.fromVisit = value;
+        return;
+      } else if (column === "visitId" || column === "transition") {
+        historyObject[column] = value;
+        return;
       } else if (column === "filePath" && value) {
         historyObject.filePath = value;
         historyObject.fileName = fileNameFromPath(value);
@@ -10283,6 +10340,9 @@
         historyObject.additionalFields[column] = value;
       }
     });
+    if (historyObject.transition != null) {
+      historyObject.transition = describeTransition(historyObject.transition, historyObject.browser);
+    }
     if (historyObject.eventType === "Download") {
       const pathValue = historyObject.filePath || historyObject.eventEntity;
       const name = historyObject.fileName || fileNameFromPath(pathValue);
