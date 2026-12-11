@@ -4,7 +4,10 @@ import Link from 'next/link';
 export default function Navbar() {
   return (
     <nav>
-      <Link href="/">
+      <Link
+        href="/"
+        className="-m-2 inline-block rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+      >
         <Image src="/v_logo.png" alt="Home" width={30} height={30} />
       </Link>
     </nav>

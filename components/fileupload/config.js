@@ -23,3 +23,60 @@ export const HELP_FILES = [
 
 export const HELP_CLOSED =
   'Copy the file while the browser is closed, or it may be locked or incomplete.';
+
+export const HELP_OS = ['Windows', 'macOS', 'Linux'];
+
+export const HELP_LOCATIONS = [
+  {
+    name: 'Chrome',
+    paths: {
+      Windows: '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History',
+      macOS: '~/Library/Application Support/Google/Chrome/Default/History',
+      Linux: '~/.config/google-chrome/Default/History',
+    },
+  },
+  {
+    name: 'Edge',
+    paths: {
+      Windows: '%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\History',
+      macOS: '~/Library/Application Support/Microsoft/Edge/Default/History',
+      Linux: '~/.config/microsoft-edge/Default/History',
+    },
+  },
+  {
+    name: 'Firefox',
+    paths: {
+      Windows: '%APPDATA%\\Mozilla\\Firefox\\Profiles\\<profile>\\places.sqlite',
+      macOS: '~/Library/Application Support/Firefox/Profiles/<profile>/places.sqlite',
+      Linux: '~/.mozilla/firefox/<profile>/places.sqlite',
+    },
+  },
+  {
+    name: 'Safari',
+    paths: { macOS: '~/Library/Safari/History.db' },
+  },
+  {
+    name: 'Brave',
+    paths: {
+      Windows: '%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Default\\History',
+      macOS: '~/Library/Application Support/BraveSoftware/Brave-Browser/Default/History',
+      Linux: '~/.config/BraveSoftware/Brave-Browser/Default/History',
+    },
+  },
+  {
+    name: 'Opera',
+    paths: {
+      Windows: '%APPDATA%\\Opera Software\\Opera Stable\\History',
+      macOS: '~/Library/Application Support/com.operasoftware.Opera/History',
+      Linux: '~/.config/opera/History',
+    },
+  },
+  {
+    name: 'Vivaldi',
+    paths: {
+      Windows: '%LOCALAPPDATA%\\Vivaldi\\User Data\\Default\\History',
+      macOS: '~/Library/Application Support/Vivaldi/Default/History',
+      Linux: '~/.config/vivaldi/Default/History',
+    },
+  },
+];

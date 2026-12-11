@@ -20,7 +20,7 @@ import {
   stageLabel,
 } from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
-import { ArrowRight, FlaskConical, FolderOpen, Upload } from 'lucide-react';
+import { ArrowRight, FileWarning, FlaskConical, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -254,7 +254,8 @@ const FileUpload = memo(function FileUpload() {
           'flex w-full items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px]',
           locked ? 'cursor-default' : 'cursor-pointer',
           dropzoneHeight,
-          showingFile && 'border-white/15',
+          showingFile ? 'border-white/15' : 'border-gray-500',
+          (failed || empty) && 'border-red-400/70',
           !locked && showingFile && 'hover:border-white/30',
           !locked && !showingFile && 'hover:border-blue-500 hover:bg-gray-900',
           isDragActive &&
@@ -295,6 +296,11 @@ const FileUpload = memo(function FileUpload() {
               </div>
               <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage)}</p>
             </div>
+          ) : failed || empty ? (
+            <>
+              <FileWarning className="size-10 text-red-300" aria-hidden="true" />
+              <p className="text-sm text-gray-300">Drop another file to try again</p>
+            </>
           ) : (
             <>
               <Upload className="size-10 text-gray-300" aria-hidden="true" />
