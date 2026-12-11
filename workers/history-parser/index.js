@@ -2,9 +2,33 @@
 // This is the source file that gets bundled to public/historyParser.worker.js
 
 import { WORKER_CHUNK_SIZE } from '../../lib/constants/browser';
-import { collectHistoryRows, estimateTotalRows } from '../../lib/browser-parser';
-import { summarizeRows } from '../../lib/upload-summary';
-import { buildStats, attachStats } from './stats';
+import { estimateTotalRows, historyRows } from '../../lib/browser-parser';
+import { createIndexBuilder, indexTransferables } from '../../lib/history-index';
+import { summarizeIndex } from '../../lib/history-index-query';
+import { addRowStats, attachStats, createStats } from './stats';
+
+const PASS_YIELD_ROWS = 50000;
+const MAX_INFLIGHT_CHUNKS = 16;
+
+let inflight = 0;
+let roomWaiter = null;
+
+const yieldToMessages = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const waitForRoom = () => {
+  if (inflight < MAX_INFLIGHT_CHUNKS || cancelRequested) return yieldToMessages();
+  return new Promise((resolve) => {
+    roomWaiter = resolve;
+  });
+};
+
+const releaseRoom = () => {
+  if (inflight < MAX_INFLIGHT_CHUNKS && roomWaiter) {
+    const resolve = roomWaiter;
+    roomWaiter = null;
+    resolve();
+  }
+};
 
 // Global SQL instance. The loader and wasm are copied from node_modules/sql.js
 // into public/ by scripts/build-worker.mjs so parsing never contacts a CDN.
@@ -46,103 +70,74 @@ const parseHistory = async (data, wasmUrl) => {
       },
     });
 
-    // PASS 1: Collect all rows
-    const allRows = [];
-    const collectedRows = collectHistoryRows(db, (transformed, index) => {
-      allRows.push(transformed);
-
-      if (index % 5000 === 0) {
-        const progress = Math.min(45, 5 + Math.round((index / totalRows) * 40));
+    // Pass 1 only counts. Rows are never held, so memory stays flat on huge files.
+    const stats = createStats();
+    let collected = 0;
+    for (const row of historyRows(db)) {
+      addRowStats(stats, row);
+      collected += 1;
+      if (collected % PASS_YIELD_ROWS === 0) {
         self.postMessage({
           type: 'PROGRESS',
           payload: {
             stage: 'collecting',
             message: 'Collecting history data...',
-            percent: progress,
-            processedRows: index,
+            percent: Math.min(45, 5 + Math.round((collected / totalRows) * 40)),
+            processedRows: collected,
             totalRows,
           },
         });
-      }
-    });
-
-    db.close();
-
-    self.postMessage({
-      type: 'PROGRESS',
-      payload: {
-        stage: 'stats',
-        message: 'Calculating statistics...',
-        percent: 50,
-        processedRows: collectedRows,
-        totalRows: collectedRows,
-      },
-    });
-
-    // Build statistics from all collected rows
-    const { urlStats, domainStats, apexDomainStats, referrerStats } = buildStats(allRows);
-
-    self.postMessage({
-      type: 'PROGRESS',
-      payload: {
-        stage: 'streaming',
-        message: 'Processing results...',
-        percent: 55,
-        processedRows: 0,
-        totalRows: allRows.length,
-      },
-    });
-
-    // PASS 2: Stream rows with stats attached
-    let streamedRows = 0;
-    let chunk = [];
-
-    for (const row of allRows) {
-      attachStats(row, urlStats, domainStats, apexDomainStats, referrerStats);
-      chunk.push(row);
-      streamedRows++;
-
-      if (chunk.length >= WORKER_CHUNK_SIZE) {
-        const progress = Math.min(99, 55 + Math.round((streamedRows / allRows.length) * 44));
-
-        self.postMessage({
-          type: 'CHUNK',
-          payload: {
-            items: chunk,
-            progress,
-            processedRows: streamedRows,
-            totalRows: allRows.length,
-          },
-        });
-
-        chunk = [];
-
-        // Yield so a cancel message can land, then stop the stream.
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await yieldToMessages();
         if (cancelRequested) return;
       }
     }
 
-    // Send remaining items
-    if (chunk.length > 0) {
+    // Pass 2 re-reads the file, attaches the counts, and streams chunks to be saved.
+    const builder = createIndexBuilder();
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    let streamedRows = 0;
+    let chunk = [];
+
+    const flush = async () => {
+      inflight += 1;
       self.postMessage({
         type: 'CHUNK',
         payload: {
           items: chunk,
-          progress: 99,
+          progress: Math.min(99, 50 + Math.round((streamedRows / collected) * 49)),
           processedRows: streamedRows,
-          totalRows: allRows.length,
+          totalRows: collected,
         },
       });
-    }
+      chunk = [];
+      await waitForRoom();
+    };
 
-    self.postMessage({
-      type: 'COMPLETE',
-      payload: {
-        totalProcessed: streamedRows,
-        summary: summarizeRows(allRows),
+    for (const row of historyRows(db)) {
+      attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
+      streamedRows += 1;
+      row.id = streamedRows;
+      builder.add(row, row.id);
+      chunk.push(row);
+      if (chunk.length >= WORKER_CHUNK_SIZE) {
+        await flush();
+        if (cancelRequested) return;
+      }
+    }
+    if (chunk.length > 0) await flush();
+    if (cancelRequested) return;
+
+    db.close();
+
+    const index = builder.finish(stamp);
+    const summary = summarizeIndex(index);
+    self.postMessage(
+      {
+        type: 'COMPLETE',
+        payload: { totalProcessed: streamedRows, summary: { ...summary, stamp }, index },
       },
-    });
+      indexTransferables(index),
+    );
   } catch (error) {
     let message = error.message;
 
@@ -165,8 +160,13 @@ let cancelRequested = false;
 self.onmessage = function(event) {
   const { type, payload } = event.data;
 
-  if (type === 'PARSE_HISTORY') {
+  if (type === 'CHUNK_SAVED') {
+    inflight = Math.max(0, inflight - 1);
+    releaseRoom();
+  } else if (type === 'PARSE_HISTORY') {
     cancelRequested = false;
+    inflight = 0;
+    roomWaiter = null;
     parseHistory(payload.data, payload.wasmUrl)
       .catch(err => {
         if (cancelRequested) return;
@@ -177,6 +177,8 @@ self.onmessage = function(event) {
       });
   } else if (type === 'CANCEL') {
     cancelRequested = true;
+    inflight = 0;
+    releaseRoom();
     self.postMessage({ type: 'CANCELLED' });
   }
 };

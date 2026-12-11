@@ -62,7 +62,7 @@ async function seedHistory(page, count) {
 }
 
 test.describe('Viewer scale', () => {
-  test('shows the first page of 100k visits from the index', async ({ page }) => {
+  test('builds the index for a 100k store once, then opens it quickly', async ({ page }) => {
     test.setTimeout(180000);
     await page.goto('/');
     await page.evaluate(async () => {
@@ -95,9 +95,14 @@ test.describe('Viewer scale', () => {
     await expect(page.locator('table tbody tr').first()).toBeVisible();
     const elapsed = Date.now() - started;
     const queryMs = Number(await page.locator('[data-query-ms]').getAttribute('data-query-ms'));
-    expect(queryMs).toBeLessThan(1500);
-    expect(elapsed).toBeLessThan(8000);
+    expect(queryMs).toBeLessThan(10000);
+    expect(elapsed).toBeLessThan(15000);
     await expect(page.getByRole('status')).toContainText('100,000 results');
+
+    await page.reload();
+    await expect(page.locator('table tbody tr').first()).toBeVisible();
+    const reopenedMs = Number(await page.locator('[data-query-ms]').getAttribute('data-query-ms'));
+    expect(reopenedMs).toBeLessThan(1500);
 
     const search = page.getByRole('textbox', { name: 'Search history' });
     await search.fill('host42.example.com/p/42');
