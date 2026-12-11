@@ -14,7 +14,7 @@ export function IconTooltip({ label, side = 'bottom', children }) {
   );
 }
 
-export function CloseButton({ label = 'Close', onClick, className }) {
+export function CloseButton({ label = 'Close', onClick, className, disabled = false }) {
   return (
     <Button
       type="button"
@@ -23,6 +23,7 @@ export function CloseButton({ label = 'Close', onClick, className }) {
       aria-label={label}
       title={label}
       onClick={onClick}
+      disabled={disabled}
       className={cn('size-11 shrink-0 text-gray-100 hover:bg-white/10 md:size-9', className)}
     >
       <X className="size-4" aria-hidden="true" />

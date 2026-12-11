@@ -44,12 +44,33 @@ dialog::backdrop {
   background: rgb(0 0 0 / 0.65);
 }
 
+@keyframes save-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@keyframes save-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.save-indeterminate {
+  width: 40%;
+  animation: save-slide 1.2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog,
   dialog::backdrop,
   .motion-safe {
     transition: none;
     animation: none;
+  }
+
+  .save-indeterminate {
+    width: 100%;
+    transform: none;
+    animation: save-pulse 1.4s ease-in-out infinite;
   }
 }
 
