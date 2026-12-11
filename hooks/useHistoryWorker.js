@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useHistoryWorker() {
   const workerRef = useRef(null);
+  const fileNameRef = useRef('');
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -38,11 +39,13 @@ export function useHistoryWorker() {
           });
           break;
 
-        case 'COMPLETE':
-          if (payload.summary) {
-            await db.summary.put({ id: 'current', ...payload.summary });
-          }
-          setSummary(payload.summary || { total: payload.totalProcessed || 0 });
+        case 'COMPLETE': {
+          const nextSummary = {
+            ...(payload.summary || { total: payload.totalProcessed || 0 }),
+            fileName: fileNameRef.current || null,
+          };
+          await db.summary.put({ id: 'current', ...nextSummary });
+          setSummary(nextSummary);
           setProgress({
             stage: 'complete',
             message: 'Ready',
@@ -51,6 +54,7 @@ export function useHistoryWorker() {
           });
           setIsProcessing(false);
           break;
+        }
 
         case 'CANCELLED':
           setProgress(null);
@@ -78,6 +82,7 @@ export function useHistoryWorker() {
   const parseHistory = useCallback(async (file) => {
     if (!workerRef.current) return;
 
+    fileNameRef.current = file?.name || '';
     setIsProcessing(true);
     setError(null);
     setSummary(null);

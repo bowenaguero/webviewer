@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
 
 export default function WipeDataButton({
-  label = 'Wipe saved history',
+  label = 'Start over',
   className = '',
   onWiped,
 }) {
@@ -52,15 +52,15 @@ export default function WipeDataButton({
         className="relative m-auto w-[min(22rem,calc(100%-2rem))] rounded-lg border border-gray-700 bg-gray-900 p-5 text-left text-gray-200"
       >
         <CloseButton
-          label="Close wipe confirmation"
+          label="Close start over"
           onClick={close}
           className="absolute right-3 top-3"
         />
         <h2 id="wipe-title" className="pr-12 text-base font-medium text-balance">
-          Wipe saved history?
+          Start over?
         </h2>
         <p id="wipe-description" className="mt-2 text-sm text-gray-400">
-          This removes the parsed copy stored in this browser.
+          This removes the parsed history stored in this browser.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="outline" className="h-11 border-white/20 text-gray-100 md:h-9" onClick={close}>
@@ -68,7 +68,7 @@ export default function WipeDataButton({
           </Button>
           <Button variant="destructive" className="h-11 bg-red-600 text-white hover:bg-red-500 md:h-9" onClick={confirmWipe}>
             <Trash2 className="size-4" aria-hidden="true" />
-            Wipe saved history
+            Start over
           </Button>
         </div>
       </dialog>
