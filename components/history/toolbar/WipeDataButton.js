@@ -57,8 +57,6 @@ export default function WipeDataButton({
     setClearing(true);
     try {
       await paintFrame();
-      const delay = Number(window.__WV_CLEAR_DELAY__) || 0;
-      if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
       await db.history.clear();
       await db.summary.clear();
     } catch (error) {
@@ -69,18 +67,11 @@ export default function WipeDataButton({
       return;
     }
 
-    const dialog = dialogRef.current;
-    dialog?.addEventListener(
-      'close',
-      () => {
-        clearingRef.current = false;
-        setClearing(false);
-        onWiped?.();
-        if (window.location.pathname !== '/') router.push('/');
-      },
-      { once: true },
-    );
+    clearingRef.current = false;
+    setClearing(false);
     close();
+    onWiped?.();
+    if (window.location.pathname !== '/') router.push('/');
   };
 
   return (

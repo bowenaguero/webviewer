@@ -7,19 +7,18 @@ import { useId } from 'react';
 // sweeps across the track. Reduced motion keeps a pulse instead of the sweep.
 export default function TrackProgress({
   label,
-  detail,
   saved = 0,
   total = 0,
   align = 'center',
+  children,
 }) {
   const labelId = useId();
   const measured = total > 0 && saved > 0;
-  const ratio = measured ? saved / total : 0;
-  const percent = measured ? Math.min(100, Math.max(ratio * 100, 0.5)) : 0;
-  const valueText = measured ? detail || `${saved.toLocaleString()} of ${total.toLocaleString()}` : undefined;
+  const percent = measured ? Math.min(100, Math.max((saved / total) * 100, 0.5)) : 0;
+  const detail = measured ? `${saved.toLocaleString()} of ${total.toLocaleString()}` : '';
 
   return (
-    <div className={align === 'start' ? 'w-full text-left' : 'mx-auto w-full max-w-sm text-center'}>
+    <div className={align === 'start' ? 'w-full text-left' : 'w-full max-w-sm text-center'}>
       <p id={labelId} className="text-sm text-gray-200" aria-live="polite">
         {label}
       </p>
@@ -29,7 +28,7 @@ export default function TrackProgress({
         aria-valuemin={measured ? 0 : undefined}
         aria-valuemax={measured ? total : undefined}
         aria-valuenow={measured ? saved : undefined}
-        aria-valuetext={valueText}
+        aria-valuetext={detail || undefined}
         className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
       >
         {measured ? (
@@ -41,8 +40,11 @@ export default function TrackProgress({
           <div className="save-indeterminate h-full bg-gray-200" />
         )}
       </div>
-      {measured && detail && (
-        <p className="mt-2 font-mono text-xs tabular-nums text-gray-400">{detail}</p>
+      {(detail || children) && (
+        <div className="mt-2 flex min-h-7 items-center justify-between gap-3">
+          <p className="font-mono text-xs tabular-nums text-gray-400">{detail}</p>
+          {children}
+        </div>
       )}
     </div>
   );

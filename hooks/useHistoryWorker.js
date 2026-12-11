@@ -4,11 +4,7 @@ import db from '@/lib/db';
 import { createWriteQueue } from '@/lib/save-queue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-async function writeChunk(items) {
-  const delay = typeof window !== 'undefined' ? Number(window.__WV_SAVE_DELAY__) || 0 : 0;
-  if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
-  await db.history.bulkAdd(items);
-}
+const writeChunk = (items) => db.history.bulkAdd(items);
 
 export function useHistoryWorker() {
   const workerRef = useRef(null);
@@ -148,9 +144,19 @@ export function useHistoryWorker() {
     setIsProcessing(false);
   }, [queue]);
 
+  const cancelSave = useCallback(async () => {
+    summaryRef.current = null;
+    queue.reset();
+    await queue.settle();
+    await db.history.clear();
+    await db.summary.clear();
+    reset();
+  }, [queue, reset]);
+
   return {
     parseHistory,
     cancel,
+    cancelSave,
     reset,
     progress,
     error,

@@ -3,7 +3,15 @@ import os from 'os';
 import path from 'path';
 import Database from 'better-sqlite3';
 import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad, getVisibleRowCount } from './helpers/fixtures.js';
+import {
+  fixtures,
+  buildLargeChromeHistory,
+  clearIndexedDB,
+  holdHistoryWrites,
+  waitForProcessingComplete,
+  waitForTableLoad,
+  getVisibleRowCount,
+} from './helpers/fixtures.js';
 
 test.describe('Chrome History Upload', () => {
   test.beforeEach(async ({ page }) => {
@@ -246,37 +254,87 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
 
-  test('shows a moving save bar while writes are still finishing', async ({ page }) => {
-    await page.addInitScript(() => {
-      window.__WV_SAVE_DELAY__ = 700;
+  test.describe('large history', () => {
+    test.setTimeout(120000);
+    let largeFile;
+
+    test.beforeAll(() => {
+      largeFile = buildLargeChromeHistory(60000);
     });
+
+    test.afterAll(() => {
+      rmSync(path.dirname(largeFile), { recursive: true, force: true });
+    });
+
+    test('shows a full-width save bar with a running count while writes finish', async ({ page }) => {
+      await page.goto('/');
+      await page.locator('input[type="file"]').setInputFiles(largeFile);
+
+      const saving = page.getByRole('progressbar', { name: 'Saving history…' });
+      await expect(saving).toBeVisible({ timeout: 60000 });
+      await expect(page.getByText(/[\d,]+ of 60,024/)).toBeVisible();
+      const box = await saving.boundingBox();
+      expect(box.width).toBeGreaterThan(250);
+      await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible({ timeout: 90000 });
+      await expect(saving).toBeHidden();
+    });
+
+    test('cancels a save in progress and returns to the upload screen', async ({ page }) => {
+      await page.goto('/');
+      await page.locator('input[type="file"]').setInputFiles(largeFile);
+
+      await expect(page.getByRole('progressbar', { name: 'Saving history…' })).toBeVisible({ timeout: 60000 });
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+      await expect(page.getByText('Save cancelled.')).toBeVisible();
+      await expect(page.getByText('Drop a browser history file')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Load a sample' })).toBeVisible();
+      await page.reload();
+      await expect(page.getByText('Drop a browser history file')).toBeVisible();
+      await expect(page.getByText(/didn.t finish/)).toHaveCount(0);
+    });
+  });
+
+  test('offers a fresh start after a reload interrupts a save', async ({ page }) => {
     await page.goto('/');
     await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const request = indexedDB.open('browserHistory');
+          request.onsuccess = () => {
+            const transaction = request.result.transaction('summary', 'readwrite');
+            transaction.objectStore('summary').clear();
+            transaction.oncomplete = () => {
+              request.result.close();
+              resolve();
+            };
+          };
+        }),
+    );
+    await page.reload();
 
-    const saving = page.getByRole('progressbar', { name: 'Saving history…' });
-    await expect(saving).toBeVisible();
-    await expect(page.getByText('Saving history…')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
-    await expect(saving).toBeHidden();
+    await expect(page.getByText('Saving didn’t finish. Start over and try the file again.')).toBeVisible();
+    await page.getByRole('button', { name: 'Start over', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Start over', exact: true }).click();
+    await expect(page.getByText('Started over.')).toBeVisible();
   });
 
   test('shows clearing progress and keeps the dialog open until it finishes', async ({ page }) => {
-    await page.addInitScript(() => {
-      window.__WV_CLEAR_DELAY__ = 800;
-    });
     await page.goto('/');
     await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
 
     await page.getByRole('button', { name: 'Start over', exact: true }).click();
     const dialog = page.getByRole('dialog');
+    await holdHistoryWrites(page, 1500);
     await dialog.getByRole('button', { name: 'Start over', exact: true }).click();
     const clearing = dialog.getByRole('button', { name: 'Clearing…' });
     await expect(clearing).toBeDisabled();
     await expect(dialog.getByRole('progressbar')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'Clearing…' }).click({ force: true });
     await expect(page.getByText('Started over.')).toBeVisible();
     await expect(dialog).toBeHidden();
   });
