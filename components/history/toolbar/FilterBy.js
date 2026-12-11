@@ -1,7 +1,7 @@
 'use client';
 
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useHistoryData,
   useHistoryFilters,
@@ -11,24 +11,34 @@ import { Button } from '../../ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { Eye, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import EventTypeFilter from './EventTypeFilter';
+import SeenOnceSwitch from './SeenOnceSwitch';
 
 const SHEET_ID = 'mobile-filters';
 
-function Section({ title, hint, children }) {
+export const menuTriggerClass =
+  'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[#d4d4d8] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-9';
+
+function Section({ title, children }) {
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-medium text-[#f4f4f5]">{title}</h3>
-        {hint && <p className="text-xs text-[#c4c4cc]">{hint}</p>}
-      </div>
+      <h3 className="text-sm font-medium text-[#f4f4f5]">{title}</h3>
       {children}
     </section>
   );
 }
 
+function FilterBadge({ count }) {
+  if (!count) return null;
+  return (
+    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
+      {count}
+    </span>
+  );
+}
+
 function useActiveFilterCount() {
-  const { filteredEventTypes } = useHistoryFilters();
-  return (filteredEventTypes.value || []).length;
+  const { filteredEventTypes, seen } = useHistoryFilters();
+  return (filteredEventTypes.value || []).length + (seen != null ? 1 : 0);
 }
 
 const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
@@ -52,6 +62,15 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
   const activeCount = useActiveFilterCount();
   const narrowed = activeCount > 0 || sortBy !== 'desc' || itemsPerPage !== 15 || seen != null || Boolean(span);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const handleToggle = useCallback(
     (eventType) => {
       const next = selectedTypes.includes(eventType)
@@ -65,9 +84,9 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
 
   if (variant === 'mobile') {
     return (
-      <Button
-        variant="outline"
-        className="h-11 border-white/20 bg-transparent px-3 text-[#f4f4f5] hover:bg-white/10 md:hidden"
+      <button
+        type="button"
+        className={`${menuTriggerClass} md:hidden`}
         onClick={() => {
           const dialog = document.getElementById(SHEET_ID);
           if (!dialog || !(dialog instanceof HTMLDialogElement)) return;
@@ -77,12 +96,8 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
       >
         <SlidersHorizontal className="size-4" aria-hidden="true" />
         Filters
-        {activeCount > 0 && (
-          <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
-            {activeCount}
-          </span>
-        )}
-      </Button>
+        <FilterBadge count={activeCount} />
+      </button>
     );
   }
 
@@ -102,11 +117,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-medium text-[#f4f4f5]">Filters</h2>
-              {activeCount > 0 && (
-                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#3f3f4a] px-2 text-xs font-medium tabular-nums text-white">
-                  {activeCount}
-                </span>
-              )}
+              <FilterBadge count={activeCount} />
             </div>
             <div className="flex items-center">
               <Button
@@ -150,48 +161,42 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
   }
 
   return (
-    <>
-      <Button
-        variant="outline"
+    <div className="relative hidden md:block">
+      <button
+        type="button"
         aria-expanded={open}
         aria-controls="history-filters"
         onClick={() => setOpen((value) => !value)}
-        className="hidden h-9 gap-2 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:inline-flex"
+        className={menuTriggerClass}
       >
         <SlidersHorizontal className="size-4" aria-hidden="true" />
         Filters
-        {activeCount > 0 && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
-            {activeCount}
-          </span>
-        )}
-      </Button>
+        <FilterBadge count={activeCount} />
+      </button>
       {open && (
         <div
           id="history-filters"
-          className="relative order-last basis-full rounded-lg border border-white/15 bg-[#141418] p-4"
+          className="absolute right-0 top-full z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-3 shadow-xl"
         >
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-medium text-gray-100">Filters</h2>
             <CloseButton label="Close filters" onClick={() => setOpen(false)} />
           </div>
-          <Section title="Event type">
-            <EventTypeFilter
-              eventTypes={eventTypes}
-              selectedTypes={selectedTypes}
-              onToggle={handleToggle}
-              size="compact"
-            />
-          </Section>
+          <FilterSections
+            eventTypes={eventTypes}
+            selectedTypes={selectedTypes}
+            onToggle={handleToggle}
+            size="compact"
+          />
         </div>
       )}
-    </>
+    </div>
   );
 });
 
 function FilterSections({ eventTypes, selectedTypes, onToggle, size }) {
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       <Section title="Event type">
         <EventTypeFilter
           eventTypes={eventTypes}
@@ -199,6 +204,9 @@ function FilterSections({ eventTypes, selectedTypes, onToggle, size }) {
           onToggle={onToggle}
           size={size}
         />
+      </Section>
+      <Section title="Hosts">
+        <SeenOnceSwitch />
       </Section>
     </div>
   );

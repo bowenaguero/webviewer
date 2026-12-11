@@ -31,7 +31,8 @@ test.describe('Mobile filters sheet', () => {
     await expect(page.locator('article').first()).not.toHaveText(beforeSort);
     await page.getByRole('button', { name: 'View settings' }).tap();
 
-    await page.getByRole('button', { name: 'Show 50 rows per page' }).tap();
+    await page.getByRole('button', { name: '15 per page' }).tap();
+    await page.getByRole('menuitem', { name: '50' }).tap();
     await expect(page.locator('article')).toHaveCount(24);
 
     await page.getByRole('button', { name: 'Date range, All' }).tap();
@@ -75,13 +76,14 @@ test.describe('Mobile filters sheet', () => {
     await expect(sheet.getByRole('button', { name: 'Show 24 results' })).toBeVisible();
     await showButton(sheet).tap();
 
-    await page.getByRole('button', { name: /View settings/ }).tap();
-    await page.getByRole('switch', { name: 'Seen this many times or fewer' }).tap();
-    await expect(page.getByRole('spinbutton', { name: 'Times or fewer' })).toHaveValue('1');
-    await expect.poll(() => listedCount(page)).toBeLessThan(24);
-    await page.getByRole('spinbutton', { name: 'Times or fewer' }).fill('50');
-    await expect.poll(() => listedCount(page)).toBe(24);
-    await page.getByRole('button', { name: /View settings/ }).tap();
+    await openFilters(page);
+    await sheet.getByRole('switch', { name: 'Rare hosts only' }).tap();
+    await expect(sheet.getByRole('spinbutton', { name: 'Times or fewer' })).toHaveValue('1');
+    await expect.poll(() => resultCount(sheet)).toBeLessThan(24);
+    await sheet.getByRole('spinbutton', { name: 'Times or fewer' }).fill('50');
+    await expect.poll(() => resultCount(sheet)).toBe(24);
+    await showButton(sheet).tap();
+    await expect(page.getByRole('button', { name: /Filters/ }).first()).toContainText('1');
 
     await openFilters(page);
     await sheet.getByRole('button', { name: 'Reset filters' }).tap();
@@ -91,7 +93,17 @@ test.describe('Mobile filters sheet', () => {
     await expect(page.locator('article')).toHaveCount(15);
     await expect(page.locator('article').first()).toContainText('UTC');
     await expect(page.getByRole('button', { name: 'Date range, All' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Show 15 rows per page', pressed: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '15 per page' })).toBeVisible();
+  });
+
+  test('the filters sheet does not stretch the results row', async ({ page }) => {
+    const row = page.locator('[data-results-row]');
+    const before = await row.boundingBox();
+    await page.getByRole('button', { name: 'Filters' }).tap();
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+    const after = await row.boundingBox();
+    expect(Math.abs(after.height - before.height)).toBeLessThan(2);
+    expect(Math.abs(after.width - before.width)).toBeLessThan(2);
   });
 });
 

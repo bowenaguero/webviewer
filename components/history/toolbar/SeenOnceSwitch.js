@@ -14,12 +14,11 @@ const SeenOnceSwitch = memo(function SeenOnceSwitch() {
         type="button"
         role="switch"
         aria-checked={active}
-        aria-label="Seen this many times or fewer"
         title={active ? `Showing hosts seen ${value} ${value === 1 ? 'time' : 'times'} or fewer` : 'Show every host'}
         onClick={() => setSeen(active ? null : value)}
         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-white/15 bg-[#1c1c22] px-3 text-left text-sm font-medium text-[#f4f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
       >
-        <span>Limit how often a host appears</span>
+        <span>Rare hosts only</span>
         <span
           className={`relative h-6 w-11 shrink-0 rounded-full ${active ? 'bg-[#d4d4d8]' : 'bg-[#3f3f4a]'}`}
           aria-hidden="true"
@@ -29,7 +28,7 @@ const SeenOnceSwitch = memo(function SeenOnceSwitch() {
           />
         </span>
       </button>
-      <label className="flex items-center gap-2 text-sm text-[#f4f4f5]">
+      <label className="flex items-center gap-2 text-sm text-[#d4d4d8]">
         <span>Seen</span>
         <input
           type="number"
@@ -40,7 +39,7 @@ const SeenOnceSwitch = memo(function SeenOnceSwitch() {
           value={value}
           aria-label="Times or fewer"
           onChange={(event) => setSeen(Math.max(1, Math.floor(Number(event.target.value)) || 1))}
-          className="h-11 w-16 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-center tabular-nums text-[#f4f4f5] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+          className="h-9 w-14 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-center text-sm tabular-nums text-[#f4f4f5] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
         />
         <span>times or fewer</span>
       </label>

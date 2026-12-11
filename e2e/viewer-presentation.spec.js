@@ -41,6 +41,7 @@ test.describe('Viewer presentation', () => {
     const sheet = page.getByRole('dialog', { name: 'Filters' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Event type', { exact: true })).toBeVisible();
+    await expect(sheet.getByRole('switch', { name: 'Rare hosts only' })).toBeVisible();
     const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('transparent');
     expect(background).not.toBe('rgba(0, 0, 0, 0)');
@@ -48,6 +49,6 @@ test.describe('Viewer presentation', () => {
     await expect(sheet).toBeHidden();
     await page.getByRole('button', { name: 'View settings' }).click();
     await expect(page.getByRole('group', { name: 'Time zone' })).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'Seen this many times or fewer' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Row density' })).toBeVisible();
   });
 });

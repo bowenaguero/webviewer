@@ -48,6 +48,23 @@ test.describe('Viewer quick wins', () => {
     await expect(page.locator('mark').first()).toBeVisible();
   });
 
+  test('opens filters and page size without stretching the results row', async ({ page }) => {
+    const row = page.locator('[data-results-row]');
+    const before = await row.boundingBox();
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    const menu = page.locator('#history-filters');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveCSS('position', 'absolute');
+    const after = await row.boundingBox();
+    expect(Math.abs(after.height - before.height)).toBeLessThan(2);
+
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '15 per page' }).click();
+    await expect(page.getByRole('menu', { name: 'Rows per page' })).toBeVisible();
+    const withMenu = await row.boundingBox();
+    expect(Math.abs(withMenu.height - before.height)).toBeLessThan(2);
+  });
+
   test('shows the download file name and the chain URL', async ({ page }) => {
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
     await page.locator('#history-filters').getByText('Download', { exact: true }).click();

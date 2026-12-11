@@ -9,6 +9,7 @@ import { Download, MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
+import ItemsPerPage from './ItemsPerPage';
 import RangeMenu from './RangeMenu';
 import SearchBar from './SearchBar';
 import SettingsMenu from './SettingsMenu';
@@ -28,17 +29,18 @@ const ToolBar = memo(function ToolBar() {
           <RangeMenu />
           <SettingsMenu />
         </div>
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <p role="status" className="flex min-w-0 items-baseline gap-2">
-            <span className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
+        <div data-results-row className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
+            <p role="status" className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
               <CountUp value={totalCount} /> {totalCount === 1 ? 'result' : 'results'}
-            </span>
+            </p>
+            <ItemsPerPage />
             {timing && (
               <span className="hidden font-mono text-[11px] tabular-nums text-gray-600 md:inline" title="Time to paint this page">
                 {timing}
               </span>
             )}
-          </p>
+          </div>
           <div className="flex flex-wrap items-center gap-1">
             <FilterBy variant="mobile" />
             <FilterBy />
