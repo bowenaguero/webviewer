@@ -47,7 +47,7 @@
         const hit = urlCandidates(row.url).find((candidate) => urls.has(candidate));
         if (hit) return { kind: "url", value: hit };
       }
-      const host = normalizeHost(row.domainLower || row.domain);
+      const host = normalizeHost(row.domain);
       if (!host || host === "unknown") return null;
       if (ips.has(host)) return { kind: "ip", value: host };
       if (domains.size) {
@@ -197,33 +197,6 @@
     if (criteria?.once) return 1;
     return null;
   }
-  function canUseTimeIndex(criteria) {
-    if (!criteria || criteria.mode === "all" || criteria.mode === "summary") return false;
-    if (criteria.q || criteria.ioc) return false;
-    if (seenMax(criteria) != null) return false;
-    const ranges = criteria.ranges || {};
-    return !Object.values(ranges).some((range) => range && (range.min != null || range.max != null));
-  }
-  function fieldIndexPlan(criteria) {
-    if (!criteria || criteria.mode === "all" || criteria.ioc || seenMax(criteria) != null) {
-      return null;
-    }
-    const ranges = criteria.ranges || {};
-    if (Object.values(ranges).some((range) => range && (range.min != null || range.max != null))) {
-      return null;
-    }
-    const parsed = parseQuery(criteria.q || "");
-    if (parsed.text || parsed.clauses.length !== 1 || parsed.clauses[0].negate) return null;
-    const clause = parsed.clauses[0];
-    const value = clause.value.toLowerCase();
-    if (clause.field === "host" || clause.field === "domain") return { index: "domainLower", value };
-    if (clause.field === "apex") return { index: "apexLower", value };
-    if (clause.field === "ext") return { index: "ext", value };
-    if (clause.field === "type") {
-      return { index: "eventType", value: value.charAt(0).toUpperCase() + value.slice(1) };
-    }
-    return null;
-  }
   function searchHaystack(row) {
     if (row.searchText) return row.searchText;
     row.searchText = [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventType].filter(Boolean).join(" ").toLowerCase();
@@ -235,7 +208,7 @@
     if (bounds.start == null) return criteria;
     return { ...criteria, start: bounds.start, end: bounds.end };
   }
-  function rowMatches(row, criteria) {
+  function textMatches(row, criteria) {
     if (!criteria.parsed) criteria.parsed = parseQuery(criteria.q || "");
     const parsed = criteria.parsed;
     if (parsed.text) {
@@ -255,32 +228,312 @@
     if (parsed.clauses.length && !itemMatchesQuery(row, { text: "", clauses: parsed.clauses })) {
       return false;
     }
-    if (criteria.iocMatcher && !criteria.iocMatcher.match(row)) return false;
-    if (criteria.types?.length && !criteria.types.includes(row.eventType)) return false;
-    const maxSeen = seenMax(criteria);
-    if (maxSeen != null && (row.domain_count || 0) > maxSeen) return false;
+    return !criteria.iocMatcher || Boolean(criteria.iocMatcher.match(row));
+  }
+
+  // lib/history-index.js
+  var STAT_FIELDS = [
+    "url_count",
+    "domain_count",
+    "domain_unique_urls",
+    "apex_domain_count",
+    "apex_domain_unique_urls",
+    "apex_domain_unique_subdomains"
+  ];
+  var INDEX_VERSION = 1;
+  var ENTRY_CHUNK = 2e4;
+  var ENTRY_FIELDS = [
+    "url",
+    "title",
+    "domain",
+    "apexDomain",
+    "referrer",
+    "fileName",
+    "filePath",
+    "eventType",
+    "eventEntity",
+    "fileHash"
+  ];
+  function growable(Type) {
+    let data = new Type(1 << 16);
+    let length = 0;
+    return {
+      push(value) {
+        if (length === data.length) {
+          const next = new Type(length * 2);
+          next.set(data);
+          data = next;
+        }
+        data[length] = value;
+        length += 1;
+      },
+      finish: () => data.slice(0, length)
+    };
+  }
+  function interner() {
+    const codes = /* @__PURE__ */ new Map();
+    const names = [];
+    return {
+      names,
+      code(name) {
+        let code = codes.get(name);
+        if (code === void 0) {
+          code = names.length;
+          codes.set(name, code);
+          names.push(name);
+        }
+        return code;
+      }
+    };
+  }
+  function entryOf(row) {
+    const entry = {};
+    for (const field of ENTRY_FIELDS) if (row[field]) entry[field] = row[field];
+    if (entry.eventEntity === entry.url) delete entry.eventEntity;
+    if (row.additionalFields?.referrer) entry.additionalFields = { referrer: row.additionalFields.referrer };
+    return entry;
+  }
+  function entryKey(entry) {
+    let key = "";
+    for (const field of ENTRY_FIELDS) key += `${entry[field] || ""}`;
+    return key + (entry.additionalFields?.referrer || "");
+  }
+  function sortedOrder(times) {
+    let sorted = true;
+    for (let i = 1; i < times.length; i += 1) {
+      if (times[i] < times[i - 1]) {
+        sorted = false;
+        break;
+      }
+    }
+    if (sorted) return null;
+    const order = new Uint32Array(times.length);
+    for (let i = 0; i < order.length; i += 1) order[i] = i;
+    return order.sort((a, b) => times[a] - times[b] || a - b);
+  }
+  function reorder(column, order) {
+    if (!order) return column;
+    const next = new column.constructor(column.length);
+    for (let i = 0; i < order.length; i += 1) next[i] = column[order[i]];
+    return next;
+  }
+  function createIndexBuilder() {
+    const ids = growable(Uint32Array);
+    const times = growable(Float64Array);
+    const types = growable(Uint8Array);
+    const browsers = growable(Uint8Array);
+    const entryCodes = growable(Uint32Array);
+    const stats = Object.fromEntries(STAT_FIELDS.map((field) => [field, growable(Uint32Array)]));
+    const typeNames = interner();
+    const browserNames = interner();
+    const entryCodesByKey = /* @__PURE__ */ new Map();
+    const entries = [];
+    return {
+      add(row, id) {
+        const entry = entryOf(row);
+        const key = entryKey(entry);
+        let code = entryCodesByKey.get(key);
+        if (code === void 0) {
+          code = entries.length;
+          entryCodesByKey.set(key, code);
+          entries.push(entry);
+        }
+        ids.push(id);
+        times.push(Number.isFinite(row.visitTime) ? row.visitTime : 0);
+        types.push(typeNames.code(row.eventType || "Visit"));
+        browsers.push(browserNames.code(row.browser || ""));
+        entryCodes.push(code);
+        for (const field of STAT_FIELDS) stats[field].push(row[field] || 0);
+      },
+      finish(stamp) {
+        const time = times.finish();
+        const order = sortedOrder(time);
+        const columns = {
+          ids: reorder(ids.finish(), order),
+          visitTime: reorder(time, order),
+          type: reorder(types.finish(), order),
+          browser: reorder(browsers.finish(), order),
+          entry: reorder(entryCodes.finish(), order)
+        };
+        for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
+        return {
+          meta: {
+            version: INDEX_VERSION,
+            stamp,
+            count: time.length,
+            types: typeNames.names,
+            browsers: browserNames.names
+          },
+          columns,
+          entries
+        };
+      }
+    };
+  }
+  function indexRecords(index) {
+    const records = [{ id: "meta", ...index.meta, entryChunks: Math.ceil(index.entries.length / ENTRY_CHUNK) }];
+    for (const [name, data] of Object.entries(index.columns)) records.push({ id: `col:${name}`, data });
+    for (let chunk = 0; chunk * ENTRY_CHUNK < index.entries.length; chunk += 1) {
+      records.push({ id: `entries:${chunk}`, list: index.entries.slice(chunk * ENTRY_CHUNK, (chunk + 1) * ENTRY_CHUNK) });
+    }
+    return records;
+  }
+  function indexFromRecords(records) {
+    const byId = new Map(records.map((record) => [record.id, record]));
+    const meta = byId.get("meta");
+    if (!meta || meta.version !== INDEX_VERSION) return null;
+    const columns = {};
+    for (const name of ["ids", "visitTime", "type", "browser", "entry", ...STAT_FIELDS]) {
+      const record = byId.get(`col:${name}`);
+      if (!record) return null;
+      columns[name] = record.data;
+    }
+    const entries = [];
+    for (let chunk = 0; chunk < meta.entryChunks; chunk += 1) {
+      const record = byId.get(`entries:${chunk}`);
+      if (!record) return null;
+      for (const entry of record.list) entries.push(entry);
+    }
+    const { version, stamp, count, types, browsers } = meta;
+    return { meta: { version, stamp, count, types, browsers }, columns, entries };
+  }
+
+  // lib/history-index-query.js
+  function lowerBound(values, target) {
+    let low = 0;
+    let high = values.length;
+    while (low < high) {
+      const mid = low + high >>> 1;
+      if (values[mid] < target) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+  function upperBound(values, target) {
+    let low = 0;
+    let high = values.length;
+    while (low < high) {
+      const mid = low + high >>> 1;
+      if (values[mid] <= target) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+  function entryFlags(index, criteria) {
+    const needsText = criteria.q || criteria.iocMatcher;
+    if (!needsText) return null;
+    const flags = new Uint8Array(index.entries.length);
+    const probe = { q: criteria.q, iocMatcher: criteria.iocMatcher };
+    for (let i = 0; i < flags.length; i += 1) {
+      if (textMatches(index.entries[i], probe)) flags[i] = 1;
+    }
+    return flags;
+  }
+  function typeMask(index, types) {
+    if (!types?.length) return null;
+    const mask = new Uint8Array(index.meta.types.length);
+    for (const type of types) {
+      const code = index.meta.types.indexOf(type);
+      if (code >= 0) mask[code] = 1;
+    }
+    return mask;
+  }
+  function activeRanges(index, ranges) {
+    const active = [];
+    for (const field of STAT_FIELDS) {
+      const range = ranges?.[field];
+      if (!range || range.min == null && range.max == null) continue;
+      active.push({
+        values: index.columns[field],
+        min: range.min == null ? -Infinity : range.min,
+        max: range.max == null ? Infinity : range.max
+      });
+    }
+    return active;
+  }
+  function matchPositions(index, criteria, flags) {
+    const { visitTime, type, entry } = index.columns;
+    let low = 0;
+    let high = index.meta.count;
     if (criteria.start != null && criteria.end != null) {
-      if (row.visitTime < criteria.start || row.visitTime > criteria.end) return false;
+      low = lowerBound(visitTime, criteria.start);
+      high = upperBound(visitTime, criteria.end);
     }
-    for (const [field, range] of Object.entries(criteria.ranges || {})) {
-      if (!range) continue;
-      const value = row[field];
-      if (range.min != null && value < range.min) return false;
-      if (range.max != null && value > range.max) return false;
+    const mask = typeMask(index, criteria.types);
+    const maxSeen = seenMax(criteria);
+    const seenValues = index.columns.domain_count;
+    const ranges = activeRanges(index, criteria.ranges);
+    const out = new Uint32Array(Math.max(high - low, 0));
+    let size = 0;
+    for (let i = low; i < high; i += 1) {
+      if (mask && !mask[type[i]]) continue;
+      if (flags && !flags[entry[i]]) continue;
+      if (maxSeen != null && seenValues[i] > maxSeen) continue;
+      let inRange = true;
+      for (const range of ranges) {
+        const value = range.values[i];
+        if (value < range.min || value > range.max) {
+          inRange = false;
+          break;
+        }
+      }
+      if (inRange) {
+        out[size] = i;
+        size += 1;
+      }
     }
-    return true;
+    return out.subarray(0, size);
   }
-  function orderRows(rows, sort) {
-    const copy = [...rows];
-    copy.sort((a, b) => sort === "asc" ? a.visitTime - b.visitTime : b.visitTime - a.visitTime);
-    return copy;
+  function pagePositions(positions, { sort, page = 1, per = 15 }) {
+    const offset = (page - 1) * per;
+    const last = Math.min(positions.length, offset + per);
+    const picked = [];
+    if (sort === "asc") {
+      for (let i = offset; i < last; i += 1) picked.push(positions[i]);
+    } else {
+      for (let i = offset; i < last; i += 1) picked.push(positions[positions.length - 1 - i]);
+    }
+    return picked;
   }
-  function pageOf(rows, criteria) {
-    if (criteria.mode === "all") return rows;
-    const per = criteria.per || 15;
-    const page = criteria.page || 1;
-    const start = (page - 1) * per;
-    return rows.slice(start, start + per);
+  function pickPositions(positions, { sort }, limit) {
+    const take = Math.min(positions.length, limit);
+    const picked = new Array(take);
+    for (let i = 0; i < take; i += 1) {
+      picked[i] = sort === "asc" ? positions[i] : positions[positions.length - 1 - i];
+    }
+    return picked;
+  }
+  function countFlagged(index, flags) {
+    if (!flags) return 0;
+    const { entry } = index.columns;
+    let count = 0;
+    for (let i = 0; i < entry.length; i += 1) count += flags[entry[i]];
+    return count;
+  }
+  function summarizeIndex(index) {
+    const { type, browser, visitTime } = index.columns;
+    const typeCounts = new Array(index.meta.types.length).fill(0);
+    const browserCounts = new Array(index.meta.browsers.length).fill(0);
+    for (let i = 0; i < type.length; i += 1) {
+      typeCounts[type[i]] += 1;
+      browserCounts[browser[i]] += 1;
+    }
+    let browserName = null;
+    let best = 0;
+    browserCounts.forEach((count2, code) => {
+      if (index.meta.browsers[code] && count2 > best) {
+        browserName = index.meta.browsers[code];
+        best = count2;
+      }
+    });
+    const count = visitTime.length;
+    return {
+      total: count,
+      browser: browserName,
+      earliest: count ? visitTime[0] : null,
+      latest: count ? visitTime[count - 1] : null,
+      eventTypes: index.meta.types.map((name, code) => ({ type: name, count: typeCounts[code] })).filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count)
+    };
   }
 
   // lib/timeline.js
@@ -320,27 +573,33 @@
     const end = active.end == null ? summary.latest : Math.min(active.end, summary.latest);
     return end < start ? null : { start, end };
   }
-  function buildTimeline(rows, criteria, summary) {
+  function timelineGrid(criteria, summary) {
     const bounds = timelineBounds(criteria, summary);
-    if (!bounds) return emptyTimeline();
+    if (!bounds) return null;
     const bucketMs = chooseBucketMs(bounds.end - bounds.start);
     const start = Math.floor(bounds.start / bucketMs) * bucketMs;
     const length = Math.floor((bounds.end - start) / bucketMs) + 1;
+    return { bounds, bucketMs, start, length, active: withSpan(criteria, summary.latest) };
+  }
+  function buildIndexTimeline(index, criteria, summary) {
+    const grid = timelineGrid(criteria, summary);
+    if (!grid) return emptyTimeline();
+    const { bounds, bucketMs, start, length } = grid;
+    const active = { ...grid.active, start: bounds.start, end: bounds.end };
+    const positions = matchPositions(index, active, entryFlags(index, active));
     const counts = new Array(length).fill(0);
-    const active = { ...withSpan(criteria, summary.latest), parsed: null };
-    let total = 0;
-    for (const row of rows) {
-      if (typeof row.visitTime !== "number" || !rowMatches(row, active)) continue;
-      const index = Math.floor((row.visitTime - start) / bucketMs);
-      if (index < 0 || index >= length) continue;
-      counts[index] += 1;
-      total += 1;
+    const times = index.columns.visitTime;
+    for (let i = 0; i < positions.length; i += 1) {
+      counts[Math.floor((times[positions[i]] - start) / bucketMs)] += 1;
     }
-    return { start, end: bounds.end, bucketMs, counts, total };
+    return { start, end: bounds.end, bucketMs, counts, total: positions.length };
   }
 
   // workers/history-query/index.js
   var DB_NAME = "browserHistory";
+  var ALL_ROWS_CAP = 1e5;
+  var ALL_ROWS_BATCH = 5e3;
+  var SCAN_BATCH = 1e4;
   function openDatabase() {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME);
@@ -354,6 +613,13 @@
       request.onerror = () => reject(request.error);
     });
   }
+  function transactionDone(transaction) {
+    return new Promise((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
   function readSummary(db) {
     if (!db.objectStoreNames.contains("summary")) return Promise.resolve(null);
     const store = db.transaction("summary", "readonly").objectStore("summary");
@@ -364,161 +630,65 @@
     const store = db.transaction("summary", "readwrite").objectStore("summary");
     return requestResult(store.put(summary));
   }
-  function visitCursor(index, range, direction, onRow) {
-    return new Promise((resolve, reject) => {
-      const request = index.openCursor(range || null, direction);
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => {
-        const cursor = request.result;
-        if (!cursor) {
-          resolve();
-          return;
-        }
-        onRow(cursor.value);
-        cursor.continue();
-      };
-    });
-  }
-  function readPage(index, range, direction, offset, limit) {
-    return new Promise((resolve, reject) => {
-      const rows = [];
-      let skipped = 0;
-      const request = index.openCursor(range || null, direction);
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => {
-        const cursor = request.result;
-        if (!cursor || rows.length >= limit) {
-          resolve(rows);
-          return;
-        }
-        if (skipped < offset) {
-          skipped += 1;
-          cursor.continue();
-          return;
-        }
-        rows.push(cursor.value);
-        cursor.continue();
-      };
-    });
-  }
-  function timeRange(criteria) {
-    if (criteria.start == null || criteria.end == null) return null;
-    return IDBKeyRange.bound(criteria.start, criteria.end);
-  }
-  function typeTimeRange(type, criteria) {
-    const start = criteria.start == null ? 0 : criteria.start;
-    const end = criteria.end == null ? Number.MAX_SAFE_INTEGER : criteria.end;
-    return IDBKeyRange.bound([type, start], [type, end]);
-  }
   function historyStore(db) {
     return db.transaction("history", "readonly").objectStore("history");
   }
-  async function indexedPage(db, criteria) {
-    const direction = criteria.sort === "asc" ? "next" : "prev";
-    const offset = ((criteria.page || 1) - 1) * (criteria.per || 15);
-    const limit = criteria.per || 15;
-    const types = criteria.types || [];
+  async function readRows(db, ids) {
     const store = historyStore(db);
-    if (types.length === 1 && store.indexNames.contains("eventType+visitTime")) {
-      const range = typeTimeRange(types[0], criteria);
-      const total = await requestResult(store.index("eventType+visitTime").count(range));
-      const rows = await readPage(
-        historyStore(db).index("eventType+visitTime"),
-        range,
-        direction,
-        offset,
-        limit
-      );
-      return { rows, total };
-    }
-    if (types.length === 0 && store.indexNames.contains("visitTime")) {
-      const range = timeRange(criteria);
-      const total = await requestResult(
-        range ? store.index("visitTime").count(range) : store.index("visitTime").count()
-      );
-      const rows = await readPage(historyStore(db).index("visitTime"), range, direction, offset, limit);
-      return { rows, total };
-    }
-    return null;
+    return Promise.all(ids.map((id) => requestResult(store.get(id))));
   }
-  var cachedRows = null;
-  var loadingRows = null;
-  function loadRows(db) {
-    if (cachedRows) return Promise.resolve(cachedRows);
-    if (!loadingRows) {
-      loadingRows = requestResult(historyStore(db).getAll()).then((rows) => {
-        cachedRows = rows;
-        loadingRows = null;
-        return rows;
-      }).catch((error) => {
-        loadingRows = null;
-        throw error;
+  async function scanIndex(db) {
+    const builder = createIndexBuilder();
+    let after = null;
+    for (; ; ) {
+      const range = after == null ? null : IDBKeyRange.lowerBound(after, true);
+      const rows = await requestResult(historyStore(db).getAll(range, SCAN_BATCH));
+      for (const row of rows) builder.add(row, row.id);
+      if (rows.length < SCAN_BATCH) break;
+      after = rows[rows.length - 1].id;
+    }
+    return builder.finish(`scan-${Date.now()}`);
+  }
+  async function readStoredIndex(db) {
+    if (!db.objectStoreNames.contains("index")) return null;
+    const records = await requestResult(db.transaction("index", "readonly").objectStore("index").getAll());
+    return indexFromRecords(records);
+  }
+  async function storeIndex(db, index) {
+    if (!db.objectStoreNames.contains("index")) return;
+    const transaction = db.transaction("index", "readwrite");
+    const store = transaction.objectStore("index");
+    store.clear();
+    for (const record of indexRecords(index)) store.put(record);
+    await transactionDone(transaction);
+  }
+  var cached = null;
+  var loading = null;
+  function isCurrent(index, summary) {
+    if (!index || !summary) return false;
+    if (summary.stamp) return index.meta.stamp === summary.stamp;
+    return index.meta.count === summary.total;
+  }
+  async function loadIndex(db, summary) {
+    let index = await readStoredIndex(db);
+    if (!isCurrent(index, summary)) {
+      index = await scanIndex(db);
+      await storeIndex(db, index).catch(() => {
       });
     }
-    return loadingRows;
+    return index;
   }
-  async function fieldPage(db, criteria, plan) {
-    const store = historyStore(db);
-    if (!store.indexNames.contains(plan.index)) return null;
-    const exact = plan.index === "ext" || plan.index === "eventType";
-    const range = exact ? IDBKeyRange.only(plan.value) : IDBKeyRange.bound(plan.value, `${plan.value}\uFFFF`);
-    const rows = await requestResult(store.index(plan.index).getAll(range));
-    const matched = [];
-    for (const row of rows) {
-      if (criteria.start != null && criteria.end != null) {
-        if (row.visitTime < criteria.start || row.visitTime > criteria.end) continue;
-      }
-      if (criteria.types?.length && !criteria.types.includes(row.eventType)) continue;
-      matched.push(row);
+  async function getIndex(db, summary) {
+    if (isCurrent(cached, summary)) return cached;
+    if (!loading) {
+      loading = loadIndex(db, summary).then((index) => {
+        cached = index;
+        return index;
+      }).finally(() => {
+        loading = null;
+      });
     }
-    const ordered = orderRows(matched, criteria.sort || "desc");
-    return { rows: pageOf(ordered, criteria), total: ordered.length };
-  }
-  function cachedPage(rows, criteria, isCurrent) {
-    const matches = [];
-    for (let index = 0; index < rows.length; index += 1) {
-      if ((index & 2047) === 0 && !isCurrent()) return null;
-      if (rowMatches(rows[index], criteria)) matches.push(rows[index]);
-    }
-    if (!isCurrent()) return null;
-    const ordered = orderRows(matches, criteria.sort);
-    return { rows: pageOf(ordered, criteria), total: ordered.length };
-  }
-  async function buildSummary(db) {
-    const index = historyStore(db).index("visitTime");
-    const types = /* @__PURE__ */ new Map();
-    const browsers = /* @__PURE__ */ new Map();
-    let total = 0;
-    let earliest = null;
-    let latest = null;
-    await visitCursor(index, null, "next", (row) => {
-      total += 1;
-      const type = row.eventType || "Visit";
-      types.set(type, (types.get(type) || 0) + 1);
-      if (row.browser) browsers.set(row.browser, (browsers.get(row.browser) || 0) + 1);
-      if (typeof row.visitTime === "number") {
-        if (earliest == null || row.visitTime < earliest) earliest = row.visitTime;
-        if (latest == null || row.visitTime > latest) latest = row.visitTime;
-      }
-    });
-    let browser = null;
-    let best = 0;
-    for (const [name, count] of browsers) {
-      if (count > best) {
-        browser = name;
-        best = count;
-      }
-    }
-    const summary = {
-      id: "current",
-      total,
-      browser,
-      earliest,
-      latest,
-      eventTypes: [...types.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count)
-    };
-    await writeSummary(db, summary);
-    return summary;
+    return loading;
   }
   var cachedMatcher = null;
   async function iocMatcherFor(db, ioc) {
@@ -531,6 +701,51 @@
     cachedMatcher = { version: record.version, matcher: createMatcher(record.iocs) };
     return cachedMatcher.matcher;
   }
+  async function readAllRows(db, ids) {
+    const rows = [];
+    for (let start = 0; start < ids.length; start += ALL_ROWS_BATCH) {
+      rows.push(...await readRows(db, ids.slice(start, start + ALL_ROWS_BATCH)));
+    }
+    return rows;
+  }
+  async function answer(db, criteria) {
+    let summary = await readSummary(db);
+    if (criteria.mode === "summary" && summary) return { summary };
+    const index = await getIndex(db, summary);
+    if (!summary) {
+      summary = { ...summarizeIndex(index), stamp: index.meta.stamp };
+      await writeSummary(db, { id: "current", ...summary });
+    }
+    if (criteria.mode === "summary") return { summary };
+    if (criteria.mode === "warm") return { warm: true };
+    const active = withSpan(criteria, summary.latest);
+    active.iocMatcher = await iocMatcherFor(db, criteria.ioc);
+    if (criteria.mode === "count") {
+      const matcherFlags = entryFlags(index, { iocMatcher: active.iocMatcher });
+      return { count: countFlagged(index, matcherFlags) };
+    }
+    if (criteria.mode === "timeline") {
+      return { timeline: buildIndexTimeline(index, active, summary) };
+    }
+    const positions = matchPositions(index, active, entryFlags(index, active));
+    const toIds = (picked) => picked.map((position) => index.columns.ids[position]);
+    if (criteria.mode === "all") {
+      const ids2 = toIds(pickPositions(positions, active, ALL_ROWS_CAP));
+      return {
+        rows: await readAllRows(db, ids2),
+        total: positions.length,
+        truncated: positions.length > ALL_ROWS_CAP
+      };
+    }
+    const ids = toIds(pagePositions(positions, active));
+    return {
+      rows: await readRows(db, ids),
+      total: positions.length,
+      dbTotal: index.meta.count,
+      summary
+    };
+  }
+  var SUPERSEDABLE = /* @__PURE__ */ new Set(["page"]);
   var activeId = 0;
   self.onmessage = async (event) => {
     const { id, criteria, type } = event.data || {};
@@ -538,87 +753,25 @@
       activeId = 0;
       return;
     }
-    if (criteria?.mode === "warm") {
-      try {
-        const db = await openDatabase();
-        await loadRows(db);
-        self.postMessage({ id, result: { warm: true } });
-      } catch (error) {
-        self.postMessage({ id, error: error?.message || "History query failed" });
-      }
-      return;
-    }
-    if (criteria?.mode === "count") {
-      try {
-        const db = await openDatabase();
-        const [rows, matcher] = await Promise.all([loadRows(db), iocMatcherFor(db, criteria.ioc)]);
-        const count = matcher ? rows.filter((row) => matcher.match(row)).length : 0;
-        self.postMessage({ id, result: { count } });
-      } catch (error) {
-        self.postMessage({ id, error: error?.message || "IOC count failed" });
-      }
-      return;
-    }
-    if (criteria?.mode === "timeline") {
-      try {
-        const db = await openDatabase();
-        const summary = await readSummary(db) || await buildSummary(db);
-        const [rows, matcher] = await Promise.all([loadRows(db), iocMatcherFor(db, criteria.ioc)]);
-        const timeline = buildTimeline(rows, { ...criteria, iocMatcher: matcher }, summary);
-        self.postMessage({ id, result: { timeline } });
-      } catch (error) {
-        self.postMessage({ id, error: error?.message || "Timeline query failed" });
-      }
-      return;
-    }
-    activeId = id;
+    const supersedable = SUPERSEDABLE.has(criteria?.mode || "page");
+    if (supersedable) activeId = id;
+    let db = null;
     try {
-      const db = await openDatabase();
-      if (activeId !== id) {
+      db = await openDatabase();
+      const result = await answer(db, criteria || {});
+      if (supersedable && activeId !== id) {
         self.postMessage({ id, cancelled: true });
         return;
       }
-      if (criteria.mode === "summary") {
-        let summary2 = await readSummary(db);
-        if (!summary2) summary2 = await buildSummary(db);
-        if (activeId !== id) {
-          self.postMessage({ id, cancelled: true });
-          return;
-        }
-        self.postMessage({ id, result: { summary: summary2 } });
-        return;
-      }
-      const summary = await readSummary(db);
-      const dbTotal = await requestResult(historyStore(db).count());
-      if (cachedRows && cachedRows.length !== dbTotal) cachedRows = null;
-      const active = withSpan(criteria, summary?.latest);
-      active.iocMatcher = await iocMatcherFor(db, criteria.ioc);
-      let page = null;
-      const plan = fieldIndexPlan(active);
-      if (plan) page = await fieldPage(db, active, plan);
-      if (!page && canUseTimeIndex(active)) page = await indexedPage(db, active);
-      if (!page) {
-        const rows = await loadRows(db);
-        if (activeId !== id) {
-          self.postMessage({ id, cancelled: true });
-          return;
-        }
-        page = cachedPage(rows, active, () => activeId === id);
-      }
-      if (!page || activeId !== id) {
-        self.postMessage({ id, cancelled: true });
-        return;
-      }
-      self.postMessage({
-        id,
-        result: { ...page, dbTotal, summary: summary || null }
-      });
+      self.postMessage({ id, result });
     } catch (error) {
-      if (activeId !== id) {
+      if (supersedable && activeId !== id) {
         self.postMessage({ id, cancelled: true });
         return;
       }
       self.postMessage({ id, error: error?.message || "History query failed" });
+    } finally {
+      db?.close();
     }
   };
 })();
