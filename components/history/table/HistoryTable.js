@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { m } from '@/components/motion/m';
 import { Button } from '../../ui/button';
 import { ArrowDown, ArrowUp, FunnelX, Upload } from 'lucide-react';
@@ -97,9 +98,16 @@ function HistoryTableContent() {
   const { currentItems, totalCount, searching, queryMs, searchReady } = useHistoryData();
   const { clearFilters, sortBy, setSortBy } = useHistoryFilters();
   const { page, setPage, itemsPerPage } = useHistoryPagination();
+  const [focused, setFocused] = useState({ page, index: 0 });
+  const tabbableIndex = focused.page === page ? focused.index : 0;
+  const rowFocus = (index) => ({
+    tabbable: index === tabbableIndex,
+    onRowFocus: () => setFocused({ page, index }),
+  });
 
   return (
     <>
+      <h1 className="sr-only">Browser history</h1>
       <ViewerShortcuts />
       <CommandPalette />
       <div
@@ -118,12 +126,12 @@ function HistoryTableContent() {
         className="mx-auto mt-4 hidden w-full px-3 md:block md:w-[90%] md:px-0"
       >
       <div className="overflow-hidden rounded-md border border-white/8 bg-gray-950">
-        <Table containerClassName="overflow-visible">
+        <Table containerClassName="overflow-visible" role="treegrid" aria-label="Browser history">
           <TableHeader className="sticky top-0 z-20 bg-gray-950">
             <TableRow className="border-white/8 hover:bg-transparent">
               <TableHead
                 aria-sort={sortBy === 'asc' ? 'ascending' : 'descending'}
-                className={`${COL_WIDTHS.time} px-3 text-xs font-medium text-gray-500`}
+                className={`${COL_WIDTHS.time} px-3 text-xs font-medium text-gray-400`}
               >
                 <button
                   type="button"
@@ -139,13 +147,13 @@ function HistoryTableContent() {
                   <span className="sr-only">{sortBy === 'asc' ? 'oldest first' : 'newest first'}</span>
                 </button>
               </TableHead>
-              <TableHead className={`${COL_WIDTHS.type} px-2 text-xs font-medium text-gray-500`}>
+              <TableHead className={`${COL_WIDTHS.type} px-2 text-xs font-medium text-gray-400`}>
                 Type
               </TableHead>
-              <TableHead className={`${COL_WIDTHS.url} px-3 text-xs font-medium text-gray-500`}>
+              <TableHead className={`${COL_WIDTHS.url} px-3 text-xs font-medium text-gray-400`}>
                 URL
               </TableHead>
-              <TableHead className={`${COL_WIDTHS.title} px-3 text-xs font-medium text-gray-500`}>
+              <TableHead className={`${COL_WIDTHS.title} px-3 text-xs font-medium text-gray-400`}>
                 Title
               </TableHead>
             </TableRow>
@@ -162,6 +170,7 @@ function HistoryTableContent() {
                 <HistoryRow
                   key={`${item.url}-${item.visitTime}-${index}`}
                   item={item}
+                  {...rowFocus(index)}
                 />
               ))
             )}
@@ -170,7 +179,7 @@ function HistoryTableContent() {
         {totalCount === 0 && !searching && (
           <div className="px-4 py-10 text-center">
             <p className="text-sm text-gray-200">No rows match</p>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-400">
               Clear the query or filters to see the full history.
             </p>
             <ClearFiltersButton onClick={clearFilters} />
@@ -193,7 +202,7 @@ function HistoryTableContent() {
         ) : totalCount === 0 ? (
           <div className="rounded-lg border border-white/8 px-4 py-8 text-center">
             <p className="text-sm text-gray-200">No rows match</p>
-            <p className="mt-1 text-sm text-gray-500">Clear the query or filters to see the full history.</p>
+            <p className="mt-1 text-sm text-gray-400">Clear the query or filters to see the full history.</p>
             <ClearFiltersButton onClick={clearFilters} />
           </div>
         ) : (
@@ -201,6 +210,7 @@ function HistoryTableContent() {
             <HistoryCard
               key={`card-${item.url}-${item.visitTime}-${index}`}
               item={item}
+              {...rowFocus(index)}
             />
           ))
         )}

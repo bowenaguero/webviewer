@@ -29,13 +29,13 @@ const ToolBar = memo(function ToolBar() {
           <RangeMenu />
           <SettingsMenu />
         </div>
-        <div data-results-row className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div data-results-row className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
             <p role="status" className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
               <CountUp value={totalCount} /> {totalCount === 1 ? 'result' : 'results'}
             </p>
             {timing && (
-              <span className="font-mono text-[11px] tabular-nums text-gray-500" title="Time to paint this page">
+              <span className="hidden font-mono text-[11px] tabular-nums text-gray-400 sm:inline" title="Time to paint this page">
                 <span aria-hidden="true">· </span>
                 {timing}
               </span>

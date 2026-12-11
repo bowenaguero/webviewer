@@ -10,7 +10,7 @@ import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
 
-const HistoryCard = memo(function HistoryCard({ item }) {
+const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
   const { search, timeZone } = useHistoryFilters();
   const dialogRef = useRef(null);
   useDialogMotion(dialogRef);
@@ -25,7 +25,8 @@ const HistoryCard = memo(function HistoryCard({ item }) {
   return (
     <article
       data-history-row
-      tabIndex={0}
+      tabIndex={tabbable ? 0 : -1}
+      onFocus={onRowFocus}
       onClick={(event) => {
         if (event.target.closest('button, a, input, [role="menuitem"]')) return;
         openSheet();
@@ -44,7 +45,7 @@ const HistoryCard = memo(function HistoryCard({ item }) {
           moveHistoryRow(event.currentTarget, -1);
         }
       }}
-      className="cursor-pointer rounded-md border border-white/10 bg-[#121214] p-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400"
+      className="cursor-pointer rounded-md border border-white/10 bg-[#121214] p-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">

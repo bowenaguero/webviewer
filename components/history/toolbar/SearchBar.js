@@ -67,7 +67,7 @@ export default function SearchBar() {
   return (
     <div className="flex w-full items-center gap-2">
       <div className="relative flex-1">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
         <Input
           value={inputValue}
           id="history-search"
@@ -75,7 +75,7 @@ export default function SearchBar() {
           aria-label="Search history"
           title="Type host:example.com and it becomes a chip. Backspace in an empty box removes the last chip."
           onKeyDown={handleKeyDown}
-          className="h-11 rounded-md border border-white/10 bg-white/[0.03] pl-9 pr-9 text-sm text-gray-100 placeholder:text-gray-500 hover:border-white/20 focus-visible:border-gray-400 md:h-10"
+          className={`h-11 rounded-md border border-white/10 bg-white/[0.03] pl-9 text-sm text-gray-100 placeholder:text-gray-400 hover:border-white/20 focus-visible:border-gray-400 md:h-10 ${inputValue ? 'pr-9' : 'pr-3'}`}
           onChange={handleChange}
         />
         {inputValue && (

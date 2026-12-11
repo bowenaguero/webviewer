@@ -65,13 +65,13 @@ export default function CommandPalette() {
       <div className="flex items-center border-b border-white/10">
         <Command.Input
           placeholder="Type a command"
-          className="h-12 w-full bg-transparent px-3 text-sm outline-none placeholder:text-gray-500"
+          className="h-12 w-full bg-transparent px-3 text-sm outline-none placeholder:text-gray-400"
         />
         <CloseButton label="Close commands" onClick={() => setOpen(false)} className="mr-1" />
       </div>
       <Command.List className="max-h-80 overflow-y-auto p-2">
-        <Command.Empty className="px-2 py-3 text-sm text-gray-500">No commands</Command.Empty>
-        <Command.Group heading="Query" className="px-2 py-1 text-[11px] text-gray-500">
+        <Command.Empty className="px-2 py-3 text-sm text-gray-400">No commands</Command.Empty>
+        <Command.Group heading="Query" className="px-2 py-1 text-[11px] text-gray-400">
           <PaletteItem icon={Search} onSelect={() => run(() => document.getElementById('history-search')?.focus())}>
             Focus the search box
           </PaletteItem>
@@ -89,7 +89,7 @@ export default function CommandPalette() {
             {seen == null ? 'Only hosts seen 1 time or fewer' : 'Show every host'}
           </PaletteItem>
         </Command.Group>
-        <Command.Group heading="View" className="px-2 py-1 text-[11px] text-gray-500">
+        <Command.Group heading="View" className="px-2 py-1 text-[11px] text-gray-400">
           <PaletteItem icon={ArrowDownWideNarrow} onSelect={() => run(() => setSortBy('desc'))}>
             Sort newest first
           </PaletteItem>
@@ -102,7 +102,7 @@ export default function CommandPalette() {
           <PaletteItem onSelect={() => run(() => setPage(Math.max(1, page - 1)))}>Previous page</PaletteItem>
           <PaletteItem onSelect={() => run(() => setPage(page + 1))}>Next page</PaletteItem>
         </Command.Group>
-        <Command.Group heading="Share" className="px-2 py-1 text-[11px] text-gray-500">
+        <Command.Group heading="Share" className="px-2 py-1 text-[11px] text-gray-400">
           <PaletteItem icon={FileText} onSelect={() => exportAs('csv')}>Download results as CSV</PaletteItem>
           <PaletteItem icon={FileBraces} onSelect={() => exportAs('json')}>Download results as JSON</PaletteItem>
           <PaletteItem
