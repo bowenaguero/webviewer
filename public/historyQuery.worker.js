@@ -283,6 +283,62 @@
     return rows.slice(start, start + per);
   }
 
+  // lib/timeline.js
+  var TIMELINE_BUCKETS = 60;
+  var MINUTE = 60 * 1e3;
+  var HOUR = 60 * MINUTE;
+  var DAY = 24 * HOUR;
+  var BUCKET_STEPS = [
+    MINUTE,
+    2 * MINUTE,
+    5 * MINUTE,
+    10 * MINUTE,
+    15 * MINUTE,
+    30 * MINUTE,
+    HOUR,
+    2 * HOUR,
+    3 * HOUR,
+    6 * HOUR,
+    12 * HOUR,
+    DAY,
+    2 * DAY,
+    7 * DAY,
+    14 * DAY,
+    30 * DAY
+  ];
+  function chooseBucketMs(spanMs) {
+    const wanted = Math.max(spanMs, 0) / TIMELINE_BUCKETS;
+    return BUCKET_STEPS.find((step) => step >= wanted) ?? BUCKET_STEPS[BUCKET_STEPS.length - 1];
+  }
+  function emptyTimeline() {
+    return { start: 0, end: 0, bucketMs: MINUTE, counts: [], total: 0 };
+  }
+  function timelineBounds(criteria, summary) {
+    if (summary?.earliest == null || summary?.latest == null) return null;
+    const active = withSpan(criteria, summary.latest);
+    const start = active.start == null ? summary.earliest : Math.max(active.start, summary.earliest);
+    const end = active.end == null ? summary.latest : Math.min(active.end, summary.latest);
+    return end < start ? null : { start, end };
+  }
+  function buildTimeline(rows, criteria, summary) {
+    const bounds = timelineBounds(criteria, summary);
+    if (!bounds) return emptyTimeline();
+    const bucketMs = chooseBucketMs(bounds.end - bounds.start);
+    const start = Math.floor(bounds.start / bucketMs) * bucketMs;
+    const length = Math.floor((bounds.end - start) / bucketMs) + 1;
+    const counts = new Array(length).fill(0);
+    const active = { ...withSpan(criteria, summary.latest), parsed: null };
+    let total = 0;
+    for (const row of rows) {
+      if (typeof row.visitTime !== "number" || !rowMatches(row, active)) continue;
+      const index = Math.floor((row.visitTime - start) / bucketMs);
+      if (index < 0 || index >= length) continue;
+      counts[index] += 1;
+      total += 1;
+    }
+    return { start, end: bounds.end, bucketMs, counts, total };
+  }
+
   // workers/history-query/index.js
   var DB_NAME = "browserHistory";
   function openDatabase() {
@@ -500,6 +556,18 @@
         self.postMessage({ id, result: { count } });
       } catch (error) {
         self.postMessage({ id, error: error?.message || "IOC count failed" });
+      }
+      return;
+    }
+    if (criteria?.mode === "timeline") {
+      try {
+        const db = await openDatabase();
+        const summary = await readSummary(db) || await buildSummary(db);
+        const [rows, matcher] = await Promise.all([loadRows(db), iocMatcherFor(db, criteria.ioc)]);
+        const timeline = buildTimeline(rows, { ...criteria, iocMatcher: matcher }, summary);
+        self.postMessage({ id, result: { timeline } });
+      } catch (error) {
+        self.postMessage({ id, error: error?.message || "Timeline query failed" });
       }
       return;
     }
