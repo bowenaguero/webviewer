@@ -5,12 +5,14 @@ import { useEffect, useState } from 'react';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { useHistoryFilters, useHistoryPagination } from './context/HistoryContext';
+import { openIocSheet } from './ioc';
 import { useDensity } from './useDensity';
 import { CloseButton } from '@/components/ui/close-button';
 import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
   CircleQuestionMark,
+  Crosshair,
   Eraser,
   Eye,
   FileBraces,
@@ -84,6 +86,9 @@ export default function CommandPalette() {
             onSelect={() => run(() => document.querySelector('[data-wipe-trigger]')?.click())}
           >
             Start over
+          </PaletteItem>
+          <PaletteItem icon={Crosshair} onSelect={() => run(() => openIocSheet())}>
+            Open the IOC list
           </PaletteItem>
           <PaletteItem icon={Eye} onSelect={() => run(() => setSeen(seen == null ? 1 : null))}>
             {seen == null ? 'Only hosts seen 1 time or fewer' : 'Show every host'}

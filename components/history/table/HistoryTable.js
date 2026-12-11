@@ -94,9 +94,22 @@ function HistoryGate() {
   return <HistoryTableContent />;
 }
 
+function EmptyMessage({ iocOnly }) {
+  return (
+    <>
+      <p className="text-sm text-gray-200">{iocOnly ? 'Nothing here matches your IOC list' : 'No rows match'}</p>
+      <p className="mt-1 text-sm text-gray-400">
+        {iocOnly
+          ? 'Clear the filters, or turn off Show matching rows only, to see the full history.'
+          : 'Clear the query or filters to see the full history.'}
+      </p>
+    </>
+  );
+}
+
 function HistoryTableContent() {
   const { currentItems, totalCount, searching, queryMs, searchReady } = useHistoryData();
-  const { clearFilters, sortBy, setSortBy } = useHistoryFilters();
+  const { clearFilters, sortBy, setSortBy, iocOnly } = useHistoryFilters();
   const { page, setPage, itemsPerPage } = useHistoryPagination();
   const [focused, setFocused] = useState({ page, index: 0 });
   const tabbableIndex = focused.page === page ? focused.index : 0;
@@ -178,10 +191,7 @@ function HistoryTableContent() {
         </Table>
         {totalCount === 0 && !searching && (
           <div className="px-4 py-10 text-center">
-            <p className="text-sm text-gray-200">No rows match</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Clear the query or filters to see the full history.
-            </p>
+            <EmptyMessage iocOnly={iocOnly} />
             <ClearFiltersButton onClick={clearFilters} />
           </div>
         )}
@@ -201,8 +211,7 @@ function HistoryTableContent() {
           </div>
         ) : totalCount === 0 ? (
           <div className="rounded-lg border border-white/8 px-4 py-8 text-center">
-            <p className="text-sm text-gray-200">No rows match</p>
-            <p className="mt-1 text-sm text-gray-400">Clear the query or filters to see the full history.</p>
+            <EmptyMessage iocOnly={iocOnly} />
             <ClearFiltersButton onClick={clearFilters} />
           </div>
         ) : (

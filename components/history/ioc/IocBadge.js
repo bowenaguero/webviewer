@@ -1,0 +1,21 @@
+import { Crosshair } from 'lucide-react';
+
+export const IOC_KIND_LABELS = {
+  domain: 'Domain',
+  ip: 'IP address',
+  url: 'URL',
+  hash: 'File hash',
+};
+
+export default function IocBadge({ hit, className = '' }) {
+  if (!hit) return null;
+  return (
+    <span
+      title={`IOC match: ${IOC_KIND_LABELS[hit.kind]} ${hit.value}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-sm border border-fuchsia-300/45 bg-fuchsia-400/10 px-1.5 py-0.5 text-xs font-medium text-fuchsia-100 ${className}`}
+    >
+      <Crosshair className="size-3" aria-hidden="true" />
+      IOC
+    </span>
+  );
+}

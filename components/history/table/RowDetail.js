@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
 import { formatTimestamp } from '@/lib/time';
 import { SEND_TO_PROVIDERS } from './config';
+import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
+import { IOC_KIND_LABELS } from '../ioc';
 import RowContext from './RowContext';
 
 async function copyValue(value, label) {
@@ -71,6 +73,7 @@ function Field({ label, value, count, mono = false, copyLabel, copyable = true }
 
 export default function RowDetail({ item }) {
   const { timeZone } = useHistoryFilters();
+  const iocHit = useIocMatch(item);
   const first = item.domain_first_visit ? formatTimestamp(item.domain_first_visit, timeZone) : '';
   const last = item.domain_last_visit ? formatTimestamp(item.domain_last_visit, timeZone) : '';
   const host = item.domain && item.domain !== 'Unknown' ? item.domain : '';
@@ -78,6 +81,12 @@ export default function RowDetail({ item }) {
 
   return (
     <div className="text-gray-100">
+      <Field
+        label="IOC match"
+        value={iocHit ? `${IOC_KIND_LABELS[iocHit.kind]}: ${iocHit.value}` : ''}
+        mono
+        copyable={false}
+      />
       <Field
         label="Host"
         value={host}
@@ -99,6 +108,7 @@ export default function RowDetail({ item }) {
         mono
         copyLabel={item.referrer ? `Copy referrer ${item.referrer}` : undefined}
       />
+      <Field label="File hash" value={item.fileHash || ''} mono copyLabel="Copy file hash" />
       <Field label="Arrived by" value={item.transition || ''} copyable={false} />
       <Field label="Path" value={item.filePath || ''} mono copyLabel="Copy file path" />
       <Field label="URL" value={item.url || ''} count={item.url_count} mono copyLabel="Copy URL" />

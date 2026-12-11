@@ -106,6 +106,7 @@
         downloads.tab_referrer_url as tabReferrerUrl,
         downloads.mime_type as mimeType,
         downloads.original_mime_type as originalMimeType,
+        lower(hex(downloads.hash)) as fileHash,
         downloads.received_bytes as receivedBytes,
         downloads.total_bytes as totalBytes,
         'File path' AS eventEntityType,
@@ -10326,6 +10327,9 @@
         return;
       } else if (column === "fromVisit") {
         if (value > 0) historyObject.fromVisit = value;
+        return;
+      } else if (column === "fileHash") {
+        if (value) historyObject.fileHash = String(value).toLowerCase();
         return;
       } else if (column === "visitId" || column === "transition") {
         historyObject[column] = value;

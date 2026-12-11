@@ -5,7 +5,9 @@ import { GeistMono } from 'geist/font/mono';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
+import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
+import { IocBadge } from '../ioc';
 import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
@@ -13,6 +15,7 @@ import { formatTimestamp } from '@/lib/time';
 const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
   const { search, timeZone } = useHistoryFilters();
   const dialogRef = useRef(null);
+  const iocHit = useIocMatch(item);
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
@@ -48,13 +51,16 @@ const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
           moveHistoryRow(event.currentTarget, -1);
         }
       }}
-      className="cursor-pointer rounded-md border border-white/10 bg-[#121214] p-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
+      className={`cursor-pointer rounded-md border bg-[#121214] p-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200 ${
+        iocHit ? 'border-fuchsia-300/45' : 'border-white/10'
+      }`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <TypeBadge eventType={item.eventType} />
           <span className={`truncate text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>{when}</span>
         </div>
+        <IocBadge hit={iocHit} />
       </div>
       <p className="mt-1 truncate text-sm text-gray-100">{title}</p>
       <HighlightedText

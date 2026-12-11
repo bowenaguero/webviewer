@@ -4,7 +4,9 @@ import { memo, useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { TableCell, TableRow } from '../../ui/table';
 import { formatTimestamp } from '@/lib/time';
+import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
+import { IocBadge } from '../ioc';
 import { useDensity } from '../useDensity';
 import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
@@ -14,6 +16,7 @@ import TypeBadge from './TypeBadge';
 const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
   const { search, timeZone } = useHistoryFilters();
   const { density } = useDensity();
+  const iocHit = useIocMatch(item);
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
   const pad = density === 'comfortable' ? 'py-2.5' : 'py-1.5';
@@ -62,7 +65,9 @@ const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
         }`}
       >
         <TableCell
-          className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums text-gray-400 ${GeistMono.className}`}
+          className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums text-gray-400 ${GeistMono.className} ${
+            iocHit ? 'shadow-[inset_3px_0_0_#e879f9]' : ''
+          }`}
         >
           {when}
         </TableCell>
@@ -70,11 +75,14 @@ const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
           <TypeBadge eventType={item.eventType} />
         </TableCell>
         <TableCell className={`${COL_WIDTHS.url} px-3 ${pad}`}>
-          <HighlightedText
-            text={item.url}
-            query={search}
-            className={`block truncate text-[13px] text-gray-100 ${GeistMono.className}`}
-          />
+          <div className="flex items-center gap-2">
+            <HighlightedText
+              text={item.url}
+              query={search}
+              className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
+            />
+            <IocBadge hit={iocHit} />
+          </div>
         </TableCell>
         <TableCell className={`${COL_WIDTHS.title} px-3 ${pad}`}>
           <span className="block truncate text-sm text-gray-400" title={title}>
