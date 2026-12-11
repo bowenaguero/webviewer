@@ -19,6 +19,8 @@ import {
 } from '@/lib/time';
 import { parseViewState, serializeViewState } from '@/lib/view-state';
 import { appendClause } from '@/lib/query';
+import { pivotBounds } from '@/lib/chains';
+import { zoneDayKey } from '@/lib/timeline';
 import { useIocs, useLoadIocs } from '@/hooks/useIocs';
 
 const HistoryDataContext = createContext(null);
@@ -142,27 +144,63 @@ export function HistoryProvider({ children }) {
     const sort = typeof value === 'function' ? value(current.sort) : value;
     writeView({ sort, page: 1 });
   }, []);
-  const setStartDate = useCallback((value) => writeView({ from: calendarDayKey(value), page: 1 }), []);
-  const setEndDate = useCallback((value) => writeView({ to: calendarDayKey(value), page: 1 }), []);
+  const setStartDate = useCallback((value) => writeView({ from: calendarDayKey(value), win: null, page: 1 }), []);
+  const setEndDate = useCallback((value) => writeView({ to: calendarDayKey(value), win: null, page: 1 }), []);
   const setDateBounds = useCallback(
     (from, to) => writeView({
       from: from || null,
       to: to || null,
       span: from || to ? 'custom' : null,
+      win: null,
       page: 1,
     }),
     [],
   );
+  const timeWindowPatch = useCallback(
+    (start, end) => ({
+      win: { start, end },
+      from: zoneDayKey(start, timeZone),
+      to: zoneDayKey(end, timeZone),
+      span: 'custom',
+      page: 1,
+    }),
+    [timeZone],
+  );
+  const setTimeWindow = useCallback(
+    (start, end) => writeView(timeWindowPatch(start, end)),
+    [timeWindowPatch],
+  );
+  const showAround = useCallback(
+    (time, minutes) => {
+      const previous = window.location.search;
+      const { start, end } = pivotBounds(time, minutes);
+      const empty = parseViewState(new URLSearchParams());
+      writeView({
+        ...timeWindowPatch(start, end),
+        q: '',
+        types: [],
+        seen: null,
+        ioc: false,
+        ranges: empty.ranges,
+      });
+      return previous;
+    },
+    [timeWindowPatch],
+  );
+  const restoreSearch = useCallback((search) => {
+    window.history.replaceState(null, '', `${window.location.pathname}${search}${window.location.hash}`);
+    window.dispatchEvent(new Event(LOCATION_EVENT));
+  }, []);
   const setSpan = useCallback((span) => {
     if (!span || span === 'all') {
-      writeView({ span: null, from: null, to: null, page: 1 });
+      writeView({ span: null, from: null, to: null, win: null, page: 1 });
       return;
     }
     if (span === 'custom') {
-      writeView({ span: 'custom', page: 1 });
+      writeView({ span: 'custom', win: null, page: 1 });
       return;
     }
-    writeView({ span, from: null, to: null, page: 1 });
+    writeView({ span, from: null, to: null, win: null, page: 1 });
   }, []);
   const setSeen = useCallback((value) => {
     if (value == null || value === false) {
@@ -178,6 +216,7 @@ export function HistoryProvider({ children }) {
       from: null,
       to: null,
       span: null,
+      win: null,
       seen: null,
       ioc: false,
       once: false,
@@ -210,6 +249,7 @@ export function HistoryProvider({ children }) {
       from: null,
       to: null,
       span: null,
+      win: null,
       seen: null,
       ioc: false,
       ranges: empty.ranges,
@@ -247,6 +287,10 @@ export function HistoryProvider({ children }) {
       endDate,
       setEndDate,
       setDateBounds,
+      timeWindow: view.win,
+      setTimeWindow,
+      showAround,
+      restoreSearch,
       span: view.span,
       setSpan,
       seen: view.seen,
@@ -275,6 +319,10 @@ export function HistoryProvider({ children }) {
       endDate,
       setEndDate,
       setDateBounds,
+      view.win,
+      setTimeWindow,
+      showAround,
+      restoreSearch,
       view.span,
       setSpan,
       view.seen,

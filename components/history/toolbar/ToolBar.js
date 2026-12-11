@@ -7,6 +7,7 @@ import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { Crosshair, Download, MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
+import Timeline from '../timeline/Timeline';
 import { IocMenu, openIocSheet } from '../ioc';
 import { useIocMatchCount } from '@/hooks/useIocs';
 import FilterBy from './FilterBy';
@@ -53,6 +54,7 @@ const ToolBar = memo(function ToolBar() {
         </div>
       </div>
       <FilterChips />
+      <Timeline />
       <FilterBy variant="sheet" />
     </div>
   );

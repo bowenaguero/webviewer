@@ -303,6 +303,26 @@ export default function HelpMenu({ appearance = 'button' }) {
             browser.
           </p>
         </section>
+        <section className="border-t border-white/10 px-5 py-6">
+          <h3 className={SECTION_HEADING}>See when things happened</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">
+            The chart above the results, <span className="font-semibold text-gray-50">Activity over time</span>,
+            counts events in each slice of time. Tall bars are busy periods and flat stretches are
+            quiet ones. It follows your search and filters, so you can chart just the downloads or
+            just one site.
+          </p>
+          <p className="mt-2 text-base leading-7 text-gray-100">
+            Drag across the chart to show only that time. Keyboard users can focus the chart, hold
+            Shift with the arrow keys to select, and press Enter. Remove the time chip above the chart
+            to go back.
+          </p>
+          <h4 className="mt-6 text-base font-semibold text-gray-50">Everything around one event</h4>
+          <p className="mt-2 text-base leading-7 text-gray-100">
+            Open any row and choose <span className="font-semibold text-gray-50">Show everything
+            within</span> to list every event a few minutes either side of it. This clears your other
+            filters so nothing is hidden. Choose Undo to get them back.
+          </p>
+        </section>
       </dialog>
     </>
   );
