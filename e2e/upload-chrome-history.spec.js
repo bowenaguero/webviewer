@@ -55,6 +55,7 @@ test.describe('Chrome History Upload', () => {
     await expect(help.getByText('500k rows per event type.')).toHaveCount(0);
     await expect(help.getByText('host:example.com ext:zip')).toBeVisible();
     const chromePath = '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History';
+    await help.getByRole('button', { name: 'Windows', exact: true }).click();
     await expect(help.getByText(chromePath)).toBeVisible();
   });
 
@@ -366,6 +367,7 @@ test.describe('Chrome History Upload', () => {
     await page.goto('/');
     await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
     const path = '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History';
+    await page.getByRole('dialog').getByRole('button', { name: 'Windows', exact: true }).click();
     await page.getByRole('button', { name: 'Copy Chrome Windows path' }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(path);
   });

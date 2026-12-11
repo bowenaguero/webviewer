@@ -1,98 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { Button } from '@/components/ui/button';
 import { CloseButton, IconTooltip } from '@/components/ui/close-button';
 import { Check, CircleQuestionMark, Copy } from 'lucide-react';
 import { toast } from 'sonner';
+import Segmented from '@/components/history/toolbar/Segmented';
+import { detectOs } from '@/lib/platform';
 import { SEARCH_TAGS } from '@/lib/query';
-import { HELP_CLOSED, HELP_FILES } from './config';
+import { HELP_CLOSED, HELP_FILES, HELP_LOCATIONS, HELP_OS } from './config';
 
-const LOCATIONS = [
-  {
-    name: 'Chrome',
-    paths: [
-      {
-        os: 'Windows',
-        path: '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\History',
-      },
-      {
-        os: 'macOS',
-        path: '~/Library/Application Support/Google/Chrome/Default/History',
-      },
-    ],
-  },
-  {
-    name: 'Edge',
-    paths: [
-      {
-        os: 'Windows',
-        path: '%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\History',
-      },
-      {
-        os: 'macOS',
-        path: '~/Library/Application Support/Microsoft/Edge/Default/History',
-      },
-    ],
-  },
-  {
-    name: 'Firefox',
-    paths: [
-      {
-        os: 'Windows',
-        path: '%APPDATA%\\Mozilla\\Firefox\\Profiles\\<profile>\\places.sqlite',
-      },
-      {
-        os: 'macOS',
-        path: '~/Library/Application Support/Firefox/Profiles/<profile>/places.sqlite',
-      },
-    ],
-  },
-  {
-    name: 'Safari',
-    paths: [{ os: 'macOS', path: '~/Library/Safari/History.db' }],
-  },
-  {
-    name: 'Brave',
-    paths: [
-      {
-        os: 'Windows',
-        path: '%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Default\\History',
-      },
-      {
-        os: 'macOS',
-        path: '~/Library/Application Support/BraveSoftware/Brave-Browser/Default/History',
-      },
-    ],
-  },
-  {
-    name: 'Opera',
-    paths: [
-      {
-        os: 'Windows',
-        path: '%APPDATA%\\Opera Software\\Opera Stable\\History',
-      },
-      {
-        os: 'macOS',
-        path: '~/Library/Application Support/com.operasoftware.Opera/History',
-      },
-    ],
-  },
-  {
-    name: 'Vivaldi',
-    paths: [
-      {
-        os: 'Windows',
-        path: '%LOCALAPPDATA%\\Vivaldi\\User Data\\Default\\History',
-      },
-      {
-        os: 'macOS',
-        path: '~/Library/Application Support/Vivaldi/Default/History',
-      },
-    ],
-  },
-];
+const noSubscription = () => () => {};
+const detectedOs = () => detectOs(navigator.userAgent) ?? 'Windows';
+const defaultOs = () => 'Windows';
+
+function useInitialOs() {
+  return useSyncExternalStore(noSubscription, detectedOs, defaultOs);
+}
 
 function slashPieces(path) {
   const pieces = [];
@@ -155,6 +80,10 @@ function CopyPathButton({ path, name }) {
 
 export default function HelpMenu({ appearance = 'button' }) {
   const dialogRef = useRef(null);
+  const initialOs = useInitialOs();
+  const [chosenOs, setChosenOs] = useState(null);
+  const os = chosenOs ?? initialOs;
+  const browsers = HELP_LOCATIONS.filter((browser) => browser.paths[os]);
 
   const open = () => {
     const dialog = dialogRef.current;
@@ -221,7 +150,10 @@ export default function HelpMenu({ appearance = 'button' }) {
       <dialog
         ref={dialogRef}
         aria-labelledby="help-title"
-        className="fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(32rem,100vw)] overflow-y-auto overscroll-contain border-l border-white/10 bg-gray-950 p-0 text-left text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
+        onClick={(event) => {
+          if (event.target === dialogRef.current) close();
+        }}
+        className="fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(32rem,100vw)] overflow-y-auto overscroll-contain border-l border-white/10 bg-gray-950 p-0 text-left text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-w-none max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-5 py-3">
           <h2 id="help-title" className="text-lg font-semibold text-gray-50">
@@ -257,24 +189,33 @@ export default function HelpMenu({ appearance = 'button' }) {
             ))}
           </ul>
           <p className="mt-4 text-base font-medium leading-7 text-gray-50">{HELP_CLOSED}</p>
-          <div className="mt-6 space-y-5">
-            {LOCATIONS.map((browser) => (
-              <div key={browser.name}>
-                <h4 className="text-base font-semibold text-gray-50">{browser.name}</h4>
-                <ul className="mt-1 space-y-1">
-                  {browser.paths.map((location) => (
-                    <li key={location.path} className="flex items-start gap-2">
-                      <p className="min-w-0 flex-1 pt-1.5">
-                        <span className="text-sm leading-7 text-gray-400">{location.os}</span>
-                        <PathText path={location.path} />
-                      </p>
-                      <CopyPathButton path={location.path} name={`${browser.name} ${location.os}`} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <div className="mt-6">
+            <Segmented
+              label="Operating system"
+              size="touch"
+              value={os}
+              onChange={setChosenOs}
+              options={HELP_OS.map((name) => ({ id: name, label: name }))}
+            />
           </div>
+          <ul className="mt-4 space-y-5">
+            {browsers.map((browser) => (
+              <li key={browser.name}>
+                <h4 className="text-base font-semibold text-gray-50">{browser.name}</h4>
+                <div className="mt-1 flex items-start gap-2">
+                  <p className="min-w-0 flex-1 pt-1.5">
+                    <PathText path={browser.paths[os]} />
+                  </p>
+                  <CopyPathButton path={browser.paths[os]} name={`${browser.name} ${os}`} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          {os !== 'macOS' && (
+            <p className="mt-5 text-sm leading-6 text-gray-400">
+              Safari keeps its history on macOS only.
+            </p>
+          )}
         </section>
 
         <section className="border-t border-white/10 px-5 py-6">
