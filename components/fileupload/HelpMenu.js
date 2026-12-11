@@ -4,12 +4,22 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { Button } from '@/components/ui/button';
 import { CloseButton, IconTooltip } from '@/components/ui/close-button';
-import { Check, CircleQuestionMark, Copy } from 'lucide-react';
+import { Check, CircleQuestionMark, Copy, Lock, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import Segmented from '@/components/history/toolbar/Segmented';
 import { detectOs } from '@/lib/platform';
 import { SEARCH_TAGS } from '@/lib/query';
-import { HELP_CLOSED, HELP_FILES, HELP_LOCATIONS, HELP_OS } from './config';
+import {
+  HELP_CLOSED,
+  HELP_FILES,
+  HELP_INTRO,
+  HELP_LOCATIONS,
+  HELP_OS,
+  HELP_PRIVACY,
+  HELP_STEPS,
+} from './config';
+
+const SECTION_HEADING = 'text-lg font-semibold tracking-tight text-gray-50';
 
 const noSubscription = () => () => {};
 const detectedOs = () => detectOs(navigator.userAgent) ?? 'Windows';
@@ -156,27 +166,40 @@ export default function HelpMenu({ appearance = 'button' }) {
         className="fixed inset-y-0 right-0 left-auto z-50 m-0 hidden h-dvh max-h-dvh w-[min(32rem,100vw)] overflow-y-auto overscroll-contain border-l border-white/10 bg-gray-950 p-0 text-left text-gray-200 shadow-2xl open:block max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-auto max-md:max-h-[85dvh] max-w-none max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-800 bg-gray-950 px-5 py-3">
-          <h2 id="help-title" className="text-lg font-semibold text-gray-50">
+          <h2 id="help-title" className="text-xl font-semibold text-gray-50">
             Getting started
           </h2>
           <CloseButton label="Close getting started" onClick={close} />
         </div>
 
         <section className="px-5 py-6">
-          <h3 className="text-xl font-semibold tracking-tight text-gray-50">What this tool is</h3>
-          <div className="mt-3 space-y-3 text-base leading-7 text-gray-100">
-            <p>
-              Viewer reads a browser history file on this computer and shows what was opened,
-              downloaded, or searched.
-            </p>
-            <p>Everything stays in this browser. The file is not uploaded.</p>
-          </div>
+          <h3 className={SECTION_HEADING}>What this tool is</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">{HELP_INTRO}</p>
+          <p className="mt-2 flex items-start gap-2 text-base leading-7 text-gray-100">
+            <Lock className="mt-1.5 size-4 shrink-0 text-gray-300" aria-hidden="true" />
+            <span>{HELP_PRIVACY}</span>
+          </p>
+          <ol className="mt-5 space-y-3">
+            {HELP_STEPS.map((step, index) => (
+              <li key={step.label} className="flex items-start gap-3">
+                <span
+                  className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-gray-600 text-sm font-medium text-gray-100"
+                  aria-hidden="true"
+                >
+                  {index + 1}
+                </span>
+                <p className="text-base leading-7 text-gray-100">
+                  <span className="font-semibold text-gray-50">{step.label}</span> {step.desc}
+                </p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <section className="border-t border-white/10 px-5 py-6">
-          <h3 className="text-xl font-semibold tracking-tight text-gray-50">The history file</h3>
+          <h3 className={SECTION_HEADING}>Find your history file</h3>
           <p className="mt-3 text-base leading-7 text-gray-100">
-            Each browser keeps that record in one file.
+            Each browser keeps its history in one file. The name depends on the browser.
           </p>
           <ul className="mt-4 space-y-2">
             {HELP_FILES.map((item) => (
@@ -188,8 +211,12 @@ export default function HelpMenu({ appearance = 'button' }) {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-base font-medium leading-7 text-gray-50">{HELP_CLOSED}</p>
-          <div className="mt-6">
+          <p className="mt-5 flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2.5 text-base leading-7 text-gray-50">
+            <TriangleAlert className="mt-1.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+            <span>{HELP_CLOSED}</span>
+          </p>
+          <h4 className="mt-6 text-base font-semibold text-gray-50">Where it is on your system</h4>
+          <div className="mt-3">
             <Segmented
               label="Operating system"
               size="touch"
@@ -201,7 +228,7 @@ export default function HelpMenu({ appearance = 'button' }) {
           <ul className="mt-4 space-y-5">
             {browsers.map((browser) => (
               <li key={browser.name}>
-                <h4 className="text-base font-semibold text-gray-50">{browser.name}</h4>
+                <h5 className="text-base font-semibold text-gray-50">{browser.name}</h5>
                 <div className="mt-1 flex items-start gap-2">
                   <p className="min-w-0 flex-1 pt-1.5">
                     <PathText path={browser.paths[os]} />
@@ -211,29 +238,35 @@ export default function HelpMenu({ appearance = 'button' }) {
               </li>
             ))}
           </ul>
-          {os !== 'macOS' && (
-            <p className="mt-5 text-sm leading-6 text-gray-400">
-              Safari keeps its history on macOS only.
-            </p>
-          )}
+          <p className="mt-5 text-sm leading-6 text-gray-300">
+            <span className="font-mono" translate="no">&lt;profile&gt;</span> is a folder with a
+            random name, such as <span className="font-mono" translate="no">x1y2z3.default-release</span>.
+            {os !== 'macOS' && ' Safari keeps its history on macOS only.'}
+          </p>
         </section>
 
         <section className="border-t border-white/10 px-5 py-6">
-          <h3 className="text-xl font-semibold tracking-tight text-gray-50">How to search</h3>
+          <h3 className={SECTION_HEADING}>How to search</h3>
           <p className="mt-3 text-base leading-7 text-gray-100">
-            Type words, or add a tag to narrow the results. You can combine them, as in
-            host:example.com ext:zip. A regular expression works too. If the pattern is not
-            valid, the words are matched as plain text.
+            Type words to match titles and addresses. Add a filter to narrow the results, and
+            combine as many as you like:
           </p>
-          <ul className="mt-5">
+          <p className="mt-2 font-mono text-base text-gray-50" translate="no">
+            host:example.com ext:zip
+          </p>
+          <p className="mt-3 text-base leading-7 text-gray-100">
+            Start a filter with <span className="font-mono" translate="no">-</span> to leave
+            matches out, as in <span className="font-mono" translate="no">-type:Visit</span>.
+            Regular expressions work too. An invalid pattern is searched as plain text.
+          </p>
+          <h4 className="mt-6 text-base font-semibold text-gray-50">Filters</h4>
+          <ul className="mt-2">
             {SEARCH_TAGS.map((item) => (
               <li key={item.tag} className="border-b border-white/10 py-3 last:border-b-0">
                 <p className="font-mono text-base text-gray-50" translate="no">
                   {item.example}
                 </p>
-                <p className="mt-0.5 text-base leading-7 text-gray-200">
-                  <span className="font-mono text-gray-100" translate="no">{item.tag}</span> {item.description}
-                </p>
+                <p className="mt-0.5 text-base leading-7 text-gray-200">{item.description}</p>
               </li>
             ))}
           </ul>
