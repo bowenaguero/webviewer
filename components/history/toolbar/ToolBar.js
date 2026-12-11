@@ -8,7 +8,7 @@ import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { Crosshair, Download, MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { IocMenu, openIocSheet } from '../ioc';
-import { useIocs } from '@/hooks/useIocs';
+import { useIocMatchCount } from '@/hooks/useIocs';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
 import ItemsPerPage from './ItemsPerPage';
@@ -62,7 +62,7 @@ function MoreMenu() {
   const [open, setOpen] = useState(false);
   const { totalCount } = useHistoryData();
   const { timeZone } = useHistoryFilters();
-  const { total: iocTotal } = useIocs();
+  const iocMatches = useIocMatchCount();
   const countLabel = `Export ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`;
 
   useEffect(() => {
@@ -128,7 +128,7 @@ function MoreMenu() {
           className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10 md:hidden"
         >
           <Crosshair className="size-4" aria-hidden="true" />
-          {iocTotal > 0 ? `IOC list (${iocTotal.toLocaleString()})` : 'IOC list'}
+          {iocMatches != null ? `Match IOCs (${iocMatches.toLocaleString()})` : 'Match IOCs'}
         </button>
         <WipeDataButton className="w-full" onWiped={() => setOpen(false)} />
       </div>

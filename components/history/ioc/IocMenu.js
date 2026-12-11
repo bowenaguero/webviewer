@@ -1,13 +1,13 @@
 'use client';
 
 import { memo, useMemo, useRef, useState } from 'react';
-import { Crosshair, FileUp, Eye, Trash2 } from 'lucide-react';
+import { ChevronDown, Crosshair, Eye, FileUp, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
-import { iocCounts, parseIocs } from '@/lib/ioc';
+import { IOC_GUIDE, iocCounts, parseIocs } from '@/lib/ioc';
 import { clearIocs, saveIocs } from '@/lib/ioc/store';
-import { useIocs } from '@/hooks/useIocs';
+import { useIocMatchCount, useIocs } from '@/hooks/useIocs';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { menuTriggerClass } from '../toolbar/FilterBy';
 
@@ -34,7 +34,13 @@ export function describeCounts(counts) {
 const inputClass =
   'w-full rounded-md border border-white/20 bg-[#1c1c22] px-3 py-2 font-mono text-xs text-[#f4f4f5] placeholder:text-[#8a8a96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]';
 
-function LoadedList({ state, iocOnly, setIocOnly, onClear }) {
+function matchSentence(count) {
+  if (count == null) return 'Checking your history…';
+  if (count === 0) return 'No rows in this history match.';
+  return `${count.toLocaleString()} ${count === 1 ? 'row matches' : 'rows match'} in this history.`;
+}
+
+function LoadedList({ state, matches, iocOnly, setIocOnly, onClear }) {
   return (
     <section className="flex flex-col gap-3 rounded-md border border-white/15 bg-[#1c1c22] p-3" aria-label="Loaded list">
       <div className="flex items-start justify-between gap-3">
@@ -43,6 +49,8 @@ function LoadedList({ state, iocOnly, setIocOnly, onClear }) {
             {state.total.toLocaleString()} {state.total === 1 ? 'indicator' : 'indicators'} loaded
           </p>
           <p className="mt-0.5 text-xs text-[#d4d4d8]">{describeCounts(state.counts)}</p>
+          <p className="mt-1 text-xs text-[#f4f4f5]">{matchSentence(matches)}</p>
+          <p className="mt-0.5 text-xs text-[#a1a1aa]">Matches are marked IOC in the results.</p>
           {state.name && <p className="mt-0.5 truncate text-xs text-[#a1a1aa]">{state.name}</p>}
         </div>
         <Button
@@ -113,13 +121,13 @@ function Draft({ state }) {
   };
 
   return (
-    <section className="flex flex-col gap-2" aria-label={hasList ? 'Replace list' : 'Load a list'}>
+    <section className="flex flex-col gap-2" aria-label={hasList ? 'Replace list' : 'Add a list'}>
       <label htmlFor="ioc-paste" className="text-sm font-medium text-[#f4f4f5]">
-        {hasList ? 'Replace the list' : 'Paste indicators'}
+        {hasList ? 'Replace your list' : 'Paste your list'}
       </label>
       <textarea
         id="ioc-paste"
-        rows={6}
+        rows={5}
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
@@ -128,7 +136,7 @@ function Draft({ state }) {
           setText(event.target.value);
           setFile(null);
         }}
-        placeholder={'evil.example\n203.0.113.9\nhxxps://bad[.]example/payload.exe\n9f86d081884c7d659a2feaa0c55ad015…'}
+        placeholder={'One per line, or a CSV.\nevil.example\n203.0.113.9\nhxxps://bad[.]example/payload.exe'}
         className={inputClass}
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -139,7 +147,7 @@ function Draft({ state }) {
           className="h-11 border-white/20 bg-transparent px-3 text-[#f4f4f5] hover:bg-white/10 md:h-9"
         >
           <FileUp className="size-4" aria-hidden="true" />
-          Load a file
+          Open a file
         </Button>
         <input
           ref={fileRef}
@@ -153,10 +161,10 @@ function Draft({ state }) {
         <p className="min-w-0 flex-1 text-xs text-[#a1a1aa]" role="status">
           {file ? `${file.name}: ` : ''}
           {parsed.total > 0
-            ? `${describeCounts(iocCounts(parsed.iocs))}${parsed.skipped ? `. ${parsed.skipped.toLocaleString()} skipped.` : ''}`
+            ? `Found ${describeCounts(iocCounts(parsed.iocs))}${parsed.skipped ? `. Skipped ${parsed.skipped.toLocaleString()} that did not look like an indicator` : ''}.`
             : text || file
-              ? 'No indicators found.'
-              : ''}
+              ? 'No indicators found. Check that each one is on its own line.'
+              : 'Text, CSV, or STIX 2 JSON.'}
         </p>
       </div>
       {error && <p className="text-sm text-[#f4f4f5]">{error}</p>}
@@ -167,13 +175,34 @@ function Draft({ state }) {
         className="h-11 bg-[#f4f4f5] text-[#16161a] hover:bg-white disabled:bg-[#3f3f4a] disabled:text-[#a1a1aa]"
       >
         <Crosshair className="size-4" aria-hidden="true" />
-        {hasList ? 'Replace list' : 'Load list'}
+        {hasList ? 'Replace list and match' : 'Match this history'}
       </Button>
-      <p className="text-xs leading-5 text-[#a1a1aa]">
-        Domains, IPs, URLs, and MD5, SHA-1, or SHA-256 hashes, as plain text, CSV, or simple STIX 2 JSON. Defanged
-        forms such as hxxp and [.] work. A domain also matches its subdomains. Hashes match Chrome and Edge downloads.
-        The list stays in this browser.
+    </section>
+  );
+}
+
+function Intro() {
+  return (
+    <section className="flex flex-col gap-3" aria-label="What this does">
+      <p className="text-sm leading-6 text-[#e4e4e7]">
+        Paste a list of known-bad domains, IPs, URLs, or file hashes from an incident report or threat feed. Viewer
+        marks every visit and download that matches. Your list stays in this browser.
       </p>
+      <details className="group rounded-md border border-white/15 bg-[#1c1c22]">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-medium text-[#f4f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]">
+          What can I paste?
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <dl className="flex flex-col gap-2 px-3 pb-3">
+          {IOC_GUIDE.map((item) => (
+            <div key={item.example} className="flex flex-col gap-0.5">
+              <dt className="break-all font-mono text-xs text-[#f4f4f5]">{item.example}</dt>
+              <dd className="text-xs leading-5 text-[#a1a1aa]">{item.description}</dd>
+            </div>
+          ))}
+          <p className="text-xs leading-5 text-[#a1a1aa]">Defanged forms such as hxxp and [.] work.</p>
+        </dl>
+      </details>
     </section>
   );
 }
@@ -181,6 +210,7 @@ function Draft({ state }) {
 const IocMenu = memo(function IocMenu() {
   const dialogRef = useRef(null);
   const state = useIocs();
+  const matches = useIocMatchCount();
   const { totalCount } = useHistoryData();
   const { iocOnly, setIocOnly } = useHistoryFilters();
   useDialogMotion(dialogRef);
@@ -198,21 +228,26 @@ const IocMenu = memo(function IocMenu() {
         type="button"
         id="ioc-trigger"
         aria-haspopup="dialog"
+        title="Check this history against a list of known-bad domains, IPs, URLs, and file hashes"
         onClick={openIocSheet}
         className={`${menuTriggerClass} max-md:hidden`}
       >
         <Crosshair className="size-4" aria-hidden="true" />
-        IOCs
-        {active && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
-            {state.total.toLocaleString()}
+        Match IOCs
+        {active && matches != null && (
+          <span
+            title={matchSentence(matches)}
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white"
+          >
+            {matches.toLocaleString()}
+            <span className="sr-only">{matches === 1 ? ' match' : ' matches'}</span>
           </span>
         )}
       </button>
       <dialog
         id={IOC_SHEET_ID}
         ref={dialogRef}
-        aria-label="IOC list"
+        aria-labelledby="ioc-title"
         className="bottom-sheet filter-sheet ioc-sheet"
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog(event.currentTarget);
@@ -221,13 +256,15 @@ const IocMenu = memo(function IocMenu() {
         <div className="sheet-header">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#8a8a96] md:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-medium text-[#f4f4f5]">IOC list</h2>
-            <CloseButton label="Close IOC list" onClick={() => closeDialog(dialogRef.current)} />
+            <h2 id="ioc-title" className="text-base font-medium text-[#f4f4f5]">Match against IOCs</h2>
+            <CloseButton label="Close IOC matching" onClick={() => closeDialog(dialogRef.current)} />
           </div>
         </div>
         <div className="sheet-body flex flex-col gap-4">
-          {active && (
-            <LoadedList state={state} iocOnly={iocOnly} setIocOnly={setIocOnly} onClear={clear} />
+          {active ? (
+            <LoadedList state={state} matches={matches} iocOnly={iocOnly} setIocOnly={setIocOnly} onClear={clear} />
+          ) : (
+            <Intro />
           )}
           <Draft state={state} />
         </div>

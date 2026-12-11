@@ -76,12 +76,12 @@ const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
         </TableCell>
         <TableCell className={`${COL_WIDTHS.url} px-3 ${pad}`}>
           <div className="flex items-center gap-2">
-            <IocBadge hit={iocHit} />
             <HighlightedText
               text={item.url}
               query={search}
-              className={`block min-w-0 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
+              className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
             />
+            <IocBadge hit={iocHit} />
           </div>
         </TableCell>
         <TableCell className={`${COL_WIDTHS.title} px-3 ${pad}`}>

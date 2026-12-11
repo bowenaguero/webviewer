@@ -5,9 +5,9 @@ import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad }
 const invoiceHash = createHash('sha256').update('invoice-attachment.zip').digest('hex');
 
 async function loadList(page, text) {
-  await page.getByRole('button', { name: 'IOCs' }).click();
-  await page.getByRole('textbox', { name: /Paste indicators|Replace the list/ }).fill(text);
-  await page.getByRole('button', { name: /Load list|Replace list/ }).click();
+  await page.getByRole('button', { name: /Match IOCs/ }).click();
+  await page.getByRole('textbox', { name: /Paste your list|Replace your list/ }).fill(text);
+  await page.getByRole('button', { name: /Match this history|Replace list and match/ }).click();
 }
 
 test.describe('IOC matching', () => {
@@ -22,6 +22,7 @@ test.describe('IOC matching', () => {
   test('marks matching rows and narrows to them from the chip', async ({ page }) => {
     await loadList(page, 'hxxps://github[.]com\n198.51.100.7');
     await expect(page.getByText('2 indicators loaded')).toBeVisible();
+    await expect(page.getByText(/\d+ rows? match(es)? in this history/)).toBeVisible();
     await page.getByRole('switch', { name: 'Show matching rows only' }).click();
     await page.getByRole('button', { name: /^Show \d+ results?$/ }).click();
 
@@ -41,7 +42,7 @@ test.describe('IOC matching', () => {
   test('matches a download by its file hash and keeps the list after a reload', async ({ page }) => {
     await loadList(page, `# feed\n${invoiceHash.toUpperCase()}`);
     await page.getByRole('switch', { name: 'Show matching rows only' }).click();
-    await page.getByRole('button', { name: 'Close IOC list' }).click();
+    await page.getByRole('button', { name: 'Close IOC matching' }).click();
 
     const rows = page.locator('table tbody tr[data-history-row]');
     await expect(rows).toHaveCount(1);
@@ -49,19 +50,19 @@ test.describe('IOC matching', () => {
 
     await page.reload();
     await expect(page.locator('table tbody tr[data-history-row]')).toHaveCount(1);
-    await page.getByRole('button', { name: /IOCs/ }).click();
+    await page.getByRole('button', { name: /Match IOCs/ }).click();
     await expect(page.getByText('1 indicator loaded')).toBeVisible();
   });
 
   test('loads a CSV file, reports skipped lines, and clears the list', async ({ page }) => {
-    await page.getByRole('button', { name: 'IOCs' }).click();
+    await page.getByRole('button', { name: /Match IOCs/ }).click();
     await page.getByLabel('IOC file').setInputFiles({
       name: 'feed.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from('indicator,note\ngithub.com,c2\nnot an indicator,x\n'),
     });
     await expect(page.getByRole('status').filter({ hasText: 'feed.csv' })).toContainText('1 domain');
-    await page.getByRole('button', { name: 'Load list' }).click();
+    await page.getByRole('button', { name: 'Match this history' }).click();
     await expect(page.getByText('1 indicator loaded')).toBeVisible();
 
     await page.getByRole('button', { name: 'Clear list' }).click();
@@ -78,5 +79,23 @@ test.describe('IOC matching', () => {
     await page.getByRole('switch', { name: 'Show matching rows only' }).click();
     await expect(page.getByText('1 indicator loaded')).toBeVisible();
     expect(external.filter((url) => url.includes('github.com'))).toEqual([]);
+  });
+
+  test('explains itself in the dialog, in Getting started, and when nothing matches', async ({ page }) => {
+    await page.getByRole('button', { name: /Match IOCs/ }).click();
+    await expect(page.getByRole('heading', { name: 'Match against IOCs' })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'Match against IOCs' });
+    await dialog.getByText('What can I paste?').click();
+    await expect(dialog.getByText('That domain and its subdomains.')).toBeVisible();
+    await page.getByRole('button', { name: 'Close IOC matching' }).click();
+
+    await page.getByRole('banner').getByRole('button', { name: 'Getting started' }).click();
+    await expect(page.getByRole('heading', { name: 'Match against a threat list' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close getting started' }).click();
+
+    await loadList(page, 'nothing-here.example');
+    await page.getByRole('switch', { name: 'Show matching rows only' }).click();
+    await page.getByRole('button', { name: 'Close IOC matching' }).click();
+    await expect(page.getByText('Nothing here matches your IOC list').first()).toBeVisible();
   });
 });

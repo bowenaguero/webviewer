@@ -492,6 +492,17 @@
       }
       return;
     }
+    if (criteria?.mode === "count") {
+      try {
+        const db = await openDatabase();
+        const [rows, matcher] = await Promise.all([loadRows(db), iocMatcherFor(db, criteria.ioc)]);
+        const count = matcher ? rows.filter((row) => matcher.match(row)).length : 0;
+        self.postMessage({ id, result: { count } });
+      } catch (error) {
+        self.postMessage({ id, error: error?.message || "IOC count failed" });
+      }
+      return;
+    }
     activeId = id;
     try {
       const db = await openDatabase();

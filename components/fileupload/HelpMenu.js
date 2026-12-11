@@ -8,6 +8,7 @@ import { Check, CircleQuestionMark, Copy, Lock, TriangleAlert } from 'lucide-rea
 import { toast } from 'sonner';
 import Segmented from '@/components/history/toolbar/Segmented';
 import { detectOs } from '@/lib/platform';
+import { IOC_GUIDE } from '@/lib/ioc';
 import { SEARCH_TAGS } from '@/lib/query';
 import {
   HELP_CLOSED,
@@ -270,6 +271,37 @@ export default function HelpMenu({ appearance = 'button' }) {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="border-t border-white/10 px-5 py-6">
+          <h3 className={SECTION_HEADING}>Match against a threat list</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">
+            Got indicators of compromise (IOCs) from an incident report or threat feed? Choose{' '}
+            <span className="font-semibold text-gray-50">Match IOCs</span> above the results and paste
+            them in. Viewer marks every visit and download that matches, so you can see what touched
+            a known-bad site, address, or file.
+          </p>
+          <p className="mt-2 text-base leading-7 text-gray-100">
+            Turn on <span className="font-semibold text-gray-50">Show matching rows only</span> to hide
+            everything else. On a phone, Match IOCs is under More actions.
+          </p>
+          <h4 className="mt-6 text-base font-semibold text-gray-50">What it matches</h4>
+          <ul className="mt-2">
+            {IOC_GUIDE.map((item) => (
+              <li key={item.example} className="border-b border-white/10 py-3 last:border-b-0">
+                <p className="break-all font-mono text-base text-gray-50" translate="no">
+                  {item.example}
+                </p>
+                <p className="mt-0.5 text-base leading-7 text-gray-200">{item.description}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-base leading-7 text-gray-100">
+            Plain text, CSV, and simple STIX 2 files work, and defanged forms such as{' '}
+            <span className="font-mono" translate="no">hxxp</span> and{' '}
+            <span className="font-mono" translate="no">[.]</span> are fine. Your list stays in this
+            browser.
+          </p>
         </section>
       </dialog>
     </>

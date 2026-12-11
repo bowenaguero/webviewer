@@ -11,11 +11,11 @@ test('mobile IOC sheet loads a list and marks cards', async ({ page }) => {
   await waitForTableLoad(page);
 
   await page.getByRole('button', { name: 'More actions' }).tap();
-  await page.getByRole('button', { name: 'IOC list' }).tap();
-  await page.getByRole('textbox', { name: 'Paste indicators' }).fill('github.com');
-  await page.getByRole('button', { name: 'Load list' }).tap();
+  await page.getByRole('button', { name: /Match IOCs/ }).tap();
+  await page.getByRole('textbox', { name: 'Paste your list' }).fill('github.com');
+  await page.getByRole('button', { name: 'Match this history' }).tap();
   await page.getByRole('switch', { name: 'Show matching rows only' }).tap();
-  await page.getByRole('button', { name: 'Close IOC list' }).tap();
+  await page.getByRole('button', { name: 'Close IOC matching' }).tap();
 
   const cards = page.locator('article');
   await expect(cards.first()).toContainText('IOC');
