@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveQuery } from 'dexie-react-hooks';
 import { m } from '@/components/motion/m';
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import BrowserMark from '@/components/fileupload/BrowserMark';
@@ -7,6 +8,7 @@ import HelpMenu from '@/components/fileupload/HelpMenu';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
+import db from '@/lib/db';
 import { isSqliteHeader } from '@/lib/sqlite';
 import {
   formatFileSize,
@@ -73,6 +75,7 @@ const FileUpload = memo(function FileUpload() {
   const { parseHistory, progress, error, summary, isProcessing, reset } =
     useHistoryWorker();
   const { hasData } = useHasStoredHistory();
+  const savedSummary = useLiveQuery(() => db.summary.get('current'), [], null);
   const viewRef = useRef(null);
   const [fileMeta, setFileMeta] = useState(null);
   const [localError, setLocalError] = useState(null);
@@ -189,15 +192,22 @@ const FileUpload = memo(function FileUpload() {
     setFileMeta(null);
     setLocalError(null);
     setNoticeFading(false);
-    setNotice('Saved history wiped.');
+    setNotice('Started over.');
   };
 
-  const browserLabel = succeeded
-    ? summary.browser || fileMeta?.browser || 'Browser history'
+  const displaySummary = summary?.total > 0
+    ? summary
+    : savedSummary?.total > 0
+      ? savedSummary
+      : null;
+  const showingFile = !parsing && Boolean(displaySummary);
+  const browserLabel = showingFile
+    ? displaySummary.browser || fileMeta?.browser || 'Browser history'
     : fileMeta?.browser;
 
   const showSaved = !parsing && hasData;
-  const dropzoneHeight = succeeded
+  const hideIntro = parsing || showingFile || hasData;
+  const dropzoneHeight = showingFile
     ? 'min-h-[220px] px-5 py-8'
     : 'h-[200px] sm:h-[250px] md:h-[300px]';
 
@@ -208,19 +218,19 @@ const FileUpload = memo(function FileUpload() {
         data-drag-active={isDragActive ? 'true' : 'false'}
         animate={{ scale: isDragActive ? 1.015 : 1, y: isDragActive ? -2 : 0 }}
         transition={{ type: 'spring', duration: 0.2, bounce: 0.16 }}
-        className={`flex w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px] ${dropzoneHeight} ${succeeded ? 'border-white/15 hover:border-white/30' : 'hover:border-blue-500 hover:bg-gray-900'} ${isDragActive ? 'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]' : ''}`}
+        className={`flex w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px] ${dropzoneHeight} ${showingFile ? 'border-white/15 hover:border-white/30' : 'hover:border-blue-500 hover:bg-gray-900'} ${isDragActive ? 'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]' : ''}`}
         aria-disabled={parsing || undefined}
       >
         <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
         <m.div
-          key={parsing ? 'parsing' : succeeded ? 'ready' : 'idle'}
+          key={parsing ? 'parsing' : showingFile ? 'ready' : 'idle'}
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="flex w-full flex-col items-center gap-2 px-4 text-center"
         >
-          {succeeded && summary ? (
-            <FileSummary fileMeta={fileMeta} summary={summary} browserLabel={browserLabel} />
+          {showingFile && displaySummary ? (
+            <FileSummary fileMeta={fileMeta} summary={displaySummary} browserLabel={browserLabel} />
           ) : parsing ? (
             <div className="w-full max-w-sm">
               <p className="truncate text-sm text-gray-200" translate="no">{fileMeta?.name}</p>
@@ -251,16 +261,19 @@ const FileUpload = memo(function FileUpload() {
       </m.div>
 
       <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-sm md:flex-nowrap">
-        <HelpMenu appearance="soft" />
-        <button
-          type="button"
-          onClick={loadSample}
-          disabled={parsing}
-          className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none disabled:opacity-50 motion-safe:transition-colors motion-safe:active:scale-[0.98]"
-        >
-          <FlaskConical className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5" aria-hidden="true" />
-          Load a sample
-        </button>
+        {!hideIntro && (
+          <>
+            <HelpMenu appearance="soft" />
+            <button
+              type="button"
+              onClick={loadSample}
+              className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
+            >
+              <FlaskConical className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5" aria-hidden="true" />
+              Load a sample
+            </button>
+          </>
+        )}
         {showSaved && (
           <div className="flex items-center justify-center gap-2">
             {succeeded ? (
@@ -279,7 +292,6 @@ const FileUpload = memo(function FileUpload() {
               </Button>
             )}
             <WipeDataButton
-              label="Wipe saved history"
               onWiped={handleWiped}
               className="h-11 md:h-11"
             />
@@ -350,13 +362,13 @@ function FileSummary({ fileMeta, summary, browserLabel }) {
         {summary.total.toLocaleString()}
       </p>
       <p className="text-sm text-gray-300">records</p>
-      {fileMeta?.name && (
+      {(summary.fileName || fileMeta?.name) && (
         <p
           className="mt-3 max-w-full truncate font-mono text-sm text-gray-100"
-          title={fileMeta.name}
+          title={summary.fileName || fileMeta?.name}
           translate="no"
         >
-          {fileMeta.name}
+          {summary.fileName || fileMeta?.name}
         </p>
       )}
       {range && <p className="mt-1 font-mono text-xs text-gray-300">{range}</p>}
