@@ -1,15 +1,26 @@
 'use client';
 
 import db from '@/lib/db';
+import { indexRecords } from '@/lib/history-index';
 import { createWriteQueue } from '@/lib/save-queue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const writeChunk = (items) => db.history.bulkAdd(items);
 
+const clearStores = () =>
+  Promise.all([db.history.clear(), db.summary.clear(), db.index.clear()]);
+
+const storeIndex = (index) =>
+  db.transaction('rw', db.index, async () => {
+    await db.index.clear();
+    await db.index.bulkPut(indexRecords(index));
+  });
+
 export function useHistoryWorker() {
   const workerRef = useRef(null);
   const fileNameRef = useRef('');
   const summaryRef = useRef(null);
+  const indexRef = useRef(null);
   const [queue] = useState(() => createWriteQueue(writeChunk));
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
@@ -22,8 +33,10 @@ export function useHistoryWorker() {
     const storeSummary = (snap) => {
       const next = summaryRef.current;
       if (!snap.active && !snap.error && next && snap.saved > 0) {
-        db.summary
-          .put({ id: 'current', ...next })
+        const index = indexRef.current;
+        indexRef.current = null;
+        Promise.resolve(index && storeIndex(index))
+          .then(() => db.summary.put({ id: 'current', ...next }))
           .then(() => {
             setSummaryStored(true);
             setSave(snap);
@@ -49,7 +62,10 @@ export function useHistoryWorker() {
           break;
 
         case 'CHUNK':
-          queue.enqueue(payload.items, payload.totalRows);
+          queue
+            .enqueue(payload.items, payload.totalRows)
+            .catch(() => {})
+            .finally(() => worker.postMessage({ type: 'CHUNK_SAVED' }));
           setProgress({
             stage: 'processing',
             message: `Processed ${payload.processedRows.toLocaleString()} rows...`,
@@ -65,6 +81,7 @@ export function useHistoryWorker() {
             fileName: fileNameRef.current || null,
           };
           summaryRef.current = nextSummary;
+          indexRef.current = payload.index || null;
           setSummary(nextSummary);
           storeSummary(queue.snapshot());
           setProgress({
@@ -114,8 +131,7 @@ export function useHistoryWorker() {
 
     await queue.settle();
     queue.reset();
-    await db.history.clear();
-    await db.summary.clear();
+    await clearStores();
 
     const arrayBuffer = await file.arrayBuffer();
     const uint8Array = new Uint8Array(arrayBuffer);
@@ -135,6 +151,7 @@ export function useHistoryWorker() {
 
   const reset = useCallback(() => {
     summaryRef.current = null;
+    indexRef.current = null;
     queue.reset();
     setSummaryStored(false);
     setSave({ active: false, saved: 0, total: 0, error: null });
@@ -148,8 +165,7 @@ export function useHistoryWorker() {
     summaryRef.current = null;
     queue.reset();
     await queue.settle();
-    await db.history.clear();
-    await db.summary.clear();
+    await clearStores();
     reset();
   }, [queue, reset]);
 

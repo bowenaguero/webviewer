@@ -45,6 +45,9 @@ public/                 # Static assets, compiled worker
 - `lib/browser-parser/queries.js` - SQL queries for different browser formats
 - `lib/browser-parser/processing.js` - Data normalization
 - `lib/filters.js` - Client-side filtering
+- `lib/history-index.js` - Column index built during import (time-sorted typed arrays plus deduplicated text entries)
+- `lib/history-index-query.js` - Filters, paging, and summaries over the column index
+- `workers/history-query/index.js` - Query worker. Loads the stored index once, reads only the visible rows by id
 
 ## Supported Browsers
 
@@ -146,7 +149,17 @@ npm run build:worker # Build web worker only
 npm run lint         # ESLint
 npm run test:run     # Unit tests (87 tests)
 npm run test:e2e     # E2E tests (Playwright)
+node scripts/generate-large-history.mjs --rows 3000000 --years 4 --out tmp/history-3m.db
+node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://localhost:3000
 ```
+
+## Large Histories
+
+- The parser streams rows from SQLite in two passes and never holds the full file in memory. It waits for the page to save each chunk before sending more.
+- Rows are stored in the `history` table with only the `url`, `visitTime`, and `visitId` indexes. The `index` table holds the typed-array columns that search, filters, and the timeline scan.
+- A query never calls `getAll()` on `history`. Text, `host:` clauses, and IOC matches run once per distinct text entry, then rows are matched by lookup.
+- IndexedDB `count()` is linear on millions of rows, so freshness is checked with the import stamp stored on the summary.
+- `e2e/fixtures/large/chrome-500k-2y.db.gz` is a 500k-visit, two-year Chrome file for manual and benchmark runs. Regenerate bigger ones with the generator above.
 
 ## External Integrations
 

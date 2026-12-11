@@ -57,8 +57,7 @@ export default function WipeDataButton({
     setClearing(true);
     try {
       await paintFrame();
-      await db.history.clear();
-      await db.summary.clear();
+      await Promise.all([db.history.clear(), db.summary.clear(), db.index.clear()]);
     } catch (error) {
       console.error(error);
       clearingRef.current = false;
