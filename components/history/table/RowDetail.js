@@ -50,7 +50,7 @@ function shareLabel(count) {
   return `${count.toLocaleString()} in this file`;
 }
 
-function Field({ label, value, count, mono = false, copyLabel }) {
+function Field({ label, value, count, mono = false, copyLabel, copyable = true }) {
   if (!value) return null;
   const shared = shareLabel(count);
   return (
@@ -63,7 +63,7 @@ function Field({ label, value, count, mono = false, copyLabel }) {
             <span className="ml-2 whitespace-nowrap text-xs tabular-nums text-gray-400">{shared}</span>
           )}
         </p>
-        <CopyControl value={value} label={label} copyLabel={copyLabel} />
+        {copyable && <CopyControl value={value} label={label} copyLabel={copyLabel} />}
       </div>
     </div>
   );
@@ -99,12 +99,12 @@ export default function RowDetail({ item }) {
         mono
         copyLabel={item.referrer ? `Copy referrer ${item.referrer}` : undefined}
       />
-      <Field label="Arrived by" value={item.transition || ''} copyLabel="Copy transition" />
-      <Field label="First seen" value={first} mono copyLabel="Copy first seen time" />
-      <Field label="Last seen" value={last} mono copyLabel="Copy last seen time" />
+      <Field label="Arrived by" value={item.transition || ''} copyable={false} />
       <Field label="Path" value={item.filePath || ''} mono copyLabel="Copy file path" />
       <Field label="URL" value={item.url || ''} count={item.url_count} mono copyLabel="Copy URL" />
       <RowContext item={item} />
+      <Field label="First seen" value={first} mono copyLabel="Copy first seen time" />
+      <Field label="Last seen" value={last} mono copyLabel="Copy last seen time" />
       <div className="flex flex-wrap gap-2 pt-3">
         {Object.entries(SEND_TO_PROVIDERS).map(([key, config]) => {
           const target = key === 'browserling' ? item.url : item.domain;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { buildDownloadOrigin, buildVisitPath } from '@/lib/chains';
 import { findVisit, getAround, getVisit } from '@/lib/chain-queries';
 
-function useAsync(key, load) {
+function useAsync(key, load, keepPrevious = false) {
   const [settled, setSettled] = useState({ key: null, value: null });
 
   useEffect(() => {
@@ -17,9 +17,8 @@ function useAsync(key, load) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  return settled.key === key
-    ? { loading: false, value: settled.value }
-    : { loading: true, value: null };
+  if (settled.key === key) return { loading: false, value: settled.value };
+  return { loading: true, value: keepPrevious ? settled.value : null };
 }
 
 export function useVisitPath(item) {
@@ -31,5 +30,5 @@ export function useDownloadOrigin(item) {
 }
 
 export function useAroundTime(time, minutes) {
-  return useAsync(`${time}:${minutes}`, () => getAround(time, minutes));
+  return useAsync(`${time}:${minutes}`, () => getAround(time, minutes), true);
 }
