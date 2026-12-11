@@ -115,7 +115,7 @@ function HistoryTableContent() {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto hidden w-full px-3 md:block md:w-[90%] md:px-0"
+        className="mx-auto mt-4 hidden w-full px-3 md:block md:w-[90%] md:px-0"
       >
       <div className="overflow-hidden rounded-md border border-white/8 bg-gray-950">
         <Table containerClassName="overflow-visible">
@@ -183,7 +183,7 @@ function HistoryTableContent() {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto w-full space-y-2 px-3 md:hidden"
+        className="mx-auto mt-3 w-full space-y-2 px-3 md:hidden"
       >
         {searching && currentItems.length === 0 ? (
           <div role="status">

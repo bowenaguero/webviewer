@@ -34,12 +34,13 @@ const ToolBar = memo(function ToolBar() {
             <p role="status" className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
               <CountUp value={totalCount} /> {totalCount === 1 ? 'result' : 'results'}
             </p>
-            <ItemsPerPage />
             {timing && (
-              <span className="hidden font-mono text-[11px] tabular-nums text-gray-600 md:inline" title="Time to paint this page">
+              <span className="font-mono text-[11px] tabular-nums text-gray-500" title="Time to paint this page">
+                <span aria-hidden="true">· </span>
                 {timing}
               </span>
             )}
+            <ItemsPerPage />
           </div>
           <div className="flex flex-wrap items-center gap-1">
             <FilterBy variant="mobile" />

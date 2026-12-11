@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useHistoryPagination } from '../context/HistoryContext';
 import { menuTriggerClass } from './FilterBy';
 
@@ -30,6 +31,10 @@ export default function ItemsPerPage() {
         className={menuTriggerClass}
       >
         {itemsPerPage} per page
+        <ChevronDown
+          className={`size-3.5 motion-safe:transition-transform motion-safe:duration-150 ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
       </button>
       {open && (
         <div
