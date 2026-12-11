@@ -12,7 +12,8 @@ const PRESETS = [
   { id: 'all', label: 'All' },
 ];
 
-function rangeLabel(span, startDate, endDate) {
+function rangeLabel(span, startDate, endDate, timeWindow) {
+  if (timeWindow) return 'Time range';
   if (span === '24h' || span === '7d' || span === '30d') return span;
   if (span === 'custom') {
     const from = calendarDayKey(startDate);
@@ -25,8 +26,8 @@ function rangeLabel(span, startDate, endDate) {
 
 export default function RangeMenu() {
   const [open, setOpen] = useState(false);
-  const { span, setSpan, startDate, endDate, setDateBounds } = useHistoryFilters();
-  const label = rangeLabel(span, startDate, endDate);
+  const { span, setSpan, startDate, endDate, setDateBounds, timeWindow } = useHistoryFilters();
+  const label = rangeLabel(span, startDate, endDate, timeWindow);
 
   useEffect(() => {
     if (!open) return undefined;

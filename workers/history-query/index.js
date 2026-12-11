@@ -1,4 +1,5 @@
 import { createMatcher } from '../../lib/ioc/match';
+import { buildTimeline } from '../../lib/timeline';
 import { canUseTimeIndex, fieldIndexPlan, orderRows, pageOf, rowMatches, withSpan } from '../../lib/history-query';
 
 const DB_NAME = 'browserHistory';
@@ -248,6 +249,18 @@ self.onmessage = async (event) => {
       self.postMessage({ id, result: { count } });
     } catch (error) {
       self.postMessage({ id, error: error?.message || 'IOC count failed' });
+    }
+    return;
+  }
+  if (criteria?.mode === 'timeline') {
+    try {
+      const db = await openDatabase();
+      const summary = (await readSummary(db)) || (await buildSummary(db));
+      const [rows, matcher] = await Promise.all([loadRows(db), iocMatcherFor(db, criteria.ioc)]);
+      const timeline = buildTimeline(rows, { ...criteria, iocMatcher: matcher }, summary);
+      self.postMessage({ id, result: { timeline } });
+    } catch (error) {
+      self.postMessage({ id, error: error?.message || 'Timeline query failed' });
     }
     return;
   }
