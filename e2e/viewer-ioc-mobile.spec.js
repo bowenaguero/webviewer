@@ -22,3 +22,21 @@ test('mobile IOC sheet loads a list and marks cards', async ({ page }) => {
   for (const card of await cards.all()) await expect(card).toContainText('github.com');
   await expect(page.getByRole('button', { name: 'Remove IOC matches only' })).toBeVisible();
 });
+
+test('mobile More actions has one Export item that reveals formats', async ({ page }) => {
+  await page.goto('/');
+  await clearIndexedDB(page);
+  await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+  await waitForProcessingComplete(page);
+  await waitForTableLoad(page);
+
+  await page.getByRole('button', { name: 'More actions' }).tap();
+  const exportItem = page.getByRole('button', { name: /^Export \d+ results?$/ });
+  await expect(page.getByRole('button', { name: 'CSV' })).toBeHidden();
+  await exportItem.tap();
+  await expect(exportItem).toHaveAttribute('aria-expanded', 'true');
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'CSV' }).tap();
+  expect((await downloadPromise).suggestedFilename()).toMatch(/\.csv$/);
+});

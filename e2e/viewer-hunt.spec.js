@@ -32,7 +32,8 @@ test.describe('Viewer hunt and pivot', () => {
 
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('button', { name: /Export \d+ results as JSON/ }).click();
+    await page.getByRole('button', { name: /^Export \d+ results?$/ }).click();
+    await page.getByRole('button', { name: 'JSON' }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.json$/);
   });
