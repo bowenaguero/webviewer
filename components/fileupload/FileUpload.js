@@ -4,12 +4,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { m } from '@/components/motion/m';
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import BrowserMark from '@/components/fileupload/BrowserMark';
+import TrackProgress from '@/components/fileupload/TrackProgress';
 import HelpMenu from '@/components/fileupload/HelpMenu';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
 import db from '@/lib/db';
 import { isSqliteHeader } from '@/lib/sqlite';
+import { getUploadStatus } from '@/lib/upload-status';
+import { cn } from '@/lib/utils';
 import {
   formatFileSize,
   formatVisitRange,
@@ -72,10 +75,22 @@ function useDisplayedPercent(target, active) {
 }
 
 const FileUpload = memo(function FileUpload() {
-  const { parseHistory, progress, error, summary, isProcessing, reset } =
-    useHistoryWorker();
-  const { hasData } = useHasStoredHistory();
-  const savedSummary = useLiveQuery(() => db.summary.get('current'), [], null);
+  const {
+    parseHistory,
+    progress,
+    error,
+    summary,
+    isProcessing,
+    reset,
+    save,
+    summaryStored,
+    cancelSave,
+  } = useHistoryWorker();
+  const { hasData, isLoading } = useHasStoredHistory();
+  const savedSummary = useLiveQuery(async () => {
+    const row = await db.summary.get('current');
+    return row ?? null;
+  });
   const viewRef = useRef(null);
   const [fileMeta, setFileMeta] = useState(null);
   const [localError, setLocalError] = useState(null);
@@ -87,13 +102,6 @@ const FileUpload = memo(function FileUpload() {
   const empty = !parsing && !error && !localError && summary?.total === 0;
   const failed = !parsing && (localError || error);
   const shownPercent = useDisplayedPercent(stagePercent(progress), parsing);
-
-  useEffect(() => {
-    if (!succeeded) return;
-    if (window.matchMedia('(pointer: fine)').matches) {
-      viewRef.current?.focus();
-    }
-  }, [succeeded]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -156,10 +164,26 @@ const FileUpload = memo(function FileUpload() {
     [parseHistory],
   );
 
+  const displaySummary = summary?.total > 0
+    ? summary
+    : savedSummary?.total > 0
+      ? savedSummary
+      : null;
+  const showingFile = !parsing && Boolean(displaySummary);
+  const { status, locked } = getUploadStatus({
+    parsing,
+    showingFile,
+    summary,
+    summaryStored,
+    save,
+    hasData,
+    isLoading,
+    savedSummary,
+  });
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     multiple: false,
-    disabled: parsing,
+    disabled: locked,
     noClick: false,
   });
 
@@ -195,18 +219,26 @@ const FileUpload = memo(function FileUpload() {
     setNotice('Started over.');
   };
 
-  const displaySummary = summary?.total > 0
-    ? summary
-    : savedSummary?.total > 0
-      ? savedSummary
-      : null;
-  const showingFile = !parsing && Boolean(displaySummary);
+  const handleCancelSave = async () => {
+    await cancelSave();
+    handleWiped();
+    setNotice('Save cancelled.');
+  };
+
   const browserLabel = showingFile
     ? displaySummary.browser || fileMeta?.browser || 'Browser history'
     : fileMeta?.browser;
 
-  const showSaved = !parsing && hasData;
-  const hideIntro = parsing || showingFile || hasData;
+  const saving = status === 'saving';
+  const showSaved = status === 'saved';
+  const hideIntro = status !== 'idle' || showingFile || hasData;
+
+  useEffect(() => {
+    if (!showSaved || !succeeded) return;
+    if (window.matchMedia('(pointer: fine)').matches) {
+      viewRef.current?.focus();
+    }
+  }, [showSaved, succeeded]);
   const dropzoneHeight = showingFile
     ? 'min-h-[220px] px-5 py-8'
     : 'h-[200px] sm:h-[250px] md:h-[300px]';
@@ -218,8 +250,17 @@ const FileUpload = memo(function FileUpload() {
         data-drag-active={isDragActive ? 'true' : 'false'}
         animate={{ scale: isDragActive ? 1.015 : 1, y: isDragActive ? -2 : 0 }}
         transition={{ type: 'spring', duration: 0.2, bounce: 0.16 }}
-        className={`flex w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px] ${dropzoneHeight} ${showingFile ? 'border-white/15 hover:border-white/30' : 'hover:border-blue-500 hover:bg-gray-900'} ${isDragActive ? 'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]' : ''}`}
-        aria-disabled={parsing || undefined}
+        className={cn(
+          'flex w-full items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px]',
+          locked ? 'cursor-default' : 'cursor-pointer',
+          dropzoneHeight,
+          showingFile && 'border-white/15',
+          !locked && showingFile && 'hover:border-white/30',
+          !locked && !showingFile && 'hover:border-blue-500 hover:bg-gray-900',
+          isDragActive &&
+            'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]',
+        )}
+        aria-disabled={locked || undefined}
       >
         <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
         <m.div
@@ -230,7 +271,12 @@ const FileUpload = memo(function FileUpload() {
           className="flex w-full flex-col items-center gap-2 px-4 text-center"
         >
           {showingFile && displaySummary ? (
-            <FileSummary fileMeta={fileMeta} summary={displaySummary} browserLabel={browserLabel} />
+            <FileSummary
+              fileMeta={fileMeta}
+              summary={displaySummary}
+              browserLabel={browserLabel}
+              canReplace={!locked}
+            />
           ) : parsing ? (
             <div className="w-full max-w-sm">
               <p className="truncate text-sm text-gray-200" translate="no">{fileMeta?.name}</p>
@@ -260,9 +306,14 @@ const FileUpload = memo(function FileUpload() {
         </m.div>
       </m.div>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-sm md:flex-nowrap">
+      <div
+        className={cn(
+          'flex w-full flex-wrap items-start justify-center gap-x-1 gap-y-2 text-sm md:flex-nowrap',
+          (saving || showSaved) && 'min-h-[4.75rem]',
+        )}
+      >
         {!hideIntro && (
-          <>
+          <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 md:flex-nowrap">
             <HelpMenu appearance="soft" />
             <button
               type="button"
@@ -272,7 +323,18 @@ const FileUpload = memo(function FileUpload() {
               <FlaskConical className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5" aria-hidden="true" />
               Load a sample
             </button>
-          </>
+          </div>
+        )}
+        {saving && (
+          <TrackProgress label="Saving history…" saved={save.saved} total={save.total}>
+            <button
+              type="button"
+              onClick={handleCancelSave}
+              className="inline-flex h-7 items-center rounded px-2 text-xs text-gray-300 hover:bg-white/[0.06] hover:text-gray-100 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none"
+            >
+              Cancel
+            </button>
+          </TrackProgress>
         )}
         {showSaved && (
           <div className="flex items-center justify-center gap-2">
@@ -298,6 +360,17 @@ const FileUpload = memo(function FileUpload() {
           </div>
         )}
       </div>
+
+      {(status === 'save-failed' || status === 'unfinished') && !parsing && (
+        <div className="flex w-full flex-col items-center gap-3">
+          <p className="max-w-sm text-center text-sm text-gray-300">
+            {status === 'save-failed'
+              ? 'This history didn’t finish saving. Start over and try the file again.'
+              : 'Saving didn’t finish. Start over and try the file again.'}
+          </p>
+          <WipeDataButton onWiped={handleWiped} className="h-11 md:h-11" />
+        </div>
+      )}
 
       <div aria-live="polite" className="min-h-6 text-center">
         {notice && (
@@ -351,7 +424,7 @@ const FileUpload = memo(function FileUpload() {
   );
 });
 
-function FileSummary({ fileMeta, summary, browserLabel }) {
+function FileSummary({ fileMeta, summary, browserLabel, canReplace = true }) {
   const name = summary.browser || browserLabel;
   const range = formatVisitRange(summary.earliest, summary.latest);
   const types = summary.eventTypes || [];
@@ -384,7 +457,9 @@ function FileSummary({ fileMeta, summary, browserLabel }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-sm text-gray-400">Drop another file to replace this one</p>
+      <p className={cn('mt-3 text-sm text-gray-400', !canReplace && 'invisible')}>
+        Drop another file to replace this one
+      </p>
     </div>
   );
 }

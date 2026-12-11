@@ -1,4 +1,7 @@
+import { copyFileSync, mkdtempSync } from 'fs';
+import os from 'os';
 import path from 'path';
+import Database from 'better-sqlite3';
 
 // Use relative path from the test file location
 const samplesDir = path.resolve(process.cwd(), 'samples');
@@ -85,4 +88,59 @@ export async function waitForTableLoad(page) {
 
   // Wait for at least one row to appear
   await page.locator('table tbody tr').first().waitFor({ timeout: 10000 }).catch(() => {});
+}
+
+const CHROME_EPOCH_BASE = 13400000000000000n;
+
+/**
+ * Copy the Chrome sample and pad it with synthetic rows so saving takes long
+ * enough to observe.
+ */
+export function buildLargeChromeHistory(rows) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'webviewer-large-'));
+  const file = path.join(dir, 'large-history.db');
+  copyFileSync(fixtures.chromeHistory, file);
+
+  const database = new Database(file);
+  const insertUrl = database.prepare(
+    'INSERT INTO urls (url, title, visit_count, typed_count, last_visit_time, hidden) VALUES (?, ?, 1, 0, ?, 0)',
+  );
+  const insertVisit = database.prepare(
+    'INSERT INTO visits (url, visit_time, from_visit, transition, segment_id, visit_duration) VALUES (?, ?, 0, 0, 0, 0)',
+  );
+  database.transaction(() => {
+    for (let index = 0; index < rows; index += 1) {
+      const time = Number(CHROME_EPOCH_BASE + BigInt(index) * 1000000n);
+      const { lastInsertRowid } = insertUrl.run(`https://example${index % 500}.com/page/${index}`, `Page ${index}`, time);
+      insertVisit.run(lastInsertRowid, time);
+    }
+  })();
+  database.close();
+  return file;
+}
+
+/**
+ * Hold a write transaction on the history store so the next write waits
+ * behind it for the given time.
+ */
+export function holdHistoryWrites(page, milliseconds) {
+  return page.evaluate(
+    (duration) =>
+      new Promise((resolve) => {
+        const request = indexedDB.open('browserHistory');
+        request.onsuccess = () => {
+          const connection = request.result;
+          const transaction = connection.transaction('history', 'readwrite');
+          const store = transaction.objectStore('history');
+          const end = performance.now() + duration;
+          const spin = () => {
+            if (performance.now() < end) store.get(0).onsuccess = spin;
+          };
+          spin();
+          transaction.oncomplete = () => connection.close();
+          resolve();
+        };
+      }),
+    milliseconds,
+  );
 }
