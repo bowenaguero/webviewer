@@ -1,8 +1,12 @@
 'use client';
 
-import { NetworkBackground } from '@/components/background';
 import FileUpload from '@/components/fileupload/FileUpload';
 import { GeistMono } from 'geist/font/mono';
+import dynamic from 'next/dynamic';
+
+const NetworkBackground = dynamic(() => import('@/components/background/NetworkBackground'), {
+  ssr: false,
+});
 
 export default function Home() {
   return (
