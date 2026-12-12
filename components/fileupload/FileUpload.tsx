@@ -18,10 +18,10 @@ import { formatFileSize, guessBrowserLabel, stageLabel } from '@/lib/upload-summ
 import { useDropzone } from 'react-dropzone';
 import { ArrowRight, FilePlus2, FileWarning, FlaskConical, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, memo, useCallback, useEffect, useRef, useState } from 'react';
 
-function stagePercent(progress) {
-  const floors = {
+function stagePercent(progress: { stage: string; percent?: number } | null) {
+  const floors: Record<string, number> = {
     reading: 8,
     init: 18,
     counting: 28,
@@ -34,7 +34,7 @@ function stagePercent(progress) {
   return Math.max(progress?.percent || 0, floors[progress?.stage] || 0);
 }
 
-function useDisplayedPercent(target, active) {
+function useDisplayedPercent(target: number, active: boolean) {
   const shownRef = useRef(0);
   const [shown, setShown] = useState(0);
   const reduce =
@@ -53,7 +53,7 @@ function useDisplayedPercent(target, active) {
       return () => cancelAnimationFrame(frame);
     }
 
-    let frame;
+    let frame = 0;
     const tick = () => {
       const goal = Math.max(target, shownRef.current);
       const delta = goal - shownRef.current;
@@ -87,14 +87,14 @@ const FileUpload = memo(function FileUpload() {
     const row = await db.summary.get('current');
     return row ?? null;
   });
-  const viewRef = useRef(null);
-  const addInputRef = useRef(null);
+  const viewRef = useRef<HTMLAnchorElement>(null);
+  const addInputRef = useRef<HTMLInputElement>(null);
   const addingRef = useRef(false);
-  const [fileMeta, setFileMeta] = useState(null);
-  const [localError, setLocalError] = useState(null);
+  const [fileMeta, setFileMeta] = useState<{ name: string; size: number; browser: string | null } | null>(null);
+  const [localError, setLocalError] = useState<{ title: string; detail: string } | null>(null);
   const [notice, setNotice] = useState('');
   const [noticeFading, setNoticeFading] = useState(false);
-  const lastQuip = useRef();
+  const lastQuip = useRef<string>(undefined);
 
   const parsing = isProcessing;
   const succeeded = !parsing && !error && !localError && summary?.total > 0;
@@ -126,7 +126,7 @@ const FileUpload = memo(function FileUpload() {
   }, [noticeFading]);
 
   const readFile = useCallback(
-    async (file, options) => {
+    async (file: File, options?: { append?: boolean }) => {
       setNotice('');
       setLocalError(null);
       addingRef.current = Boolean(options?.append);
@@ -150,7 +150,7 @@ const FileUpload = memo(function FileUpload() {
   );
 
   const onDrop = useCallback(
-    async (acceptedFiles) => {
+    async (acceptedFiles: File[]) => {
       if (acceptedFiles.length === 0) {
         setNotice('');
         setLocalError({
@@ -164,8 +164,8 @@ const FileUpload = memo(function FileUpload() {
     [readFile],
   );
 
-  const onAddFile = async (event) => {
-    const [file] = event.target.files;
+  const onAddFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = event.target.files ?? [];
     event.target.value = '';
     if (file) await readFile(file, { append: true });
   };

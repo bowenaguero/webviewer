@@ -6,9 +6,10 @@ import {
   summaryFiles,
   typeNoun,
 } from '@/lib/upload-summary';
+import type { StoredSummary, UploadedFile } from '@/lib/upload-summary';
 import { FileText } from 'lucide-react';
 
-function FileName({ name }) {
+function FileName({ name }: { name: string }) {
   const dot = name.lastIndexOf('.');
   const split = dot > 0 && name.length - dot <= 8 ? dot : name.length;
   return (
@@ -23,7 +24,7 @@ function FileName({ name }) {
   );
 }
 
-function FileRow({ file }) {
+function FileRow({ file }: { file: UploadedFile }) {
   const label = fileKindLabel(file);
   return (
     <li className="flex items-center gap-3 px-3 py-1.5">
@@ -41,7 +42,13 @@ function FileRow({ file }) {
   );
 }
 
-export default function FileSummary({ summary, browserLabel, canReplace = true }) {
+interface FileSummaryProps {
+  summary: StoredSummary;
+  browserLabel?: string | null;
+  canReplace?: boolean;
+}
+
+export default function FileSummary({ summary, browserLabel, canReplace = true }: FileSummaryProps) {
   const range = formatVisitRange(summary.earliest, summary.latest);
   const types = summary.eventTypes || [];
   const files = summaryFiles(summary);

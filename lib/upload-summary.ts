@@ -8,6 +8,9 @@ export interface EventTypeCount {
 export interface UploadedFile {
   name: string;
   size?: number | null;
+  kind?: string | null;
+  browser?: string | null;
+  total?: number;
 }
 
 export interface RowsSummary {
