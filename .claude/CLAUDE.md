@@ -46,12 +46,15 @@ public/                 # Static assets, compiled worker
 - `lib/browser-parser/processing.js` - Data normalization
 - `lib/filters.js` - Client-side filtering
 - `lib/history-index.js` - Column index built during import (time-sorted typed arrays plus deduplicated text entries)
+- `lib/browser-parser/extensions.js` - Chromium `Secure Preferences` and Firefox `extensions.json` rows
+- `lib/artifacts.js` / `lib/send-to.js` - detail fields for Login, Cookie, Form, Extension rows; Send to providers
 - `lib/history-index-query.js` - Filters, paging, and summaries over the column index
 - `workers/history-query/index.js` - Query worker. Loads the stored index once, reads only the visible rows by id
 
 ## Supported Browsers
 
 - Chrome (`History` file)
+- Added after history through Add another file: `Login Data`, `Cookies`, `Web Data`, `cookies.sqlite`, `formhistory.sqlite`, extension lists. Passwords and cookie values are never selected.
 - Firefox (`places.sqlite`)
 - Edge (`History` file)
 
@@ -164,6 +167,5 @@ node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://local
 ## External Integrations
 
 ActionsMenu provides "Send to" options:
-- VirusTotal
-- URLScan
-- Browserling
+- VirusTotal, URLScan, Browserling, urlquery, Hybrid Analysis, Shodan
+- AbuseIPDB (IP hosts only)

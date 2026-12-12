@@ -6,6 +6,10 @@ import {
   FaICursor,
   FaBookmark,
   FaSearch,
+  FaKey,
+  FaCookieBite,
+  FaWpforms,
+  FaPuzzlePiece,
 } from 'react-icons/fa';
 import Image from 'next/image';
 
@@ -15,6 +19,10 @@ const EVENT_TYPE_ICONS = {
   Autofill: FaICursor,
   Bookmark: FaBookmark,
   Keyword: FaSearch,
+  Login: FaKey,
+  Cookie: FaCookieBite,
+  Form: FaWpforms,
+  Extension: FaPuzzlePiece,
 };
 
 const BROWSER_LOGOS = {

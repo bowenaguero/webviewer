@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
 import db from '@/lib/db';
-import { isSqliteHeader } from '@/lib/sqlite';
+import { isJsonHeader, isSqliteHeader } from '@/lib/sqlite';
 import { getUploadStatus } from '@/lib/upload-status';
 import { cn } from '@/lib/utils';
 import {
@@ -18,9 +18,10 @@ import {
   formatVisitRange,
   guessBrowserLabel,
   stageLabel,
+  typeNoun,
 } from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
-import { ArrowRight, FileWarning, FlaskConical, FolderOpen, Upload } from 'lucide-react';
+import { ArrowRight, FilePlus2, FileWarning, FlaskConical, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -92,6 +93,8 @@ const FileUpload = memo(function FileUpload() {
     return row ?? null;
   });
   const viewRef = useRef(null);
+  const addInputRef = useRef(null);
+  const addingRef = useRef(false);
   const [fileMeta, setFileMeta] = useState(null);
   const [localError, setLocalError] = useState(null);
   const [notice, setNotice] = useState('');
@@ -126,43 +129,50 @@ const FileUpload = memo(function FileUpload() {
     return () => window.clearTimeout(hide);
   }, [noticeFading]);
 
-  const onDrop = useCallback(
-    async (acceptedFiles) => {
+  const readFile = useCallback(
+    async (file, options) => {
       setNotice('');
       setLocalError(null);
+      addingRef.current = Boolean(options?.append);
+      setFileMeta({
+        name: file.name,
+        size: file.size,
+        browser: guessBrowserLabel(file.name),
+      });
 
-      if (acceptedFiles.length === 0) {
-        setLocalError({
-          title: 'No file selected',
-          detail: 'Choose a History, places.sqlite, or History.db file.',
-        });
-        return;
-      }
-
-      const file = acceptedFiles[0];
-      const header = new Uint8Array(await file.slice(0, 15).arrayBuffer());
-      if (!isSqliteHeader(header)) {
-        setFileMeta({
-          name: file.name,
-          size: file.size,
-          browser: guessBrowserLabel(file.name),
-        });
+      const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (!isSqliteHeader(header) && !isJsonHeader(header)) {
         setLocalError({
           title: 'This file is not a SQLite database',
           detail: 'Choose a History, places.sqlite, or History.db file.',
         });
         return;
       }
-
-      setFileMeta({
-        name: file.name,
-        size: file.size,
-        browser: guessBrowserLabel(file.name),
-      });
-      await parseHistory(file);
+      await parseHistory(file, options);
     },
     [parseHistory],
   );
+
+  const onDrop = useCallback(
+    async (acceptedFiles) => {
+      if (acceptedFiles.length === 0) {
+        setNotice('');
+        setLocalError({
+          title: 'No file selected',
+          detail: 'Choose a History, places.sqlite, or History.db file.',
+        });
+        return;
+      }
+      await readFile(acceptedFiles[0]);
+    },
+    [readFile],
+  );
+
+  const onAddFile = async (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (file) await readFile(file, { append: true });
+  };
 
   const displaySummary = summary?.total > 0
     ? summary
@@ -189,7 +199,8 @@ const FileUpload = memo(function FileUpload() {
 
   const chooseAnother = () => {
     setLocalError(null);
-    open();
+    if (addingRef.current) addInputRef.current?.click();
+    else open();
   };
 
   const loadSample = async () => {
@@ -343,7 +354,7 @@ const FileUpload = memo(function FileUpload() {
           </TrackProgress>
         )}
         {showSaved && (
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {succeeded ? (
               <Button asChild className="h-11">
                 <Link ref={viewRef} href="/viewer">
@@ -359,11 +370,24 @@ const FileUpload = memo(function FileUpload() {
                 </Link>
               </Button>
             )}
+            <Button variant="secondary" className="h-11" onClick={() => addInputRef.current?.click()}>
+              <FilePlus2 className="size-4" aria-hidden="true" />
+              Add another file
+            </Button>
             <WipeDataButton
               onWiped={handleWiped}
               className="h-11 md:h-11"
             />
           </div>
+        )}
+        {showSaved && (
+          <input
+            ref={addInputRef}
+            type="file"
+            hidden
+            aria-label="Add another browser file"
+            onChange={onAddFile}
+          />
         )}
       </div>
 
@@ -468,19 +492,6 @@ function FileSummary({ fileMeta, summary, browserLabel, canReplace = true }) {
       </p>
     </div>
   );
-}
-
-function typeNoun(type, count) {
-  const word = String(type || 'row').toLowerCase();
-  const plurals = {
-    visit: 'visits',
-    download: 'downloads',
-    bookmark: 'bookmarks',
-    autofill: 'autofills',
-    keyword: 'keywords',
-  };
-  if (count === 1) return word;
-  return plurals[word] || `${word}s`;
 }
 
 export default FileUpload;

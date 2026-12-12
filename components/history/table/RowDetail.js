@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
 import { formatTimestamp } from '@/lib/time';
-import { SEND_TO_PROVIDERS } from './config';
+import { sendToLinks } from '@/lib/send-to';
+import { artifactFields, isArtifact } from '@/lib/artifacts';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IOC_KIND_LABELS } from '../ioc';
@@ -78,6 +79,9 @@ export default function RowDetail({ item }) {
   const first = item.domain_first_visit ? formatTimestamp(item.domain_first_visit, timeZone) : '';
   const last = item.domain_last_visit ? formatTimestamp(item.domain_last_visit, timeZone) : '';
   const host = item.domain && item.domain !== 'Unknown' ? item.domain : '';
+  const links = useMemo(() => sendToLinks(item), [item]);
+  const artifact = isArtifact(item);
+  const fields = useMemo(() => artifactFields(item), [item]);
   const apex = item.apexDomain && item.apexDomain !== item.domain && item.apexDomain !== 'Unknown' ? item.apexDomain : '';
 
   return (
@@ -88,6 +92,12 @@ export default function RowDetail({ item }) {
         mono
         copyable={false}
       />
+      {artifact && (
+        <Field label={item.eventEntityType} value={item.eventEntity || ''} mono copyLabel={`Copy ${item.eventEntityType?.toLowerCase()}`} />
+      )}
+      {fields.map((field) => (
+        <Field key={field.label} label={field.label} value={field.value} mono={field.mono} copyable={false} />
+      ))}
       <Field
         label="Host"
         value={host}
@@ -118,23 +128,19 @@ export default function RowDetail({ item }) {
       <Field label="First seen" value={first} mono copyLabel="Copy first seen time" />
       <Field label="Last seen" value={last} mono copyLabel="Copy last seen time" />
       <div className="flex flex-wrap gap-2 pt-3">
-        {Object.entries(SEND_TO_PROVIDERS).map(([key, config]) => {
-          const target = key === 'browserling' ? item.url : item.domain;
-          if (!target) return null;
-          return (
-            <Button
-              key={key}
-              asChild
-              variant="outline"
-              className="h-11 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8"
-            >
-              <a href={config.getUrl(target)} target="_blank" rel="noreferrer">
-                <ExternalLink className="size-4" aria-hidden="true" />
-                {`Open in ${config.label}`}
-              </a>
-            </Button>
-          );
-        })}
+        {links.map(({ key, label, href }) => (
+          <Button
+            key={key}
+            asChild
+            variant="outline"
+            className="h-11 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8"
+          >
+            <a href={href} target="_blank" rel="noreferrer">
+              <ExternalLink className="size-4" aria-hidden="true" />
+              {`Open in ${label}`}
+            </a>
+          </Button>
+        ))}
       </div>
     </div>
   );

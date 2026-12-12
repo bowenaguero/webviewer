@@ -11,6 +11,11 @@ export const fixtures = {
   edgeHistory: path.join(samplesDir, 'edge-history.db'),
   firefoxPlaces: path.join(samplesDir, 'firefox-places.sqlite'),
   safariHistory: path.join(samplesDir, 'safari-history.db'),
+  chromeLogins: path.join(samplesDir, 'artifacts', 'chrome-login-data'),
+  chromeCookies: path.join(samplesDir, 'artifacts', 'chrome-cookies'),
+  chromeFormHistory: path.join(samplesDir, 'artifacts', 'chrome-web-data'),
+  chromeExtensions: path.join(samplesDir, 'artifacts', 'chrome-secure-preferences.json'),
+  firefoxExtensions: path.join(samplesDir, 'artifacts', 'firefox-extensions.json'),
 };
 
 /**

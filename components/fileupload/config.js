@@ -24,6 +24,27 @@ export const HELP_FILES = [
   { browsers: 'Safari', file: 'History.db' },
 ];
 
+export const HELP_ADD_PRIVACY =
+  'Passwords and cookie values are never read. Viewer shows the site, the name, and the dates.';
+
+export const HELP_ADD_FILES = [
+  { what: 'Saved logins', browsers: 'Chrome, Edge', file: 'Login Data' },
+  { what: 'Cookies', browsers: 'Chrome, Edge', file: 'Cookies' },
+  { what: 'Cookies', browsers: 'Firefox', file: 'cookies.sqlite' },
+  { what: 'Form history', browsers: 'Chrome, Edge', file: 'Web Data' },
+  { what: 'Form history', browsers: 'Firefox', file: 'formhistory.sqlite' },
+  { what: 'Extensions', browsers: 'Chrome, Edge', file: 'Secure Preferences' },
+  { what: 'Extensions', browsers: 'Firefox', file: 'extensions.json' },
+];
+
+export const HELP_ADD_WHERE =
+  'They sit in the same profile folder as your history file. Newer Chrome keeps Cookies in a Network folder inside it.';
+
+export const HELP_LOOKUP =
+  'Open a row and use the Open in buttons to look its site up in VirusTotal, URLScan, urlquery, Hybrid Analysis, Shodan, or Browserling. IP addresses also get AbuseIPDB, and a download opens Hybrid Analysis on its file hash.';
+
+export const HELP_LOOKUP_PRIVACY = 'Nothing is sent until you click. Each button opens that service in a new tab.';
+
 export const HELP_CLOSED =
   'Close your browser before copying the file. If it is open, the copy can be locked or incomplete.';
 

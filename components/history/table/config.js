@@ -1,5 +1,3 @@
-import { EXTERNAL_URLS } from '@/lib/constants/index';
-
 // Time and type keep a fixed width so a full timestamp never runs under the
 // type badge. Title keeps a share and URL takes whatever is left.
 export const COL_WIDTHS = {
@@ -33,12 +31,7 @@ export const COPY_TYPES = {
   },
 };
 
-// External service providers for "Send to" feature
-export const SEND_TO_PROVIDERS = {
-  virustotal: { label: 'VirusTotal', getUrl: EXTERNAL_URLS.virustotal },
-  browserling: { label: 'Browserling', getUrl: EXTERNAL_URLS.browserling },
-  urlscan: { label: 'URLScan', getUrl: EXTERNAL_URLS.urlscan },
-};
+export { SEND_TO_PROVIDERS } from '@/lib/send-to';
 
 // Pagination settings
 export const PAGINATION = {

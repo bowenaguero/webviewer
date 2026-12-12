@@ -11,10 +11,15 @@ import { detectOs } from '@/lib/platform';
 import { IOC_GUIDE } from '@/lib/ioc';
 import { SEARCH_TAGS } from '@/lib/query';
 import {
+  HELP_ADD_FILES,
+  HELP_ADD_PRIVACY,
+  HELP_ADD_WHERE,
   HELP_CLOSED,
   HELP_FILES,
   HELP_INTRO,
   HELP_LOCATIONS,
+  HELP_LOOKUP,
+  HELP_LOOKUP_PRIVACY,
   HELP_OS,
   HELP_PRIVACY,
   HELP_STEPS,
@@ -247,6 +252,36 @@ export default function HelpMenu({ appearance = 'button' }) {
         </section>
 
         <section className="border-t border-white/10 px-5 py-6">
+          <h3 className={SECTION_HEADING}>Add more browser files</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">
+            History is the start. Once it loads, choose{' '}
+            <span className="font-semibold text-gray-50">Add another file</span> to put saved logins,
+            cookies, form history, or installed extensions on the same timeline.
+          </p>
+          <p className="mt-2 flex items-start gap-2 text-base leading-7 text-gray-100">
+            <Lock className="mt-1.5 size-4 shrink-0 text-gray-300" aria-hidden="true" />
+            <span>{HELP_ADD_PRIVACY}</span>
+          </p>
+          <ul className="mt-4">
+            {HELP_ADD_FILES.map((item) => (
+              <li
+                key={item.file}
+                className="flex items-baseline justify-between gap-4 border-b border-white/10 py-3 last:border-b-0"
+              >
+                <span className="min-w-0 text-base leading-7 text-gray-200">
+                  {item.what}
+                  <span className="block text-sm leading-6 text-gray-300">{item.browsers}</span>
+                </span>
+                <span className="shrink-0 font-mono text-sm text-gray-50" translate="no">
+                  {item.file}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm leading-6 text-gray-300">{HELP_ADD_WHERE}</p>
+        </section>
+
+        <section className="border-t border-white/10 px-5 py-6">
           <h3 className={SECTION_HEADING}>How to search</h3>
           <p className="mt-3 text-base leading-7 text-gray-100">
             Type words to match titles and addresses. Add a filter to narrow the results, and
@@ -321,6 +356,14 @@ export default function HelpMenu({ appearance = 'button' }) {
             Open any row and choose <span className="font-semibold text-gray-50">Show everything
             within</span> to list every event a few minutes either side of it. This clears your other
             filters so nothing is hidden. Choose Undo to get them back.
+          </p>
+        </section>
+        <section className="border-t border-white/10 px-5 py-6">
+          <h3 className={SECTION_HEADING}>Look something up elsewhere</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">{HELP_LOOKUP}</p>
+          <p className="mt-2 flex items-start gap-2 text-base leading-7 text-gray-100">
+            <Lock className="mt-1.5 size-4 shrink-0 text-gray-300" aria-hidden="true" />
+            <span>{HELP_LOOKUP_PRIVACY}</span>
           </p>
         </section>
       </dialog>
