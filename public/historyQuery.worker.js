@@ -1,5 +1,5 @@
 (() => {
-  // lib/ioc/classify.js
+  // lib/ioc/classify.ts
   var SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
   function normalizeUrl(value) {
     return String(value).trim().replace(SCHEME, "").replace(/#.*$/, "").replace(/\/+$/, "").toLowerCase();
@@ -8,7 +8,7 @@
     return String(host || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   }
 
-  // lib/ioc/match.js
+  // lib/ioc/match.ts
   function urlCandidates(url) {
     const candidates = [];
     let current = normalizeUrl(url);
@@ -539,7 +539,7 @@
     };
   }
 
-  // lib/timeline.js
+  // lib/timeline.ts
   var TIMELINE_BUCKETS = 60;
   var MINUTE = 60 * 1e3;
   var HOUR = 60 * MINUTE;

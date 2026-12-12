@@ -1,19 +1,19 @@
 'use client';
 
 import { animate } from 'motion';
-import { useEffect } from 'react';
+import { type RefObject, useEffect } from 'react';
 
 function reduced() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function clearMotion(dialog) {
+function clearMotion(dialog: HTMLDialogElement) {
   dialog.style.opacity = '';
   dialog.style.transform = '';
   dialog.dataset.closing = '';
 }
 
-export function closeDialog(dialog) {
+export function closeDialog(dialog?: HTMLDialogElement | null) {
   if (!dialog?.open || dialog.dataset.closing === '1') return;
   if (reduced()) {
     dialog.close();
@@ -34,13 +34,13 @@ export function closeDialog(dialog) {
   window.setTimeout(finish, 180);
 }
 
-export function useDialogMotion(ref) {
+export function useDialogMotion(ref: RefObject<HTMLDialogElement | null>) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return undefined;
 
-    const onToggle = (event) => {
-      if (event.newState !== 'open' || reduced()) return;
+    const onToggle = (event: Event) => {
+      if ((event as ToggleEvent).newState !== 'open' || reduced()) return;
       animate(
         dialog,
         { opacity: [0, 1], y: [8, 0], scale: [0.985, 1] },
@@ -50,7 +50,7 @@ export function useDialogMotion(ref) {
       });
     };
 
-    const onCancel = (event) => {
+    const onCancel = (event: Event) => {
       event.preventDefault();
       closeDialog(dialog);
     };

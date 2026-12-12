@@ -1,6 +1,26 @@
-import { rowMatches, withSpan } from './history-query';
+import type { HistoryIndex } from './history-index';
 import { entryFlags, matchPositions } from './history-index-query';
-import { formatTimestamp, utcDayKey, calendarDayKey } from './time';
+import { type Criteria, rowMatches, withSpan } from './history-query';
+import { calendarDayKey, formatTimestamp, utcDayKey } from './time';
+import type { LooseRow, TimeZoneMode } from './types';
+
+export interface Timeline {
+  start: number;
+  end: number;
+  bucketMs: number;
+  counts: number[];
+  total: number;
+}
+
+export interface TimelineWindow {
+  start: number;
+  end: number;
+}
+
+interface SummaryBounds {
+  earliest?: number | null;
+  latest?: number | null;
+}
 
 export const TIMELINE_BUCKETS = 60;
 
@@ -27,16 +47,16 @@ const BUCKET_STEPS = [
   30 * DAY,
 ];
 
-export function chooseBucketMs(spanMs) {
+export function chooseBucketMs(spanMs: number) {
   const wanted = Math.max(spanMs, 0) / TIMELINE_BUCKETS;
   return BUCKET_STEPS.find((step) => step >= wanted) ?? BUCKET_STEPS[BUCKET_STEPS.length - 1];
 }
 
-export function emptyTimeline() {
+export function emptyTimeline(): Timeline {
   return { start: 0, end: 0, bucketMs: MINUTE, counts: [], total: 0 };
 }
 
-export function timelineBounds(criteria, summary) {
+export function timelineBounds(criteria: Criteria, summary?: SummaryBounds | null) {
   if (summary?.earliest == null || summary?.latest == null) return null;
   const active = withSpan(criteria, summary.latest);
   const start = active.start == null ? summary.earliest : Math.max(active.start, summary.earliest);
@@ -44,21 +64,21 @@ export function timelineBounds(criteria, summary) {
   return end < start ? null : { start, end };
 }
 
-function timelineGrid(criteria, summary) {
+function timelineGrid(criteria: Criteria, summary: SummaryBounds) {
   const bounds = timelineBounds(criteria, summary);
   if (!bounds) return null;
   const bucketMs = chooseBucketMs(bounds.end - bounds.start);
   const start = Math.floor(bounds.start / bucketMs) * bucketMs;
   const length = Math.floor((bounds.end - start) / bucketMs) + 1;
-  return { bounds, bucketMs, start, length, active: withSpan(criteria, summary.latest) };
+  return { bounds, bucketMs, start, length, active: withSpan(criteria, summary.latest as number) };
 }
 
-export function buildTimeline(rows, criteria, summary) {
+export function buildTimeline(rows: LooseRow[], criteria: Criteria, summary: SummaryBounds): Timeline {
   const grid = timelineGrid(criteria, summary);
   if (!grid) return emptyTimeline();
   const { bounds, bucketMs, start, length } = grid;
   const counts = new Array(length).fill(0);
-  const active = { ...grid.active, parsed: null };
+  const active: Criteria = { ...grid.active, parsed: undefined };
   let total = 0;
   for (const row of rows) {
     if (typeof row.visitTime !== 'number' || !rowMatches(row, active)) continue;
@@ -70,7 +90,7 @@ export function buildTimeline(rows, criteria, summary) {
   return { start, end: bounds.end, bucketMs, counts, total };
 }
 
-export function buildIndexTimeline(index, criteria, summary) {
+export function buildIndexTimeline(index: HistoryIndex, criteria: Criteria, summary: SummaryBounds): Timeline {
   const grid = timelineGrid(criteria, summary);
   if (!grid) return emptyTimeline();
   const { bounds, bucketMs, start, length } = grid;
@@ -84,7 +104,7 @@ export function buildIndexTimeline(index, criteria, summary) {
   return { start, end: bounds.end, bucketMs, counts, total: positions.length };
 }
 
-export function bucketRange(timeline, from, to) {
+export function bucketRange(timeline: Pick<Timeline, 'start' | 'bucketMs' | 'counts'>, from: number, to: number) {
   const first = Math.max(0, Math.min(from, to));
   const last = Math.min(timeline.counts.length - 1, Math.max(from, to));
   return {
@@ -93,14 +113,14 @@ export function bucketRange(timeline, from, to) {
   };
 }
 
-export function formatMoment(timestamp, zone) {
+export function formatMoment(timestamp: number, zone: TimeZoneMode) {
   const full = formatTimestamp(timestamp, zone);
   const label = full.slice(20);
   const time = full.slice(11, 16);
   return `${full.slice(0, 10)} ${time} ${label}`.trim();
 }
 
-export function formatWindow(start, end, zone) {
+export function formatWindow(start: number, end: number, zone: TimeZoneMode) {
   const from = formatMoment(start, zone);
   const to = formatMoment(end, zone);
   const [fromDay, fromTime, ...zoneLabel] = from.split(' ');
@@ -110,17 +130,17 @@ export function formatWindow(start, end, zone) {
   return `${fromDay} ${fromTime} – ${toDay} ${toTime} ${label}`;
 }
 
-export function bucketLabel(timeline, index, zone) {
+export function bucketLabel(timeline: Pick<Timeline, 'start' | 'bucketMs'>, index: number, zone: TimeZoneMode) {
   const start = timeline.start + index * timeline.bucketMs;
   if (timeline.bucketMs >= DAY) return formatTimestamp(start, zone).slice(0, 10);
   return formatWindow(start, start + timeline.bucketMs - 1, zone);
 }
 
-export function zoneDayKey(timestamp, zone) {
+export function zoneDayKey(timestamp: number, zone: TimeZoneMode) {
   return zone === 'local' ? calendarDayKey(new Date(timestamp)) : utcDayKey(timestamp);
 }
 
-export function parseWindow(raw) {
+export function parseWindow(raw?: string | null): TimelineWindow | null {
   const match = /^(\d+)-(\d+)$/.exec(raw || '');
   if (!match) return null;
   const start = Number(match[1]);
@@ -128,6 +148,6 @@ export function parseWindow(raw) {
   return end >= start ? { start, end } : null;
 }
 
-export function serializeWindow(window) {
+export function serializeWindow(window?: TimelineWindow | null) {
   return window ? `${window.start}-${window.end}` : '';
 }

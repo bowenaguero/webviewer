@@ -1,11 +1,28 @@
 import db from '../db';
 import { createMatcher } from './match';
-import { emptyIocs, iocCounts, iocTotal } from './parse';
+import { type IocSet, emptyIocs, iocCounts, iocTotal } from './parse';
 
 const RECORD_ID = 'current';
-const listeners = new Set();
+const listeners = new Set<() => void>();
 
-const EMPTY = Object.freeze({
+export interface IocRecord {
+  id: string;
+  version: number;
+  name: string;
+  iocs: IocSet;
+}
+
+export interface IocState {
+  ready: boolean;
+  version: number;
+  name: string;
+  iocs: IocSet;
+  counts: ReturnType<typeof iocCounts>;
+  total: number;
+  matcher: ReturnType<typeof createMatcher> | null;
+}
+
+const EMPTY: IocState = Object.freeze({
   ready: false,
   version: 0,
   name: '',
@@ -15,9 +32,9 @@ const EMPTY = Object.freeze({
   matcher: null,
 });
 
-let state = EMPTY;
+let state: IocState = EMPTY;
 
-function stateFrom(record) {
+function stateFrom(record?: IocRecord | null): IocState {
   if (!record) return { ...EMPTY, ready: true };
   return {
     ready: true,
@@ -30,7 +47,7 @@ function stateFrom(record) {
   };
 }
 
-function publish(next) {
+function publish(next: IocState) {
   state = next;
   listeners.forEach((listener) => listener());
 }
@@ -39,12 +56,12 @@ export function getIocState() {
   return state;
 }
 
-export function subscribeIocs(listener) {
+export function subscribeIocs(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-let loading = null;
+let loading: Promise<void> | null = null;
 
 export function loadStoredIocs() {
   if (state.ready) return Promise.resolve();
@@ -57,8 +74,8 @@ export function loadStoredIocs() {
   return loading;
 }
 
-export async function saveIocs({ name, iocs }) {
-  const record = { id: RECORD_ID, version: Date.now(), name, iocs };
+export async function saveIocs({ name, iocs }: { name: string; iocs: IocSet }) {
+  const record: IocRecord = { id: RECORD_ID, version: Date.now(), name, iocs };
   await db.iocs.put(record);
   publish(stateFrom(record));
 }

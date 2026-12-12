@@ -45,3 +45,5 @@ export interface HistoryRow {
   apex_domain_unique_subdomains?: number;
   referrer_count?: number;
 }
+
+export type LooseRow = Omit<Partial<HistoryRow>, 'eventType'> & { eventType?: string };

@@ -1,4 +1,29 @@
-const TYPE_PLURALS = {
+import type { LooseRow } from './types';
+
+export interface EventTypeCount {
+  type: string;
+  count: number;
+}
+
+export interface UploadedFile {
+  name: string;
+  size?: number | null;
+}
+
+export interface RowsSummary {
+  total: number;
+  browser: string | null;
+  eventTypes: EventTypeCount[];
+  earliest: number | null;
+  latest: number | null;
+}
+
+export type StoredSummary = Partial<RowsSummary> & {
+  fileName?: string;
+  files?: UploadedFile[];
+};
+
+const TYPE_PLURALS: Record<string, string> = {
   visit: 'visits',
   download: 'downloads',
   bookmark: 'bookmarks',
@@ -7,13 +32,13 @@ const TYPE_PLURALS = {
   form: 'form entries',
 };
 
-export function typeNoun(type, count) {
+export function typeNoun(type: unknown, count: number) {
   const word = String(type || 'row').toLowerCase();
   if (count === 1) return word === 'form' ? 'form entry' : word;
   return TYPE_PLURALS[word] || `${word}s`;
 }
 
-export function guessBrowserLabel(fileName) {
+export function guessBrowserLabel(fileName: unknown) {
   const name = String(fileName || '').toLowerCase();
   if (name.endsWith('places.sqlite')) return 'Firefox';
   if (name.endsWith('history.db')) return 'Safari';
@@ -21,9 +46,9 @@ export function guessBrowserLabel(fileName) {
   return null;
 }
 
-export function formatFileSize(bytes) {
+export function formatFileSize(bytes: unknown) {
   const count = Number(bytes) || 0;
-  const format = (value, unit) =>
+  const format = (value: number, unit: string) =>
     `${new Intl.NumberFormat(undefined, {
       maximumFractionDigits: value < 10 ? 1 : 0,
     }).format(value)}\u00A0${unit}`;
@@ -33,7 +58,7 @@ export function formatFileSize(bytes) {
   return format(count / (1024 * 1024), 'MB');
 }
 
-export function stageLabel(stage) {
+export function stageLabel(stage: string) {
   switch (stage) {
     case 'reading':
       return 'Reading the file…';
@@ -51,9 +76,9 @@ export function stageLabel(stage) {
   }
 }
 
-export function summarizeRows(rows) {
-  const types = new Map();
-  const browsers = new Map();
+export function summarizeRows(rows?: LooseRow[] | null): RowsSummary {
+  const types = new Map<string, number>();
+  const browsers = new Map<string, number>();
   let earliest = Infinity;
   let latest = -Infinity;
 
@@ -69,7 +94,7 @@ export function summarizeRows(rows) {
     }
   }
 
-  let browser = null;
+  let browser: string | null = null;
   let best = 0;
   for (const [name, count] of browsers) {
     if (count > best) {
@@ -91,14 +116,14 @@ export function summarizeRows(rows) {
   };
 }
 
-export function formatTypeCounts(eventTypes) {
+export function formatTypeCounts(eventTypes?: EventTypeCount[] | null) {
   if (!eventTypes?.length) return '';
   return eventTypes
     .map(({ type, count }) => `${new Intl.NumberFormat().format(count)} ${typeNoun(type, count)}`)
     .join(', ');
 }
 
-export function formatVisitRange(earliest, latest) {
+export function formatVisitRange(earliest?: number | null, latest?: number | null) {
   if (earliest == null || latest == null) return null;
   const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
   const start = fmt.format(new Date(earliest));
@@ -106,14 +131,22 @@ export function formatVisitRange(earliest, latest) {
   return start === end ? start : `${start} – ${end}`;
 }
 
-const SOURCE_KINDS = {
+const SOURCE_KINDS: Record<string, string> = {
   Login: 'Saved logins',
   Cookie: 'Cookies',
   Form: 'Form history',
   Extension: 'Extensions',
 };
 
-export function describeFile({ name, size, summary }) {
+export function describeFile({
+  name,
+  size,
+  summary,
+}: {
+  name: string;
+  size?: number | null;
+  summary?: StoredSummary | null;
+}) {
   const types = (summary?.eventTypes || []).map(({ type }) => type);
   const kind = (types.length === 1 && SOURCE_KINDS[types[0]]) || 'History';
   return {
@@ -125,7 +158,7 @@ export function describeFile({ name, size, summary }) {
   };
 }
 
-export function summaryFiles(summary) {
+export function summaryFiles(summary?: StoredSummary | null): UploadedFile[] {
   if (summary?.files?.length) return summary.files;
   return String(summary?.fileName || '')
     .split(' + ')
@@ -133,7 +166,7 @@ export function summaryFiles(summary) {
     .map((name) => ({ name }));
 }
 
-export function fileKindLabel({ kind, browser }) {
+export function fileKindLabel({ kind, browser }: { kind?: string | null; browser?: string | null }) {
   if (!kind) return browser || null;
   if (kind === 'History') return `${browser || 'Browser'} history`;
   return browser ? `${kind} · ${browser}` : kind;

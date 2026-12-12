@@ -1,6 +1,6 @@
 import { type ParsedQuery, itemMatchesQuery, parseQuery } from './query';
 import { spanBounds } from './time';
-import type { HistoryRow } from './types';
+import type { HistoryRow, LooseRow } from './types';
 
 export interface RangeBounds {
   min?: number | null;
@@ -31,7 +31,7 @@ export interface Criteria {
   _regexSource?: string;
 }
 
-type SearchableRow = Partial<HistoryRow> & { searchText?: string };
+type SearchableRow = LooseRow & { searchText?: string };
 
 export function seenMax(criteria?: Criteria | null) {
   if (criteria?.seen != null) return criteria.seen;
@@ -74,7 +74,7 @@ export function textMatches(row: SearchableRow, criteria: Criteria) {
     if (criteria._regex) criteria._regex.lastIndex = 0;
     if (!matched) return false;
   }
-  if (parsed.clauses.length && !itemMatchesQuery(row, { text: '', clauses: parsed.clauses })) {
+  if (parsed.clauses.length && !itemMatchesQuery(row as Partial<HistoryRow>, { text: '', clauses: parsed.clauses })) {
     return false;
   }
   return !criteria.iocMatcher || Boolean(criteria.iocMatcher.match(row));
