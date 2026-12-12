@@ -5,24 +5,45 @@ import type { SendToLink } from '@/lib/send-to';
 import { Check, ChevronRight, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { DETAIL_CHARS, TIP_CHARS, clip } from '@/lib/clip';
 import { IconTooltip } from '@/components/ui/close-button';
 import LookUp from './LookUp';
 
 async function copyValue(value: string, label: string) {
   try {
     await navigator.clipboard.writeText(value);
-    toast.success(`${label} copied`);
+    toast.success(`${clip(label, 60)} copied`);
   } catch {
-    toast.error(`Could not copy ${label.toLowerCase()}`);
+    toast.error(`Could not copy ${clip(label, 60).toLowerCase()}`);
   }
 }
 
 const REVEAL_ON_HOVER =
   '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/fact:opacity-100 focus-visible:opacity-100 data-[state=delayed-open]:opacity-100 data-[state=instant-open]:opacity-100';
 
+function LongValue({ value, mono }: { value: string; mono: boolean }) {
+  const [all, setAll] = useState(false);
+  const long = value.length > DETAIL_CHARS;
+
+  return (
+    <>
+      <span className={`break-all ${mono ? 'font-mono' : ''}`}>{all || !long ? value : clip(value, DETAIL_CHARS)}</span>
+      {long && (
+        <button
+          type="button"
+          onClick={() => setAll((open) => !open)}
+          className="mt-1 block min-h-11 text-xs text-gray-300 underline underline-offset-2 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-200 md:min-h-0"
+        >
+          {all ? 'Show less' : `Show all ${value.length.toLocaleString()} characters`}
+        </button>
+      )}
+    </>
+  );
+}
+
 function CopyControl({ value, label, copyLabel }: { value: string; label: string; copyLabel?: string }) {
   const [copied, setCopied] = useState(false);
-  const name = copied ? `Copied ${label.toLowerCase()}` : copyLabel;
+  const name = copied ? `Copied ${label.toLowerCase()}` : clip(copyLabel, TIP_CHARS) || undefined;
   const Icon = copied ? Check : Copy;
 
   return (
@@ -88,7 +109,7 @@ export function Fact({
       </dt>
       <dd className="flex min-w-0 items-start gap-1">
         <div className={`min-w-0 flex-1 py-1 sm:flex-initial md:py-0.5 ${size}`}>
-          {children ?? <span className={`break-all ${mono ? 'font-mono' : ''}`}>{value}</span>}
+          {children ?? <LongValue value={value} mono={mono} />}
         </div>
         <div className="-my-1 flex shrink-0 items-center md:-my-0.5">
           {lookup && <LookUp links={lookup} value={value} />}
@@ -129,7 +150,7 @@ export function Disclosure({ title, hint, children }: { title: string; hint?: st
       >
         <ChevronRight className={`size-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
         <span className="font-medium">{title}</span>
-        {hint && <span className="min-w-0 truncate text-gray-500">{hint}</span>}
+        {hint && <span className="min-w-0 truncate text-gray-500">{clip(hint, TIP_CHARS)}</span>}
       </button>
       {open && <div className="pb-1 pt-1">{children}</div>}
     </div>

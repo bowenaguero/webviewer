@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { SendToLink } from '@/lib/send-to';
+import { TIP_CHARS, clip } from '@/lib/clip';
 import { ExternalLink, Radar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
@@ -37,13 +38,13 @@ export default function LookUp({ links, value }: { links?: SendToLink[]; value: 
       <DropdownMenu>
         <IconTooltip label="Look up">
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className={BUTTON_CLASS} aria-label={`Look up ${value}`}>
+            <Button variant="ghost" size="icon" className={BUTTON_CLASS} aria-label={`Look up ${clip(value, TIP_CHARS)}`}>
               <Radar className="size-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
         </IconTooltip>
         <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]" container={container}>
-          <DropdownMenuLabel className="truncate font-mono text-xs font-normal text-gray-300">{value}</DropdownMenuLabel>
+          <DropdownMenuLabel className="truncate font-mono text-xs font-normal text-gray-300">{clip(value, TIP_CHARS)}</DropdownMenuLabel>
           {links.map(({ key, label, hint, href }) => (
             <DropdownMenuItem key={key} asChild className="min-h-11 md:min-h-9">
               <a href={href} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3">

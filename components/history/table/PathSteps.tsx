@@ -1,6 +1,7 @@
 import type { HistoryRow } from '@/lib/types';
 import type { TimeZoneMode } from '@/lib/types';
 import { GeistMono } from 'geist/font/mono';
+import { CELL_CHARS, clip } from '@/lib/clip';
 import { formatGap, formatTimestamp } from '@/lib/time';
 
 function Step({
@@ -37,10 +38,10 @@ function Step({
           {current && <span className="text-xs font-medium text-teal-100">{currentLabel}</span>}
         </div>
         <p className={`mt-1 break-all text-sm text-gray-100 ${GeistMono.className}`}>
-          {row.fileName || row.url}
+          {clip(row.fileName || row.url, CELL_CHARS)}
         </p>
         {row.title && row.title !== row.url && row.title !== row.fileName && (
-          <p className="mt-0.5 truncate text-xs text-gray-400">{row.title}</p>
+          <p className="mt-0.5 truncate text-xs text-gray-400">{clip(row.title, CELL_CHARS)}</p>
         )}
       </div>
     </li>
