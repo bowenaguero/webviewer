@@ -48,8 +48,11 @@ export default function ColumnsDetail({ item, model }: { item: HistoryRow; model
 
   return (
     <div className="grid gap-y-5 text-gray-100 md:grid-cols-[minmax(0,1fr)_15rem]">
-      <div className="min-w-0 md:pr-6">
-        <IocBanner hit={iocHit} />
+      <div className="flex min-w-0 flex-col md:pr-6">
+        <div className="-order-2 empty:hidden [&>p]:mb-3 [&>p]:mt-0">
+          <IocBanner hit={iocHit} />
+        </div>
+        <RowActions item={item} model={model} className="order-1 mt-5 md:-order-1 md:mb-5 md:mt-0" />
         {pathFirst && (
           <div className={hasFacts ? 'mb-5 border-b border-white/10 pb-4' : ''}>
             <RowContext item={item} />
@@ -85,9 +88,6 @@ export default function ColumnsDetail({ item, model }: { item: HistoryRow; model
       <aside className="flex flex-col gap-5 md:border-l md:border-white/10 md:pl-5">
         <Rail title="Your notes">
           <RowNotes item={item} bare alwaysNote />
-        </Rail>
-        <Rail title="Actions">
-          <RowActions item={item} model={model} stacked />
         </Rail>
       </aside>
     </div>

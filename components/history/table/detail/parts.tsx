@@ -111,7 +111,7 @@ export function RowActions({
   const { host, lookups } = model;
   const layout = stacked
     ? 'grid grid-cols-2 gap-1 md:flex md:flex-col [&_a]:justify-start [&_a]:border-transparent! [&_a]:bg-transparent! [&_button]:justify-start [&_button]:border-transparent! [&_button]:bg-transparent! [&_a:hover]:bg-white/10! [&_button:hover]:bg-white/10!'
-    : 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 sm:[&>*]:w-auto sm:[&_button]:w-auto sm:[&_a]:w-auto';
+    : 'flex flex-wrap gap-2 [&>*]:w-auto [&>*]:shrink-0 [&_a]:w-auto [&_button]:w-auto [&_span]:w-auto';
 
   return (
     <div className={`${layout} ${className}`}>

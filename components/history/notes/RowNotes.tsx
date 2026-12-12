@@ -30,6 +30,7 @@ export default function RowNotes({
   const [draft, setDraft] = useState<string | null>(null);
   const [tagging, setTagging] = useState(false);
   const [noting, setNoting] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [tagText, setTagText] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<string | null>(null);
@@ -161,14 +162,16 @@ export default function RowNotes({
             autoFocus={noting && !alwaysNote && note === ''}
             value={note}
             maxLength={MAX_NOTE_CHARS}
-            rows={2}
+            rows={alwaysNote && !focused && note === '' ? 1 : 3}
+            onFocus={() => setFocused(true)}
             onChange={(event) => onNote(event.target.value)}
             onBlur={() => {
+              setFocused(false);
               flush();
               if (!note.trim()) setNoting(false);
             }}
             placeholder="Write a note"
-            className={`mt-2 block w-full resize-y rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 ${focusRing}`}
+            className={`${alwaysNote && !focused && note === '' ? 'resize-none' : 'resize-y'} mt-2 block w-full rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 ${focusRing}`}
           />
         </>
       )}

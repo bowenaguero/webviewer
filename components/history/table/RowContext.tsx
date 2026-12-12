@@ -74,7 +74,7 @@ function AroundList({ item, minutes }: { item: HistoryRow; minutes: number }) {
 }
 
 function Heading({ children }: { children: string }) {
-  return <h3 className="mb-3 text-sm font-medium text-gray-50">{children}</h3>;
+  return <h3 className="mb-4 text-base font-medium text-gray-50">{children}</h3>;
 }
 
 // The referrer is not always a visit in this file. Say so, and still show it.

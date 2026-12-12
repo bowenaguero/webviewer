@@ -18,36 +18,42 @@ function Step({
   const gap = previous ? formatGap(row.visitTime - previous.visitTime) : null;
   const current = currentLabel !== undefined;
 
+  const here = current && Boolean(currentLabel);
+
   return (
-    <li aria-current={current ? 'step' : undefined} className="relative flex gap-3 pb-3 last:pb-0">
+    <li aria-current={current ? 'step' : undefined} className="group/step relative pb-5 pl-7 last:pb-0">
       <span
         aria-hidden="true"
-        className={`mt-1.5 size-2 shrink-0 rounded-full ${current ? 'bg-gray-50' : 'bg-gray-500'}`}
+        className="absolute bottom-0 left-[5px] top-3 w-px bg-white/15 group-last/step:hidden"
       />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {row.transition && (
-            <span className="rounded-sm border border-white/20 px-1.5 py-0.5 text-xs text-gray-100">
-              {row.transition}
-            </span>
-          )}
-          {!(current && currentLabel) && (
-            <span className={`text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>
-              {formatTimestamp(row.visitTime, timeZone)}
-            </span>
-          )}
-          {gap && <span className="text-xs tabular-nums text-gray-400">{gap}</span>}
-          {current && <span className="text-xs font-medium text-gray-50">{currentLabel}</span>}
-        </div>
-        {!(current && currentLabel) && (
-          <p className={`mt-1 break-all text-sm text-gray-100 ${GeistMono.className}`}>
-            {clip(row.fileName || row.url, CELL_CHARS)}
-          </p>
+      <span
+        aria-hidden="true"
+        className={`absolute left-0 top-1.5 size-[11px] rounded-full border-2 ${
+          here ? 'border-gray-50 bg-gray-50' : 'border-gray-500 bg-[#141418]'
+        }`}
+      />
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+        {row.transition && (
+          <span className="rounded-sm border border-white/20 px-1.5 py-0.5 text-xs text-gray-100">
+            {row.transition}
+          </span>
         )}
-        {!(current && currentLabel) && row.title && row.title !== row.url && row.title !== row.fileName && (
-          <p className="mt-0.5 truncate text-xs text-gray-400">{clip(row.title, CELL_CHARS)}</p>
+        {here && <span className="text-sm font-medium text-gray-50">{currentLabel}</span>}
+        {gap && <span className="text-xs tabular-nums text-gray-400">{gap}</span>}
+        {!here && (
+          <span className={`text-xs tabular-nums text-gray-500 ${GeistMono.className}`}>
+            {formatTimestamp(row.visitTime, timeZone)}
+          </span>
         )}
       </div>
+      {!here && (
+        <p className={`mt-1.5 break-all text-[15px] leading-snug text-gray-50 ${GeistMono.className}`}>
+          {clip(row.fileName || row.url, CELL_CHARS)}
+        </p>
+      )}
+      {!here && row.title && row.title !== row.url && row.title !== row.fileName && (
+        <p className="mt-0.5 truncate text-sm text-gray-400">{clip(row.title, CELL_CHARS)}</p>
+      )}
     </li>
   );
 }
@@ -64,7 +70,7 @@ export default function PathSteps({
   currentLabel?: string;
 }) {
   return (
-    <ol role="list" aria-label={label} className="border-l border-white/10 pl-3">
+    <ol role="list" aria-label={label} className="pl-0.5">
       {rows.map((row, index) => (
         <Step
           key={row.id ?? row.visitId ?? index}
