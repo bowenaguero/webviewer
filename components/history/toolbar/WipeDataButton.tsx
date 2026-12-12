@@ -117,7 +117,7 @@ export default function WipeDataButton({
               close();
               requestSaveInvestigation();
             }}
-            className="rounded-sm text-gray-200 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
+            className="rounded-sm text-gray-200 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-hi"
           >
             Save this session first
           </button>

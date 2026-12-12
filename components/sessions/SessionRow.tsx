@@ -54,7 +54,7 @@ export default function SessionRow({ session, onOpen, manage }: RowProps) {
             maxLength={80}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => event.key === 'Escape' && setRenaming(false)}
-            className="h-11 min-w-0 flex-1 rounded-sm border border-white/25 bg-transparent px-2 text-sm text-gray-100 md:h-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
+            className="h-11 min-w-0 flex-1 rounded-sm border border-white/25 bg-transparent px-2 text-sm text-gray-100 md:h-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-hi"
           />
           <Button type="submit" size="sm" className="h-11 md:h-8">
             Save
@@ -70,7 +70,7 @@ export default function SessionRow({ session, onOpen, manage }: RowProps) {
         type="button"
         onClick={() => onOpen(session)}
         aria-label={`Open ${session.name}`}
-        className="group min-h-11 min-w-0 flex-1 rounded-sm px-3 py-2 text-left hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200"
+        className="group min-h-11 min-w-0 flex-1 rounded-sm px-3 py-2 text-left hover:bg-brand/[0.1] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-hi"
       >
         <span className="block truncate text-sm font-medium text-gray-100">{session.name}</span>
         <span className="block truncate text-xs text-gray-400">
