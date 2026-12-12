@@ -1,15 +1,15 @@
 import Dexie, { type Table } from 'dexie';
 
+import type { IndexRecord } from './history-index';
 import type { IocRecord } from './ioc/store';
+import type { SummaryRecord } from './upload-summary';
 import type { HistoryRow } from './types';
-
-type StoredRecord = { id: string | number } & Record<string, unknown>;
 
 type HistoryDatabase = Dexie & {
   history: Table<HistoryRow & { id?: number }, number>;
-  summary: Table<StoredRecord, string | number>;
+  summary: Table<SummaryRecord, string>;
   iocs: Table<IocRecord, string>;
-  index: Table<StoredRecord, string | number>;
+  index: Table<IndexRecord, string>;
 };
 
 const indexedDb = new Dexie('browserHistory') as HistoryDatabase;

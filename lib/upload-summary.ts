@@ -19,9 +19,12 @@ export interface RowsSummary {
 }
 
 export type StoredSummary = Partial<RowsSummary> & {
-  fileName?: string;
+  fileName?: string | null;
   files?: UploadedFile[];
+  stamp?: string;
 };
+
+export type SummaryRecord = StoredSummary & { id: string };
 
 const TYPE_PLURALS: Record<string, string> = {
   visit: 'visits',

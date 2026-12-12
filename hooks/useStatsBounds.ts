@@ -1,30 +1,23 @@
 'use client';
 
 import { useMemo } from 'react';
-import { DEFAULT_STATS_BOUNDS } from '@/config/filters';
+import { DEFAULT_STATS_BOUNDS, type RangeFilters } from '@/config/filters';
+import { STAT_FIELDS } from '@/lib/history-index';
+import type { HistoryRow } from '@/lib/types';
 
 /**
  * Calculate min/max bounds for all stats fields in history data
  * Used by range slider filters in the toolbar
  */
-export function useStatsBounds(history) {
+export function useStatsBounds(history: HistoryRow[]): RangeFilters {
   return useMemo(() => {
     if (history.length === 0) {
       return DEFAULT_STATS_BOUNDS;
     }
 
-    // Fields to calculate bounds for
-    const fields = [
-      'url_count',
-      'domain_count',
-      'domain_unique_urls',
-      'apex_domain_count',
-      'apex_domain_unique_urls',
-      'apex_domain_unique_subdomains',
-    ];
+    const fields = STAT_FIELDS;
 
-    // Initialize bounds trackers
-    const bounds = {};
+    const bounds = {} as Record<(typeof fields)[number], { min: number; max: number }>;
     for (const field of fields) {
       bounds[field] = { min: Infinity, max: 0 };
     }
@@ -32,7 +25,7 @@ export function useStatsBounds(history) {
     // Single pass through history to calculate all bounds
     for (const item of history) {
       for (const field of fields) {
-        const value = item[field];
+        const value = item[field] as number;
         if (value < bounds[field].min) bounds[field].min = value;
         if (value > bounds[field].max) bounds[field].max = value;
       }
