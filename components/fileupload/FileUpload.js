@@ -354,6 +354,7 @@ const FileUpload = memo(function FileUpload() {
           </TrackProgress>
         )}
         {showSaved && (
+          <div className="flex w-full flex-col items-center gap-1">
           <div className="flex flex-wrap items-center justify-center gap-2">
             {succeeded ? (
               <Button asChild className="h-11">
@@ -370,14 +371,19 @@ const FileUpload = memo(function FileUpload() {
                 </Link>
               </Button>
             )}
-            <Button variant="secondary" className="h-11" onClick={() => addInputRef.current?.click()}>
-              <FilePlus2 className="size-4" aria-hidden="true" />
-              Add another file
-            </Button>
             <WipeDataButton
               onWiped={handleWiped}
               className="h-11 md:h-11"
             />
+          </div>
+          <button
+            type="button"
+            onClick={() => addInputRef.current?.click()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors"
+          >
+            <FilePlus2 className="size-4" aria-hidden="true" />
+            Add another file
+          </button>
           </div>
         )}
         {showSaved && (
