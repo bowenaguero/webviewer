@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import type { SendToLink } from '@/lib/send-to';
 import { Check, ChevronRight, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
 import LookUp from './LookUp';
 
-async function copyValue(value, label) {
+async function copyValue(value: string, label: string) {
   try {
     await navigator.clipboard.writeText(value);
     toast.success(`${label} copied`);
@@ -19,7 +20,7 @@ async function copyValue(value, label) {
 const REVEAL_ON_HOVER =
   '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/fact:opacity-100 focus-visible:opacity-100 data-[state=delayed-open]:opacity-100 data-[state=instant-open]:opacity-100';
 
-function CopyControl({ value, label, copyLabel }) {
+function CopyControl({ value, label, copyLabel }: { value: string; label: string; copyLabel?: string }) {
   const [copied, setCopied] = useState(false);
   const name = copied ? `Copied ${label.toLowerCase()}` : copyLabel;
   const Icon = copied ? Check : Copy;
@@ -45,9 +46,22 @@ function CopyControl({ value, label, copyLabel }) {
   );
 }
 
-function shareLabel(count) {
+function shareLabel(count?: number) {
   if (typeof count !== 'number' || count < 1) return null;
   return `${count.toLocaleString()} in this file`;
+}
+
+export interface FactProps {
+  label: string;
+  value: string;
+  count?: number;
+  mono?: boolean;
+  primary?: boolean;
+  wide?: boolean;
+  copyLabel?: string;
+  copyable?: boolean;
+  lookup?: SendToLink[];
+  children?: ReactNode;
 }
 
 export function Fact({
@@ -61,7 +75,7 @@ export function Fact({
   copyable = true,
   lookup,
   children,
-}) {
+}: FactProps) {
   if (!value) return null;
   const shared = shareLabel(count);
   const size = primary ? 'text-[15px] leading-snug text-gray-50' : 'text-sm text-gray-100';
@@ -85,15 +99,15 @@ export function Fact({
   );
 }
 
-export function Facts({ children }) {
+export function Facts({ children }: { children: ReactNode }) {
   return <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 md:gap-y-3">{children}</dl>;
 }
 
-export function Chip({ children, tone = 'border-white/20 text-gray-100' }) {
+export function Chip({ children, tone = 'border-white/20 text-gray-100' }: { children: ReactNode; tone?: string }) {
   return <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs ${tone}`}>{children}</span>;
 }
 
-export function Section({ title, children }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-4 border-t border-white/10 pt-3">
       <h3 className="mb-2 text-xs font-medium text-gray-300">{title}</h3>
@@ -102,7 +116,7 @@ export function Section({ title, children }) {
   );
 }
 
-export function Disclosure({ title, hint, children }) {
+export function Disclosure({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (

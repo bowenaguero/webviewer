@@ -1,7 +1,9 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { useEffect, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+import type { HistoryRow } from '@/lib/types';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { useHistoryFilters, useHistoryPagination } from './context/HistoryContext';
@@ -29,7 +31,7 @@ export default function CommandPalette() {
   const { density, setDensity } = useDensity();
 
   useEffect(() => {
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setOpen((value) => !value);
@@ -39,14 +41,14 @@ export default function CommandPalette() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const run = (action) => {
+  const run = (action: () => unknown) => {
     action();
     setOpen(false);
   };
 
-  const exportAs = (kind) => {
+  const exportAs = (kind: 'csv' | 'json') => {
     run(async () => {
-      const { rows } = await queryHistory(criteriaFromLocation('all'));
+      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(criteriaFromLocation('all'));
       const stamp = new Date().toISOString().slice(0, 10);
       if (kind === 'csv') {
         downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');
@@ -83,7 +85,7 @@ export default function CommandPalette() {
           <PaletteItem
             icon={Trash2}
             destructive
-            onSelect={() => run(() => document.querySelector('[data-wipe-trigger]')?.click())}
+            onSelect={() => run(() => document.querySelector<HTMLElement>('[data-wipe-trigger]')?.click())}
           >
             Start over
           </PaletteItem>
@@ -113,7 +115,7 @@ export default function CommandPalette() {
           <PaletteItem
             icon={CircleQuestionMark}
             onSelect={() =>
-              run(() => document.querySelector('button[aria-label="Getting started"]')?.click())
+              run(() => document.querySelector<HTMLElement>('button[aria-label="Getting started"]')?.click())
             }
           >
             Open getting started
@@ -124,7 +126,17 @@ export default function CommandPalette() {
   );
 }
 
-function PaletteItem({ children, onSelect, icon: Icon, destructive = false }) {
+function PaletteItem({
+  children,
+  onSelect,
+  icon: Icon,
+  destructive = false,
+}: {
+  children: ReactNode;
+  onSelect: () => void;
+  icon?: LucideIcon;
+  destructive?: boolean;
+}) {
   return (
     <Command.Item
       onSelect={onSelect}

@@ -11,6 +11,7 @@ import {
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
+import type { HistoryRow } from '@/lib/types';
 import { Download, FileBraces, FileText } from 'lucide-react';
 
 const ExportMenu = memo(function ExportMenu() {
@@ -18,8 +19,8 @@ const ExportMenu = memo(function ExportMenu() {
   const { timeZone } = useHistoryFilters();
 
   const exportAs = useCallback(
-    async (kind) => {
-      const { rows } = await queryHistory(criteriaFromLocation('all'));
+    async (kind: 'csv' | 'json') => {
+      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(criteriaFromLocation('all'));
       const stamp = new Date().toISOString().slice(0, 10);
       if (kind === 'csv') {
         downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');
