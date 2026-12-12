@@ -21,10 +21,10 @@ export default function InvestigationActions({ onDone }: { onDone: () => void })
         className={rowClass}
       >
         <Search className="size-4" aria-hidden="true" />
-        <span className="flex-1">Investigation</span>
+        <span className="flex-1">Session file</span>
         <ChevronDown className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      <div id="investigation-actions" role="group" aria-label="Investigation" className={expanded ? 'pl-4' : 'hidden'}>
+      <div id="investigation-actions" role="group" aria-label="Session file" className={expanded ? 'pl-4' : 'hidden'}>
         <button
           type="button"
           className={rowClass}
@@ -34,11 +34,11 @@ export default function InvestigationActions({ onDone }: { onDone: () => void })
           }}
         >
           <Save className="size-4" aria-hidden="true" />
-          Save to a file
+          Save session
         </button>
         <button type="button" className={rowClass} onClick={() => input.current?.click()}>
           <FolderOpen className="size-4" aria-hidden="true" />
-          Open from a file
+          Open a session file
         </button>
       </div>
       <input

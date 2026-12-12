@@ -51,6 +51,7 @@ public/                 # Static assets, compiled worker
 - `lib/artifacts.ts` / `lib/send-to.ts` - detail fields for Login, Cookie, Form, Extension rows; Send to providers
 - `lib/annotations.ts` / `lib/annotations-store.ts` - Pins, tags and notes, keyed by event type + time + target so they survive re-imports; findings report. Dexie `annotations` table
 - `lib/investigation.ts` / `lib/investigation-io.ts` / `lib/session-file.ts` - Save and open an investigation: a small JSON file (notes, IOC list, filters), or a `.wvi` file that also holds the history as gzipped NDJSON (about 60 bytes per event) and restores without the original file. More menu: Investigation; the start page accepts both
+- `lib/saved-sessions.ts` / `components/sessions/` / `app/sessions/` - Sessions saved in the browser (IndexedDB `sessions` table, gzip blob, `navigator.storage.persist()` and a quota check). Toolbar Sessions pop-out (5 recents), start-page recents, `/sessions` page (search, rename, download, delete). Start over keeps them
 - `lib/history-index-query.ts` - Filters, paging, and summaries over the column index
 - `workers/history-query/index.ts` - Query worker. Loads the stored index once, reads only the visible rows by id
 
@@ -154,7 +155,7 @@ npm run build        # Production build (builds worker first)
 npm run build:worker # Build web worker only
 npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit
-npm run test:run     # Unit tests (276 tests)
+npm run test:run     # Unit tests (281 tests)
 npm run test:e2e     # E2E tests (Playwright)
 node scripts/generate-large-history.mjs --rows 3000000 --years 4 --out tmp/history-3m.db
 node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://localhost:3000
