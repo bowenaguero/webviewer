@@ -7,7 +7,7 @@ import TrackProgress from '@/components/fileupload/TrackProgress';
 import { Button } from '@/components/ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
-import { ESTIMATED_BYTES_PER_ROW, compressionSupported } from '@/lib/session-file';
+import { compressionSupported } from '@/lib/session-file';
 import {
   type SessionPeek,
   describeOpened,
@@ -15,8 +15,17 @@ import {
   openLightInvestigation,
   peekSession,
   restoreSession,
-  saveInvestigation,
+  saveToBrowser,
+  saveToFile,
 } from '@/lib/investigation-io';
+import {
+  type StorageRoom,
+  defaultSessionName,
+  estimateSessionBytes,
+  hasRoomFor,
+  keepSessionsSafe,
+  storageRoom,
+} from '@/lib/saved-sessions';
 import { formatFileSize } from '@/lib/upload-summary';
 import { useAnnotations } from '@/hooks/useAnnotations';
 import { useIocs } from '@/hooks/useIocs';
@@ -26,13 +35,13 @@ import db from '@/lib/db';
 export const SAVE_EVENT = 'webviewer:save-investigation';
 export const OPEN_EVENT = 'webviewer:open-investigation';
 
-let pendingFile: File | null = null;
+let pendingFile: Blob | null = null;
 
 export function requestSaveInvestigation() {
   window.dispatchEvent(new Event(SAVE_EVENT));
 }
 
-export function requestOpenInvestigation(file: File) {
+export function requestOpenInvestigation(file: Blob) {
   pendingFile = file;
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
@@ -49,17 +58,22 @@ function SaveDialog() {
   const abort = useRef<AbortController | null>(null);
   const { items } = useAnnotations();
   const { total: indicators } = useIocs();
-  const dbTotal = useLiveQuery(async () => (await db.summary.get('current'))?.total ?? 0) ?? 0;
+  const summary = useLiveQuery(async () => (await db.summary.get('current')) ?? null);
+  const dbTotal = summary?.total ?? 0;
   const canCompress = compressionSupported();
+  const [name, setName] = useState('');
   const [withHistory, setWithHistory] = useState(true);
+  const [room, setRoom] = useState<StorageRoom | null>(null);
   const [saved, setSaved] = useState(0);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   useDialogMotion(ref);
 
   useEffect(() => {
-    const open = () => {
+    const open = async () => {
       setFailed(false);
+      setName(defaultSessionName((await db.summary.get('current'))?.fileName));
+      setRoom(await storageRoom());
       ref.current?.showModal();
     };
     window.addEventListener(SAVE_EVENT, open);
@@ -67,23 +81,29 @@ function SaveDialog() {
   }, []);
 
   const include = withHistory && canCompress && dbTotal > 0;
+  const estimate = include ? estimateSessionBytes(dbTotal) : 0;
+  const roomOk = !room || hasRoomFor(room, estimate);
   const close = () => closeDialog(ref.current);
 
-  const save = async () => {
+  const run = async (target: 'browser' | 'file') => {
     setSaving(true);
     setFailed(false);
     setSaved(0);
     abort.current = new AbortController();
+    const options = { includeHistory: include, onProgress: (rows: number) => setSaved(rows), signal: abort.current.signal };
     try {
-      const result = await saveInvestigation({
-        includeHistory: include,
-        onProgress: (rows) => setSaved(rows),
-        signal: abort.current.signal,
-      });
-      close();
-      toast.success('Investigation saved', {
-        description: `${result.fileName} · ${formatFileSize(result.bytes)}${result.rows ? ` · ${plural(result.rows, 'event', 'events')} included` : ''}`,
-      });
+      if (target === 'browser') {
+        const result = await saveToBrowser(name, options);
+        const safe = await keepSessionsSafe();
+        close();
+        toast.success('Session saved', {
+          description: `${result.saved.name} · ${formatFileSize(result.blob.size)}${safe ? '' : '. Your browser may clear it if it runs low on space.'}`,
+        });
+      } else {
+        const result = await saveToFile(options);
+        close();
+        toast.success('File downloaded', { description: `${result.downloadName} · ${formatFileSize(result.blob.size)}` });
+      }
     } catch (error) {
       if ((error as Error)?.name !== 'AbortError') {
         console.error(error);
@@ -100,6 +120,10 @@ function SaveDialog() {
     ...(indicators ? [plural(indicators, 'indicator', 'indicators')] : []),
     'Your current search and filters',
   ];
+  const cancel = () => {
+    abort.current?.abort();
+    close();
+  };
 
   return (
     <dialog
@@ -108,21 +132,24 @@ function SaveDialog() {
       className={dialogClass}
       onCancel={(event) => saving && event.preventDefault()}
     >
-      <CloseButton label="Close save investigation" onClick={() => { abort.current?.abort(); close(); }} className="absolute right-3 top-3" />
+      <CloseButton label="Close save session" onClick={cancel} className="absolute right-3 top-3" />
       <h2 id="save-title" className="pr-12 text-base font-medium text-balance">
-        Save investigation
+        Save session
       </h2>
-      <p className="mt-2 text-sm text-gray-400">A file you can open later, here or on another computer.</p>
-      <ul className="mt-3 space-y-1 text-sm text-gray-200">
-        {contents.map((line) => (
-          <li key={line} className="flex gap-2">
-            <span aria-hidden="true" className="text-gray-500">·</span>
-            {line}
-          </li>
-        ))}
-      </ul>
+      <label htmlFor="save-name" className="mt-3 block text-sm text-gray-300">
+        Name
+      </label>
+      <input
+        id="save-name"
+        value={name}
+        maxLength={80}
+        disabled={saving}
+        onChange={(event) => setName(event.target.value)}
+        className="mt-1 h-11 w-full rounded-md border border-white/20 bg-transparent px-3 text-sm text-gray-100 md:h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
+      />
+      <p className="mt-3 text-sm text-gray-400">Saved in this browser: {contents.join(', ').toLowerCase()}.</p>
       {dbTotal > 0 && canCompress && (
-        <label className="mt-4 flex min-h-11 items-start gap-3 rounded-md border border-white/15 bg-raised p-3 text-sm">
+        <label className="mt-3 flex min-h-11 items-start gap-3 rounded-md border border-white/15 bg-raised p-3 text-sm">
           <input
             type="checkbox"
             checked={withHistory}
@@ -133,30 +160,40 @@ function SaveDialog() {
           <span>
             <span className="block font-medium text-gray-100">Include the history</span>
             <span className="block text-gray-400">
-              {plural(dbTotal, 'event', 'events')}, about {formatFileSize(dbTotal * ESTIMATED_BYTES_PER_ROW)} compressed.
-              Without it you need the original file to see your notes in context.
+              {plural(dbTotal, 'event', 'events')}, about {formatFileSize(estimateSessionBytes(dbTotal))} compressed.
             </span>
           </span>
         </label>
+      )}
+      {!roomOk && room && (
+        <p role="alert" className="mt-3 text-sm text-amber-200">
+          This browser has about {formatFileSize(room.free)} free, not enough for this session. Turn off the history, or download a file instead.
+        </p>
       )}
       {saving && include && (
         <div className="mt-4">
           <TrackProgress label="Compressing the history…" saved={saved} total={dbTotal} align="start" />
         </div>
       )}
-      {failed && <p className="mt-4 text-sm text-gray-300">Couldn’t save the file. Try again.</p>}
-      <div className="mt-5 flex justify-end gap-2">
-        <Button
-          variant="outline"
-          className="h-11 border-white/20 text-gray-100 md:h-9"
-          onClick={() => { abort.current?.abort(); close(); }}
+      {failed && <p className="mt-4 text-sm text-gray-300">Couldn’t save. Try again.</p>}
+      <div className="mt-5 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => run('file')}
+          className="min-h-11 rounded-sm px-1 text-xs text-gray-400 underline underline-offset-2 hover:text-gray-200 disabled:opacity-50 md:min-h-0"
         >
-          Cancel
-        </Button>
-        <Button className="h-11 md:h-9" onClick={save} disabled={saving}>
-          <Save className="size-4" aria-hidden="true" />
-          {saving ? 'Saving…' : 'Save'}
-        </Button>
+          Download a file instead
+        </button>
+        <div className="flex gap-2">
+          <Button variant="outline" className="h-11 border-white/20 text-gray-100 md:h-9" onClick={cancel}>
+            Cancel
+          </Button>
+          <Button className="h-11 md:h-9" onClick={() => run('browser')} disabled={saving || !roomOk}>
+            <Save className="size-4" aria-hidden="true" />
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
       </div>
     </dialog>
   );
@@ -164,11 +201,12 @@ function SaveDialog() {
 
 function OpenDialog() {
   const ref = useRef<HTMLDialogElement>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<Blob | null>(null);
   const [peek, setPeek] = useState<SessionPeek | null>(null);
   const [rows, setRows] = useState({ done: 0, total: 0 });
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
+  const autoOpen = useRef<Blob | null>(null);
   useDialogMotion(ref);
 
   const finish = useCallback(
@@ -178,10 +216,10 @@ function OpenDialog() {
         else toast.error('Could not open the investigation', { description: result.error });
         return false;
       }
-      toast.success('Investigation opened', { description: describeOpened(result) });
+      toast.success('Session opened', { description: describeOpened(result) });
       if (result.restored) {
         // The stored history changed under the page, so load it fresh.
-        window.history.replaceState(null, '', `${window.location.pathname}${result.view ? `?${result.view}` : ''}`);
+        window.history.replaceState(null, '', `/viewer${result.view ? `?${result.view}` : ''}`);
         window.location.reload();
       } else if (result.view) {
         window.history.replaceState(null, '', `${window.location.pathname}?${result.view}${window.location.hash}`);
@@ -204,7 +242,11 @@ function OpenDialog() {
           finish(await openLightInvestigation(next));
           return;
         }
-        setPeek(await peekSession(next));
+        const found = await peekSession(next);
+        const loaded = (await db.summary.get('current'))?.total ?? 0;
+        // Nothing loaded, or nothing in the session to replace it with: skip the question.
+        if (!loaded || !found.rows) autoOpen.current = next;
+        setPeek(found);
         setFile(next);
         ref.current?.showModal();
       } catch (caught) {
@@ -218,15 +260,23 @@ function OpenDialog() {
 
   const close = () => closeDialog(ref.current);
 
-  const replace = async () => {
+  const replace = useCallback(async () => {
     if (!file) return;
     setWorking(true);
     setError('');
     const result = await restoreSession(file, (done, total) => setRows({ done, total }));
     setWorking(false);
-    if (finish(result)) close();
-  };
+    if (finish(result)) closeDialog(ref.current);
+  }, [file, finish]);
 
+  useEffect(() => {
+    if (file && autoOpen.current === file) {
+      autoOpen.current = null;
+      replace();
+    }
+  }, [file, replace]);
+
+  const confirmNeeded = !working;
   return (
     <dialog
       ref={ref}
@@ -234,19 +284,19 @@ function OpenDialog() {
       className={dialogClass}
       onCancel={(event) => working && event.preventDefault()}
     >
-      <CloseButton label="Close open investigation" onClick={close} disabled={working} className="absolute right-3 top-3" />
+      <CloseButton label="Close open session" onClick={close} disabled={working} className="absolute right-3 top-3" />
       <h2 id="open-title" className="pr-12 text-base font-medium text-balance">
-        Open this investigation?
+        {working && !confirmNeeded ? 'Opening the session' : 'Open this session?'}
       </h2>
-      {peek && (
+      {peek && confirmNeeded && (
         <p className="mt-2 text-sm text-gray-400">
-          This file holds {plural(peek.rows, 'event', 'events')} and {plural(peek.notes, 'note', 'notes')}.
+          This session holds {plural(peek.rows, 'event', 'events')} and {plural(peek.notes, 'note', 'notes')}.
           Opening it replaces the history loaded now.
         </p>
       )}
       {working && (
         <div className="mt-4">
-          <TrackProgress label="Restoring the saved history…" saved={rows.done} total={rows.total} align="start" />
+          <TrackProgress label="Restoring the history…" saved={rows.done} total={rows.total} align="start" />
         </div>
       )}
       {error && <p className="mt-4 text-sm text-gray-300">{error}</p>}

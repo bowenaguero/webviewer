@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import db from '@/lib/db';
 import { clearAnnotations } from '@/lib/annotations-store';
 import { requestSaveInvestigation } from './InvestigationDialogs';
-import { Save, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -109,7 +109,18 @@ export default function WipeDataButton({
           Start over?
         </h2>
         <p id="wipe-description" className="mt-2 text-sm text-gray-400">
-          This removes the history, pins, tags and notes stored in this browser.
+          This removes the history, pins, tags and notes from this browser. Saved sessions stay.{' '}
+          <button
+            type="button"
+            disabled={clearing}
+            onClick={() => {
+              close();
+              requestSaveInvestigation();
+            }}
+            className="rounded-sm text-gray-200 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
+          >
+            Save this session first
+          </button>
         </p>
         {clearing && (
           <div ref={statusRef} tabIndex={-1} className="mt-4 outline-none">
@@ -121,19 +132,7 @@ export default function WipeDataButton({
             Couldn’t clear the saved history. Try again.
           </p>
         )}
-        <Button
-          variant="outline"
-          className="mt-4 h-11 w-full justify-start border-white/20 text-gray-100 md:h-9"
-          onClick={() => {
-            close();
-            requestSaveInvestigation();
-          }}
-          disabled={clearing}
-        >
-          <Save className="size-4" aria-hidden="true" />
-          Save investigation first
-        </Button>
-        <div className="mt-3 flex justify-end gap-2">
+        <div className="mt-5 flex justify-end gap-2">
           <Button
             variant="outline"
             className="h-11 border-white/20 text-gray-100 md:h-9"

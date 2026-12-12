@@ -59,10 +59,16 @@ test.describe('Notes and tags', () => {
 });
 
 async function openSaveDialog(page: Page) {
+  await page.getByRole('button', { name: 'Sessions' }).click();
+  await page.getByRole('button', { name: /Save this session/ }).click();
+  return page.getByRole('dialog', { name: 'Save session' });
+}
+
+async function startOver(page: Page) {
   await page.getByRole('button', { name: 'More actions' }).click();
-  await page.getByRole('button', { name: 'Investigation', exact: true }).click();
-  await page.getByRole('button', { name: 'Save to a file' }).click();
-  return page.getByRole('dialog', { name: 'Save investigation' });
+  await page.locator('[data-wipe-trigger]').click();
+  await page.getByRole('button', { name: 'Start over' }).last().click();
+  await expect(page).toHaveURL(/\/$/);
 }
 
 async function loadSample(page: Page) {
@@ -87,16 +93,12 @@ test.describe('Saved investigations', () => {
     await expect(dialog).toContainText('1 indicator');
     await dialog.getByRole('checkbox', { name: /Include the history/ }).uncheck();
     const download = page.waitForEvent('download');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Download a file instead' }).click();
     const saved = await download;
-    expect(saved.suggestedFilename()).toMatch(/^investigation-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(saved.suggestedFilename()).toMatch(/^investigation-\d{4}-\d{2}-\d{2}\.wvi$/);
     const path = (await saved.path()) as string;
-    await expect(page.getByText('Investigation saved')).toBeVisible();
 
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.locator('[data-wipe-trigger]').click();
-    await page.getByRole('button', { name: 'Start over' }).last().click();
-    await expect(page).toHaveURL(/\/$/);
+    await startOver(page);
 
     await clearIndexedDB(page);
     await page.reload();
@@ -121,15 +123,11 @@ test.describe('Saved investigations', () => {
     const dialog = await openSaveDialog(page);
     await expect(dialog.getByRole('checkbox', { name: /Include the history/ })).toBeChecked();
     const download = page.waitForEvent('download');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Download a file instead' }).click();
     const saved = await download;
-    expect(saved.suggestedFilename()).toMatch(/^investigation-\d{4}-\d{2}-\d{2}\.wvi$/);
     const path = (await saved.path()) as string;
 
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.locator('[data-wipe-trigger]').click();
-    await page.getByRole('button', { name: 'Start over' }).last().click();
-    await expect(page).toHaveURL(/\/$/);
+    await startOver(page);
     await clearIndexedDB(page);
     await page.reload();
 
@@ -145,12 +143,12 @@ test.describe('Saved investigations', () => {
     await loadSample(page);
     const dialog = await openSaveDialog(page);
     const download = page.waitForEvent('download');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Download a file instead' }).click();
     const path = (await (await download).path()) as string;
 
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByLabel('Open investigation file').setInputFiles(path);
-    const confirm = page.getByRole('dialog', { name: 'Open this investigation?' });
+    const confirm = page.getByRole('dialog', { name: 'Open this session?' });
     await expect(confirm).toContainText('Opening it replaces the history loaded now.');
     await confirm.getByRole('button', { name: 'Cancel' }).click();
     await expect(confirm).toBeHidden();
@@ -165,5 +163,57 @@ test.describe('Saved investigations', () => {
       buffer: Buffer.from('{"hello":1}'),
     });
     await expect(page.getByText('This is not a saved investigation.')).toBeVisible();
+  });
+});
+
+test.describe('Saved sessions in the browser', () => {
+  test('saves in the browser, keeps it through Start over, and reopens from the start page and pop-out', async ({ page }) => {
+    await loadSample(page);
+    const total = (await page.getByRole('status').first().innerText()).replace(/\D/g, '');
+    await annotateFirstRow(page);
+
+    const dialog = await openSaveDialog(page);
+    await dialog.getByRole('textbox', { name: /Name/ }).fill('Case one');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Session saved')).toBeVisible();
+
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('[data-wipe-trigger]').click();
+    await expect(page.getByRole('dialog', { name: /Start over/ })).toContainText('Saved sessions stay.');
+    await page.getByRole('button', { name: 'Start over' }).last().click();
+    await expect(page).toHaveURL(/\/$/);
+
+    // One click from the start page.
+    await page.getByRole('button', { name: /Case one/ }).click();
+    await page.waitForURL(/\/viewer/, { timeout: 30000 });
+    await waitForTableLoad(page);
+    await expect(page.getByRole('status').first()).toContainText(total);
+    await expect(rows(page).first().getByTitle(/Pinned · #suspect · Has a note/)).toBeVisible();
+
+    // And from the pop-out, which asks before replacing what is loaded.
+    await page.getByRole('button', { name: 'Sessions' }).click();
+    await page.getByRole('button', { name: /Case one/ }).click();
+    const confirm = page.getByRole('dialog', { name: 'Open this session?' });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('renames and deletes on the sessions page', async ({ page }) => {
+    await loadSample(page);
+    const dialog = await openSaveDialog(page);
+    await dialog.getByRole('textbox', { name: /Name/ }).fill('Old name');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Session saved')).toBeVisible();
+
+    await page.goto('/sessions');
+    await expect(page.getByText('Old name')).toBeVisible();
+    await page.getByRole('button', { name: /Rename/ }).click();
+    await page.getByRole('textbox').last().fill('New name');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('New name')).toBeVisible();
+
+    await page.getByRole('button', { name: /Delete/ }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText('New name')).toHaveCount(0);
   });
 });
