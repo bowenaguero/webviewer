@@ -3,14 +3,16 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { collectHistoryRows } from './collect';
 import { estimateTotalRows } from './estimate';
-import { extensionRows, isExtensionJson } from './extensions';
+import { type ExtensionData, extensionRows, isExtensionJson } from './extensions';
 import { sqlJsFromFile } from './test-support';
+import type { TransformedRow } from './processing';
+import type { ParseOptions } from './types';
 
 const dir = path.resolve(process.cwd(), 'samples/artifacts');
 
-function rowsFrom(name, options) {
+function rowsFrom(name: string, options?: ParseOptions) {
   const sql = sqlJsFromFile(path.join(dir, name));
-  const rows = [];
+  const rows: TransformedRow[] = [];
   try {
     collectHistoryRows(sql, (row) => rows.push(row), options);
     return { rows, estimate: estimateTotalRows(sql) };
@@ -19,7 +21,7 @@ function rowsFrom(name, options) {
   }
 }
 
-const json = (name) => JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
+const json = (name: string): ExtensionData => JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
 
 describe('Chromium Login Data', () => {
   const { rows, estimate } = rowsFrom('chrome-login-data');
@@ -103,7 +105,7 @@ describe('Firefox cookies and form history', () => {
     expect(sid.browser).toBe('Firefox');
     expect(sid.url).toBe('https://example.com/');
     expect(sid.additionalFields.sameSite).toBe('Lax');
-    expect(new Date(sid.additionalFields.expires).getUTCFullYear()).toBeGreaterThanOrEqual(2026);
+    expect(new Date(sid.additionalFields.expires as string).getUTCFullYear()).toBeGreaterThanOrEqual(2026);
     expect(sid.additionalFields).not.toHaveProperty('value');
   });
 
@@ -177,7 +179,7 @@ describe('extension lists', () => {
   });
 
   it('returns nothing for other JSON', () => {
-    expect(isExtensionJson({ hello: 'world' })).toBe(false);
-    expect(extensionRows({ hello: 'world' })).toEqual([]);
+    expect(isExtensionJson({ hello: 'world' } as ExtensionData)).toBe(false);
+    expect(extensionRows({ hello: 'world' } as ExtensionData)).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
 
 /**
  * Build script for web worker
- * Bundles workers/history-parser/index.js to public/historyParser.worker.js
+ * Bundles workers/history-parser/index.ts to public/historyParser.worker.js
  */
 
 import { build } from 'esbuild';
@@ -30,7 +30,7 @@ async function buildWorker() {
 
     const result = await build({
       entryPoints: {
-        historyParser: join(rootDir, 'workers/history-parser/index.js'),
+        historyParser: join(rootDir, 'workers/history-parser/index.ts'),
         historyQuery: join(rootDir, 'workers/history-query/index.js'),
       },
       bundle: true,
