@@ -13,6 +13,14 @@ test.describe('Homepage', () => {
     await page.reload();
   });
 
+  test('shows a readable not-found page that links home', async ({ page }) => {
+    const response = await page.goto('/no-such-page');
+    expect(response.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to home' }).click();
+    await expect(page).toHaveURL('/');
+  });
+
   test('keeps the logo and footer links at touch size', async ({ page }) => {
     for (const locator of [
       page.getByRole('link', { name: 'Home' }),
