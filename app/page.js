@@ -1,12 +1,14 @@
 'use client';
 
+import { NetworkBackground } from '@/components/background';
 import FileUpload from '@/components/fileupload/FileUpload';
 import { GeistMono } from 'geist/font/mono';
 
 export default function Home() {
   return (
-    <div className="flex flex-1 flex-col">
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+    <div className="relative flex flex-1 flex-col overflow-hidden">
+      <NetworkBackground />
+      <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
         <h1
           className={`mb-6 text-balance text-5xl font-bold tracking-tight md:text-6xl ${GeistMono.className}`}
         >
@@ -14,7 +16,7 @@ export default function Home() {
         </h1>
         <FileUpload />
       </main>
-      <footer className="px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
+      <footer className="relative px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
         <div className="flex justify-center gap-1 text-sm">
           <a
             href="https://github.com/bowenaguero/webviewer"
