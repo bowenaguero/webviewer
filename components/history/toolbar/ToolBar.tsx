@@ -79,7 +79,7 @@ function MoreMenu() {
   }, [open]);
 
   const exportAs = useCallback(
-    async (kind) => {
+    async (kind: 'csv' | 'json') => {
       const { rows } = await queryHistory<{ rows: HistoryRow[] }>(criteriaFromLocation('all'));
       const stamp = new Date().toISOString().slice(0, 10);
       if (kind === 'csv') {

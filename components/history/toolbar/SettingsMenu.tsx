@@ -16,7 +16,7 @@ export default function SettingsMenu() {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);

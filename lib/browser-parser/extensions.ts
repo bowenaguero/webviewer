@@ -67,7 +67,7 @@ const COLUMNS = [
   'location',
 ];
 
-const CHROMIUM_LOCATIONS = {
+const CHROMIUM_LOCATIONS: Record<number, string> = {
   1: 'Installed by the browser',
   2: 'External preference',
   3: 'External registry',
@@ -80,7 +80,7 @@ const CHROMIUM_LOCATIONS = {
 const CHROMIUM_COMPONENT = 5;
 const CHROMIUM_EXTERNAL_COMPONENT = 10;
 
-const FIREFOX_LOCATIONS = {
+const FIREFOX_LOCATIONS: Record<string, string> = {
   'app-profile': 'Installed in profile',
   'app-temporary': 'Loaded temporarily',
 };
@@ -122,7 +122,7 @@ function chromiumRow([id, entry]: [string, ChromiumEntry], browser: string): Ext
     id,
     manifest.version || '',
     entry.state === 1 ? 'Enabled' : 'Disabled',
-    entry.from_webstore ? 'Web Store' : CHROMIUM_LOCATIONS[entry.location] || `Location ${entry.location}`,
+    entry.from_webstore ? 'Web Store' : CHROMIUM_LOCATIONS[entry.location ?? 0] || `Location ${entry.location}`,
     unique([...list(manifest.permissions), ...list(entry.active_permissions?.api)]),
     unique([
       ...list(manifest.host_permissions),
@@ -146,7 +146,7 @@ function firefoxRow(addon: FirefoxAddon): ExtensionValues {
     addon.id,
     addon.version || '',
     addon.active && !addon.userDisabled && !addon.appDisabled ? 'Enabled' : 'Disabled',
-    FIREFOX_LOCATIONS[addon.location] || addon.location || '',
+    FIREFOX_LOCATIONS[addon.location ?? ''] || addon.location || '',
     list(permissions.permissions),
     list(permissions.origins),
     addon.sourceURI || '',

@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useMemo } from 'react';
+import { type ComponentProps, type MouseEvent, memo, useCallback, useMemo } from 'react';
 import { Button } from '../../ui/button';
 import { PAGINATION } from './config';
 import { IconTooltip } from '@/components/ui/close-button';
@@ -37,7 +37,7 @@ const PaginationMenu = memo(function PaginationMenu({
   }, [page, totalPages, setPage]);
   const handleLast = useCallback(() => setPage(totalPages), [setPage, totalPages]);
   const handlePageClick = useCallback(
-    (e) => {
+    (e: MouseEvent<HTMLButtonElement>) => {
       const pageNum = Number(e.currentTarget.dataset.page);
       setPage(pageNum);
     },
@@ -114,7 +114,7 @@ const PaginationMenu = memo(function PaginationMenu({
   );
 });
 
-function PageButton({ label, children, ...props }) {
+function PageButton({ label, children, ...props }: ComponentProps<typeof Button> & { label: string }) {
   return (
     <IconTooltip label={label}>
       <Button

@@ -50,7 +50,7 @@ export const HELP_CLOSED =
 
 export const HELP_OS = ['Windows', 'macOS', 'Linux'];
 
-export const HELP_LOCATIONS = [
+export const HELP_LOCATIONS: { name: string; paths: Record<string, string> }[] = [
   {
     name: 'Chrome',
     paths: {

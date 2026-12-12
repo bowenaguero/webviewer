@@ -24,7 +24,7 @@ const HistoryCard = memo(function HistoryCard({
   onRowFocus: () => void;
 }) {
   const { search, timeZone } = useHistoryFilters();
-  const dialogRef = useRef(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const iocHit = useIocMatch(item);
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);

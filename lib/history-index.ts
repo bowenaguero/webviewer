@@ -1,4 +1,4 @@
-import type { EventType, HistoryRow } from './types';
+import type { EventType, LooseRow } from './types';
 
 export const STAT_FIELDS = [
   'url_count',
@@ -102,7 +102,7 @@ function interner() {
   };
 }
 
-function entryOf(row: Partial<HistoryRow>): IndexEntry {
+function entryOf(row: LooseRow): IndexEntry {
   const entry: IndexEntry = {};
   for (const field of ENTRY_FIELDS) if (row[field]) (entry as Record<string, unknown>)[field] = row[field];
   if (entry.eventEntity === entry.url) delete entry.eventEntity;
@@ -152,7 +152,7 @@ export function createIndexBuilder() {
   const entries: IndexEntry[] = [];
 
   return {
-    add(row: Partial<HistoryRow>, id: number) {
+    add(row: LooseRow, id: number) {
       const entry = entryOf(row);
       const key = entryKey(entry);
       let code = entryCodesByKey.get(key);
@@ -162,7 +162,7 @@ export function createIndexBuilder() {
         entries.push(entry);
       }
       ids.push(id);
-      times.push(Number.isFinite(row.visitTime) ? row.visitTime : 0);
+      times.push(typeof row.visitTime === 'number' && Number.isFinite(row.visitTime) ? row.visitTime : 0);
       types.push(typeNames.code(row.eventType || 'Visit'));
       browsers.push(browserNames.code(row.browser || ''));
       entryCodes.push(code);

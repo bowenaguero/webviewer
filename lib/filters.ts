@@ -32,10 +32,10 @@ const fieldValue = (item: Row, field: string) => (item as unknown as Record<stri
 export const filterByEventTypes = <T extends Row>(items: T[], filteredEventTypes: EventTypeFilter) => {
   if (filteredEventTypes.value.length === 0) return items;
   const typeSet = new Set(filteredEventTypes.value);
-  return items.filter((item) => typeSet.has(item.eventType));
+  return items.filter((item) => typeSet.has(item.eventType as string));
 };
 
-export const filterBySearch = <T extends Row>(items: T[], search?: string) => {
+export const filterBySearch = <T extends Row>(items: T[], search?: string | null) => {
   if (!search) return items;
   return items.filter((item) => itemMatchesQuery(item as Partial<HistoryRow>, search));
 };
@@ -115,12 +115,12 @@ export const combinedFilter = <T extends Row>(items: T[], options: FilterOptions
   // Single-pass filter
   return items.filter((item) => {
     // Event type filter
-    if (hasEventTypeFilter && !typeSet!.has(item.eventType)) {
+    if (hasEventTypeFilter && !typeSet!.has(item.eventType as string)) {
       return false;
     }
 
     // Search filter
-    if (hasSearch && !itemMatchesQuery(item as Partial<HistoryRow>, search)) {
+    if (hasSearch && !itemMatchesQuery(item as Partial<HistoryRow>, search as string)) {
       return false;
     }
 

@@ -6,6 +6,7 @@ import { collectHistoryRows } from './collect';
 import { prepareFromExec } from './test-support';
 import { transformRow } from './processing';
 import type { TransformedRow } from './processing';
+import type { HistoryRow } from '@/lib/types';
 
 const firefoxFixture = fileURLToPath(
   new URL('../../samples/firefox-places.sqlite', import.meta.url),
@@ -77,7 +78,7 @@ describe('collectHistoryRows', () => {
       ],
     };
 
-    const exec = (query) => {
+    const exec = (query: string) => {
       if (query.includes('FROM urls') && query.includes('lower(url)')) {
         return [{ columns: ['url'], values: [['brave://settings']] }];
       }
@@ -88,7 +89,7 @@ describe('collectHistoryRows', () => {
     };
     const sqlDb = { exec, prepare: prepareFromExec(exec) };
 
-    const rows = [];
+    const rows: HistoryRow[] = [];
     collectHistoryRows(sqlDb, (row) => rows.push(row));
 
     expect(rows).toHaveLength(1);
@@ -97,7 +98,7 @@ describe('collectHistoryRows', () => {
   });
 
   it('returns no rows when every query fails', () => {
-    const rows = [];
+    const rows: HistoryRow[] = [];
     const count = collectHistoryRows(
       {
         exec() {
@@ -115,7 +116,7 @@ describe('collectHistoryRows', () => {
 });
 
 describe('Navigation chain columns', () => {
-  const open = (name) =>
+  const open = (name: string) =>
     new Database(fileURLToPath(new URL(`../../samples/${name}`, import.meta.url)), {
       readonly: true,
       fileMustExist: true,
@@ -133,27 +134,27 @@ describe('Navigation chain columns', () => {
     return rows;
   };
 
-  const github = (rows) =>
+  const github = (rows: HistoryRow[]) =>
     rows.filter((row) => row.eventType === 'Visit' && row.url === 'https://github.com/');
 
   it('links Chromium visits through from_visit and decodes transitions', () => {
     const rows = collect('chrome-history.db', 'chrome');
     const redirect = rows.find((row) => row.url === 'https://example.com/go/invoice');
-    const parent = rows.find((row) => row.visitId === redirect.fromVisit);
+    const parent = rows.find((row) => row.visitId === redirect!.fromVisit);
 
-    expect(redirect.transition).toBe('Redirect');
-    expect(parent.visitTime).toBeLessThan(redirect.visitTime);
-    expect(parent.url).toBe('https://example.com/invoice-portal');
+    expect(redirect!.transition).toBe('Redirect');
+    expect(parent!.visitTime).toBeLessThan(redirect!.visitTime);
+    expect(parent!.url).toBe('https://example.com/invoice-portal');
     expect(github(rows).map((row) => row.transition).sort()).toEqual(['Reload', 'Typed']);
-    expect(rows.find((row) => row.url === 'https://example.com/').fromVisit).toBeUndefined();
+    expect(rows.find((row) => row.url === 'https://example.com/')!.fromVisit).toBeUndefined();
   });
 
   it('links Firefox visits through from_visit and visit_type', () => {
     const rows = collect('firefox-places.sqlite', 'firefox');
     const redirect = rows.find((row) => row.url === 'https://example.com/go/invoice');
 
-    expect(redirect.transition).toBe('Redirect');
-    expect(rows.find((row) => row.visitId === redirect.fromVisit).url).toBe(
+    expect(redirect!.transition).toBe('Redirect');
+    expect(rows.find((row) => row.visitId === redirect!.fromVisit)!.url).toBe(
       'https://example.com/invoice-portal',
     );
     expect(github(rows).map((row) => row.transition).sort()).toEqual(['Reload', 'Typed']);
@@ -164,9 +165,9 @@ describe('Navigation chain columns', () => {
     const download = rows.find(
       (row) => row.eventType === 'Download' && row.fileName === 'invoice-attachment.zip',
     );
-    const origin = rows.find((row) => row.visitId === download.fromVisit);
+    const origin = rows.find((row) => row.visitId === download!.fromVisit);
 
-    expect(origin.url).toBe('https://example.com/invoice-portal');
-    expect(download.visitId).toBeUndefined();
+    expect(origin!.url).toBe('https://example.com/invoice-portal');
+    expect(download!.visitId).toBeUndefined();
   });
 });

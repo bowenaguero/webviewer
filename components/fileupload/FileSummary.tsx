@@ -57,7 +57,7 @@ export default function FileSummary({ summary, browserLabel, canReplace = true }
     <div className="flex w-full flex-col items-center">
       <BrowserMark name={summary.browser || browserLabel} />
       <p className="mt-1 text-4xl font-semibold sm:text-5xl tabular-nums tracking-tight text-gray-50">
-        {summary.total.toLocaleString()}
+        {(summary.total ?? 0).toLocaleString()}
       </p>
       <p className="text-sm text-gray-300">records</p>
       {range && <p className="mt-1 font-mono text-xs text-gray-400">{range}</p>}

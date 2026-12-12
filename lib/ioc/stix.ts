@@ -22,9 +22,9 @@ function patternTokens(pattern: unknown) {
 
 function objectTokens(object: StixObject) {
   if (object.type === 'file' && object.hashes && typeof object.hashes === 'object') {
-    return Object.values(object.hashes).map(String);
+    return Object.values(object.hashes as Record<string, unknown>).map(String);
   }
-  const field = OBJECT_VALUE[object.type];
+  const field = OBJECT_VALUE[object.type ?? ''];
   return field && object[field] ? [String(object[field])] : [];
 }
 

@@ -20,11 +20,15 @@ export default function WipeDataButton({
   label = 'Start over',
   className = '',
   onWiped,
+}: {
+  label?: string;
+  className?: string;
+  onWiped: () => void;
 }) {
   const router = useRouter();
-  const dialogRef = useRef(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const clearingRef = useRef(false);
-  const statusRef = useRef(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState(false);
   useDialogMotion(dialogRef);
@@ -42,7 +46,7 @@ export default function WipeDataButton({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
-    const onCancel = (event) => {
+    const onCancel = (event: Event) => {
       if (!clearingRef.current) return;
       event.preventDefault();
       event.stopImmediatePropagation();

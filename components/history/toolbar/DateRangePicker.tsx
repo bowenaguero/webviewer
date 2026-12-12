@@ -21,7 +21,7 @@ const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }: { size
   const height = size === 'touch' ? 'min-h-11' : 'h-8';
 
   const applyPreset = useCallback(
-    (preset) => {
+    (preset: string) => {
       const range = presetRange(preset, dateRange.maxDate);
       setDateBounds(range.from, range.to);
     },
@@ -29,13 +29,13 @@ const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }: { size
   );
 
   const commit = useCallback(
-    (from, to) => {
+    (from?: string | null, to?: string | null) => {
       if (!from && !to) {
         setDateBounds(null, null);
         return;
       }
-      let nextFrom = from || to;
-      let nextTo = to || from;
+      let nextFrom = (from || to) as string;
+      let nextTo = (to || from) as string;
       if (nextFrom > nextTo) {
         [nextFrom, nextTo] = [nextTo, nextFrom];
       }

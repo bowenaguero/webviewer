@@ -13,17 +13,18 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { AROUND_MINUTES } from '@/lib/constants/browser';
 import { formatWindow } from '@/lib/timeline';
+import type { HistoryRow } from '@/lib/types';
 import { useHistoryFilters } from '../context/HistoryContext';
 
-function windowName(minutes) {
+function windowName(minutes: number) {
   return minutes >= 60 ? `±${minutes / 60} h` : `±${minutes} min`;
 }
 
-export default function AroundEvent({ item }) {
+export default function AroundEvent({ item }: { item: HistoryRow }) {
   const { showAround, restoreSearch, timeZone } = useHistoryFilters();
-  const [container, setContainer] = useState(null);
+  const [container, setContainer] = useState<HTMLDialogElement | null>(null);
 
-  const apply = (minutes) => {
+  const apply = (minutes: number) => {
     const previous = showAround(item.visitTime, minutes);
     const span = minutes * 60 * 1000;
     toast.success(`Showing ${windowName(minutes)} around this event`, {

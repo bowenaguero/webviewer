@@ -5,11 +5,12 @@ import path from 'path';
 import { assertCleanSampleText, findSensitiveText } from './sample-scan';
 import { collectHistoryRows } from './browser-parser/collect';
 import { sqlJsFromFile } from './browser-parser/test-support';
+import type { HistoryRow } from './types';
 
 const samplesDir = path.resolve(process.cwd(), 'samples');
 const artifactsDir = path.join(samplesDir, 'artifacts');
 
-function textFromDatabase(filePath) {
+function textFromDatabase(filePath: string) {
   const db = new Database(filePath, { readonly: true, fileMustExist: true });
   const tables = (db
     .prepare(
@@ -19,7 +20,7 @@ function textFromDatabase(filePath) {
   const chunks: string[] = [];
   for (const { name } of tables) {
     if (!/^[A-Za-z0-9_]+$/.test(name)) continue;
-    const rows = db.prepare(`SELECT * FROM ${name}`).all();
+    const rows = db.prepare(`SELECT * FROM ${name}`).all() as Record<string, unknown>[];
     for (const row of rows) {
       for (const value of Object.values(row)) {
         if (typeof value === 'string' || typeof value === 'bigint') {
@@ -89,7 +90,7 @@ describe('synthetic history samples', () => {
 
     for (const [name, expected] of Object.entries(expectations)) {
       const sql = sqlJsFromFile(path.join(samplesDir, name));
-      const rows = [];
+      const rows: HistoryRow[] = [];
       try {
         collectHistoryRows(sql, (row) => rows.push(row));
       } finally {

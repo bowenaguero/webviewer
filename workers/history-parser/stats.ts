@@ -92,7 +92,7 @@ export const attachStats = (
   apexDomainStats: Stats['apexDomainStats'],
   referrerStats?: Stats['referrerStats'],
 ) => {
-  const uStats = urlStats.get(row.url);
+  const uStats = urlStats.get(row.url as string);
   const dStats = domainStats.get(row.domain);
   const aStats = apexDomainStats.get(row.apexDomain);
 

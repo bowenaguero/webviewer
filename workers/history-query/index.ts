@@ -1,5 +1,6 @@
 import { createMatcher } from '../../lib/ioc/match';
 import type { IocRecord } from '../../lib/ioc/store';
+import type { HistoryRow } from '../../lib/types';
 import { type Criteria, type IocMatcher, withSpan } from '../../lib/history-query';
 import {
   type HistoryIndex,
@@ -73,8 +74,8 @@ async function scanIndex(db: IDBDatabase) {
   const builder = createIndexBuilder();
   let after: number | null = null;
   for (;;) {
-    const range = after == null ? null : IDBKeyRange.lowerBound(after, true);
-    const rows = await requestResult(historyStore(db).getAll(range, SCAN_BATCH));
+    const range: IDBKeyRange | null = after == null ? null : IDBKeyRange.lowerBound(after, true);
+    const rows: (HistoryRow & { id: number })[] = await requestResult(historyStore(db).getAll(range, SCAN_BATCH));
     for (const row of rows) builder.add(row, row.id);
     if (rows.length < SCAN_BATCH) break;
     after = rows[rows.length - 1].id;

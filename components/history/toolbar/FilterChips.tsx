@@ -11,7 +11,7 @@ import { useHistoryFilters, useHistoryPagination } from '../context/HistoryConte
 const chipClass =
   'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-[#6a6a76] bg-[#2c2c34] px-2.5 text-xs font-medium text-[#f4f4f5] hover:border-[#9a9aa6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] max-md:h-11';
 
-function Chip({ label, onRemove }) {
+function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   const name = `Remove ${label}`;
   return (
     <IconTooltip label={name}>

@@ -10,6 +10,7 @@ import { IOC_KIND_LABELS } from '../ioc';
 import AroundEvent from './AroundEvent';
 import { Chip, Disclosure, Fact, type FactProps, Facts } from './DetailParts';
 import type { ArtifactDetail } from '@/lib/artifacts';
+import type { IocKind } from '@/lib/ioc/classify';
 import type { SendToLink } from '@/lib/send-to';
 import type { HistoryRow } from '@/lib/types';
 
@@ -51,7 +52,7 @@ function moreFacts(item: HistoryRow, apex: string, first: string, last: string):
   ].map((fact) => ({ mono: true, ...fact }));
 }
 
-function IocBanner({ hit }: { hit: { kind: string; value: string } | null | undefined }) {
+function IocBanner({ hit }: { hit: { kind: IocKind; value: string } | null | undefined }) {
   if (!hit) return null;
   return (
     <p className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-sm border border-fuchsia-300/40 bg-fuchsia-300/[0.06] px-3 py-2 text-sm text-fuchsia-50">
@@ -133,7 +134,7 @@ export default function RowDetail({ item }: { item: HistoryRow }) {
 
 export function moveHistoryRow(current: Element | null, direction: number) {
   const rows = [...document.querySelectorAll('[data-history-row]')];
-  const index = rows.indexOf(current);
+  const index = current ? rows.indexOf(current) : -1;
   const next = rows[index + direction];
   if (next instanceof HTMLElement) next.focus();
 }

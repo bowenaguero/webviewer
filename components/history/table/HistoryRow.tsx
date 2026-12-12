@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { type KeyboardEvent, memo, useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { TableCell, TableRow } from '../../ui/table';
 import { formatTimestamp } from '@/lib/time';
@@ -34,7 +34,7 @@ const HistoryRow = memo(function HistoryRow({
 
   const toggle = () => setOpen((value) => !value);
 
-  const onKeyDown = (event) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       toggle();

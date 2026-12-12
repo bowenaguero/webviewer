@@ -1,12 +1,12 @@
 'use client';
 
-import { memo, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, memo, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Crosshair, Eye, FileUp, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { IOC_GUIDE, iocCounts, parseIocs } from '@/lib/ioc';
-import { clearIocs, saveIocs } from '@/lib/ioc/store';
+import { type IocState, clearIocs, saveIocs } from '@/lib/ioc/store';
 import { useIocMatchCount, useIocs } from '@/hooks/useIocs';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { menuTriggerClass } from '../toolbar/FilterBy';
@@ -20,14 +20,14 @@ export function openIocSheet() {
   if (window.matchMedia('(pointer: fine)').matches) sheet?.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
 }
 
-const COUNT_LABELS = [
+const COUNT_LABELS: [keyof IocState['counts'], string, string][] = [
   ['domains', 'domain', 'domains'],
   ['ips', 'IP', 'IPs'],
   ['urls', 'URL', 'URLs'],
   ['hashes', 'hash', 'hashes'],
 ];
 
-export function describeCounts(counts) {
+export function describeCounts(counts: IocState['counts']) {
   return COUNT_LABELS
     .filter(([key]) => counts[key] > 0)
     .map(([key, one, many]) => `${counts[key].toLocaleString()} ${counts[key] === 1 ? one : many}`)
@@ -37,13 +37,25 @@ export function describeCounts(counts) {
 const inputClass =
   'w-full rounded-md border border-white/20 bg-[#1c1c22] px-3 py-2 font-mono text-xs text-[#f4f4f5] placeholder:text-[#8a8a96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]';
 
-function matchSentence(count) {
+function matchSentence(count: number | null) {
   if (count == null) return 'Checking your history…';
   if (count === 0) return 'No rows in this history match.';
   return `${count.toLocaleString()} ${count === 1 ? 'row matches' : 'rows match'} in this history.`;
 }
 
-function LoadedList({ state, matches, iocOnly, setIocOnly, onClear }) {
+function LoadedList({
+  state,
+  matches,
+  iocOnly,
+  setIocOnly,
+  onClear,
+}: {
+  state: IocState;
+  matches: number | null;
+  iocOnly: boolean;
+  setIocOnly: (value: boolean) => void;
+  onClear: () => void;
+}) {
   return (
     <section className="flex flex-col gap-3 rounded-md border border-white/15 bg-[#1c1c22] p-3" aria-label="Loaded list">
       <div className="flex items-start justify-between gap-3">
@@ -87,16 +99,16 @@ function LoadedList({ state, matches, iocOnly, setIocOnly, onClear }) {
   );
 }
 
-function Draft({ state }) {
+function Draft({ state }: { state: IocState }) {
   const [text, setText] = useState('');
-  const [file, setFile] = useState(null);
+  const [file, setFile] = useState<{ name: string; parsed: ReturnType<typeof parseIocs> } | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const fileRef = useRef(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const parsed = useMemo(() => file?.parsed ?? parseIocs(text), [file, text]);
   const hasList = state.total > 0;
 
-  const readFile = async (event) => {
+  const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0];
     event.target.value = '';
     if (!picked) return;

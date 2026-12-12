@@ -1,7 +1,19 @@
+import type { HistoryRow } from '@/lib/types';
+import type { TimeZoneMode } from '@/lib/types';
 import { GeistMono } from 'geist/font/mono';
 import { formatGap, formatTimestamp } from '@/lib/time';
 
-function Step({ row, previous, timeZone, currentLabel }) {
+function Step({
+  row,
+  previous,
+  timeZone,
+  currentLabel,
+}: {
+  row: HistoryRow;
+  previous?: HistoryRow;
+  timeZone: TimeZoneMode;
+  currentLabel?: string;
+}) {
   const gap = previous ? formatGap(row.visitTime - previous.visitTime) : null;
   const current = currentLabel !== undefined;
 
@@ -35,7 +47,17 @@ function Step({ row, previous, timeZone, currentLabel }) {
   );
 }
 
-export default function PathSteps({ rows, timeZone, label, currentLabel }) {
+export default function PathSteps({
+  rows,
+  timeZone,
+  label,
+  currentLabel,
+}: {
+  rows: HistoryRow[];
+  timeZone: TimeZoneMode;
+  label: string;
+  currentLabel?: string;
+}) {
   return (
     <ol role="list" aria-label={label} className="border-l border-white/10 pl-3">
       {rows.map((row, index) => (

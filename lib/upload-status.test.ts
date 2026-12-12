@@ -14,7 +14,7 @@ const base = {
   savedSummary: undefined,
 };
 
-const statusOf = (overrides) => getUploadStatus({ ...base, ...overrides });
+const statusOf = (overrides: Partial<Parameters<typeof getUploadStatus>[0]>) => getUploadStatus({ ...base, ...overrides });
 
 describe('getUploadStatus', () => {
   it('is idle with nothing stored', () => {

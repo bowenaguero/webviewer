@@ -12,8 +12,10 @@ import {
   FaPuzzlePiece,
 } from 'react-icons/fa';
 import Image from 'next/image';
+import type { IconType } from 'react-icons';
+import type { EventType } from '@/lib/types';
 
-const EVENT_TYPE_ICONS = {
+const EVENT_TYPE_ICONS: Record<string, IconType> = {
   Visit: FaEye,
   Download: FaDownload,
   Autofill: FaICursor,
@@ -25,7 +27,7 @@ const EVENT_TYPE_ICONS = {
   Extension: FaPuzzlePiece,
 };
 
-const BROWSER_LOGOS = {
+const BROWSER_LOGOS: Record<string, { src: string; alt: string }> = {
   chrome: { src: '/images/chrome-logo.svg', alt: 'Chrome' },
   firefox: { src: '/images/firefox-logo.svg', alt: 'Firefox' },
 };
@@ -56,7 +58,7 @@ const EventIcon = memo(function EventIcon({ eventType, size = 'md' }: { eventTyp
       style={{
         width: sizeInPx,
         height: sizeInPx,
-        color: EVENT_TYPE_COLORS[eventType],
+        color: EVENT_TYPE_COLORS[eventType as EventType],
       }}
     />
   );

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { lookupsByGroup, hostOf, isIpAddress, sendToLinks } from './send-to';
+import type { HistoryRow } from './types';
 
-const byKey = (item) => Object.fromEntries(sendToLinks(item).map((link) => [link.key, link.href]));
+const byKey = (item: Partial<HistoryRow>) => Object.fromEntries(sendToLinks(item).map((link) => [link.key, link.href]));
 
 describe('isIpAddress', () => {
   it('recognizes IPv4 and IPv6 hosts only', () => {

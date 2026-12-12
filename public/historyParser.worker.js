@@ -1,3 +1,4 @@
+"use strict";
 (() => {
   // lib/constants/browser.ts
   var QUERY_ROW_LIMIT = 1e8;
@@ -10616,7 +10617,7 @@
       id,
       manifest.version || "",
       entry.state === 1 ? "Enabled" : "Disabled",
-      entry.from_webstore ? "Web Store" : CHROMIUM_LOCATIONS[entry.location] || `Location ${entry.location}`,
+      entry.from_webstore ? "Web Store" : CHROMIUM_LOCATIONS[entry.location ?? 0] || `Location ${entry.location}`,
       unique([...list(manifest.permissions), ...list(entry.active_permissions?.api)]),
       unique([
         ...list(manifest.host_permissions),
@@ -10639,7 +10640,7 @@
       addon.id,
       addon.version || "",
       addon.active && !addon.userDisabled && !addon.appDisabled ? "Enabled" : "Disabled",
-      FIREFOX_LOCATIONS[addon.location] || addon.location || "",
+      FIREFOX_LOCATIONS[addon.location ?? ""] || addon.location || "",
       list(permissions.permissions),
       list(permissions.origins),
       addon.sourceURI || "",
@@ -10818,7 +10819,7 @@
           entries.push(entry);
         }
         ids.push(id);
-        times.push(Number.isFinite(row.visitTime) ? row.visitTime : 0);
+        times.push(typeof row.visitTime === "number" && Number.isFinite(row.visitTime) ? row.visitTime : 0);
         types.push(typeNames.code(row.eventType || "Visit"));
         browsers.push(browserNames.code(row.browser || ""));
         entryCodes.push(code);
