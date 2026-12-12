@@ -3,6 +3,7 @@ import os from 'os';
 import path from 'path';
 import Database from 'better-sqlite3';
 import { test, expect } from '@playwright/test';
+import { START_OVER_QUIPS } from '../lib/start-over-quips';
 import {
   fixtures,
   buildLargeChromeHistory,
@@ -12,6 +13,9 @@ import {
   waitForTableLoad,
   getVisibleRowCount,
 } from './helpers/fixtures.js';
+
+const startOverMessage = (page) =>
+  page.getByText(new RegExp(`^(${START_OVER_QUIPS.map((quip) => quip.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`));
 
 test.describe('Chrome History Upload', () => {
   test.beforeEach(async ({ page }) => {
@@ -251,7 +255,7 @@ test.describe('Chrome History Upload', () => {
 
     await page.getByRole('button', { name: 'Start over', exact: true }).click();
     await dialog.getByRole('button', { name: 'Start over', exact: true }).click();
-    await expect(page.getByText('Started over.')).toBeVisible();
+    await expect(startOverMessage(page)).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toHaveCount(0);
   });
 
@@ -319,7 +323,7 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByText('Saving didn’t finish. Start over and try the file again.')).toBeVisible();
     await page.getByRole('button', { name: 'Start over', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Start over', exact: true }).click();
-    await expect(page.getByText('Started over.')).toBeVisible();
+    await expect(startOverMessage(page)).toBeVisible();
   });
 
   test('shows clearing progress and keeps the dialog open until it finishes', async ({ page }) => {
@@ -336,7 +340,7 @@ test.describe('Chrome History Upload', () => {
     await expect(dialog.getByRole('progressbar')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeVisible();
-    await expect(page.getByText('Started over.')).toBeVisible();
+    await expect(startOverMessage(page)).toBeVisible();
     await expect(dialog).toBeHidden();
   });
 
@@ -381,7 +385,7 @@ test.describe('Chrome History Upload', () => {
     await page.getByRole('button', { name: 'Start over', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Start over', exact: true }).click();
 
-    const message = page.getByText('Started over.');
+    const message = startOverMessage(page);
     await expect(message).toBeVisible();
     await expect(message).toHaveClass(/opacity-0/);
     await expect(message).toBeHidden();
@@ -396,7 +400,7 @@ test.describe('Chrome History Upload', () => {
     await page.getByRole('button', { name: 'Start over', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Start over', exact: true }).click();
 
-    const message = page.getByText('Started over.');
+    const message = startOverMessage(page);
     await expect(message).toBeVisible();
     await expect(message).not.toHaveClass(/opacity-0/);
     await expect(message).toBeHidden();
