@@ -2,8 +2,10 @@ import psl from 'psl';
 import { BROWSER_QUERIES } from './queries';
 import { createTransformCache, transformRow } from './processing';
 import { detectChromiumBrowserFromDatabase } from './detect';
+import type { TransformedRow } from './processing';
+import type { ParseOptions, SqlDatabase } from './types';
 
-function* stepRows(sqlDb, query) {
+function* stepRows(sqlDb: SqlDatabase, query: string) {
   const statement = sqlDb.prepare(query);
   try {
     const columns = statement.getColumnNames();
@@ -13,14 +15,9 @@ function* stepRows(sqlDb, query) {
   }
 }
 
-/**
- * Walk every browser query against an open sql.js database, one row at a time.
- * Chromium-family rows are relabeled from internal URL schemes.
- * @param {object} sqlDb
- * @param {{ browser?: string }} [options] label for a Chromium file with no internal URLs to read it from
- * @returns {Generator<object>} transformed rows
- */
-export function* historyRows(sqlDb, options = {}) {
+// Chromium-family rows are relabeled from internal URL schemes. options.browser labels
+// a Chromium file that has no internal URLs to read it from.
+export function* historyRows(sqlDb: SqlDatabase, options: ParseOptions = {}): Generator<TransformedRow> {
   const detected = detectChromiumBrowserFromDatabase(sqlDb);
   const chromiumBrowser = detected === 'Chromium' && options.browser ? options.browser : detected;
   const cache = createTransformCache();
@@ -42,13 +39,11 @@ export function* historyRows(sqlDb, options = {}) {
   }
 }
 
-/**
- * @param {object} sqlDb
- * @param {(row: object, index: number) => void} [onRow]
- * @param {{ browser?: string }} [options]
- * @returns {number} rows emitted
- */
-export function collectHistoryRows(sqlDb, onRow, options) {
+export function collectHistoryRows(
+  sqlDb: SqlDatabase,
+  onRow?: (row: TransformedRow, index: number) => void,
+  options?: ParseOptions,
+): number {
   let count = 0;
   for (const row of historyRows(sqlDb, options)) {
     count += 1;

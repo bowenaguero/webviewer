@@ -1,20 +1,47 @@
 // Worker-specific statistics calculation functions
 
-export const createStats = () => ({
+import type { HistoryRow } from '../../lib/types';
+
+interface RangeStats {
+  count: number;
+  first_visit: number;
+  last_visit: number;
+}
+
+interface DomainStats extends RangeStats {
+  unique_urls: Set<string>;
+}
+
+interface ApexStats extends DomainStats {
+  unique_subdomains: Set<string>;
+}
+
+export interface Stats {
+  urlStats: Map<string, RangeStats>;
+  domainStats: Map<string | undefined, DomainStats>;
+  apexDomainStats: Map<string | undefined, ApexStats>;
+  referrerStats: Map<string, number>;
+}
+
+export const createStats = (): Stats => ({
   urlStats: new Map(),
   domainStats: new Map(),
   apexDomainStats: new Map(),
   referrerStats: new Map(),
 });
 
-export const addRowStats = ({ urlStats, domainStats, apexDomainStats, referrerStats }, row) => {
-  const { url, domain, apexDomain, visitTime, referrer } = row;
+export const addRowStats = (
+  { urlStats, domainStats, apexDomainStats, referrerStats }: Stats,
+  row: Partial<HistoryRow>,
+) => {
+  const { url, domain, apexDomain, referrer } = row;
+  const visitTime = row.visitTime as number;
   if (!url) return;
 
   if (!urlStats.has(url)) {
     urlStats.set(url, { count: 0, first_visit: Infinity, last_visit: 0 });
   }
-  const uStats = urlStats.get(url);
+  const uStats = urlStats.get(url)!;
   uStats.count++;
   if (visitTime < uStats.first_visit) uStats.first_visit = visitTime;
   if (visitTime > uStats.last_visit) uStats.last_visit = visitTime;
@@ -27,7 +54,7 @@ export const addRowStats = ({ urlStats, domainStats, apexDomainStats, referrerSt
       unique_urls: new Set(),
     });
   }
-  const dStats = domainStats.get(domain);
+  const dStats = domainStats.get(domain)!;
   dStats.count++;
   dStats.unique_urls.add(url);
   if (visitTime < dStats.first_visit) dStats.first_visit = visitTime;
@@ -42,30 +69,29 @@ export const addRowStats = ({ urlStats, domainStats, apexDomainStats, referrerSt
       unique_subdomains: new Set(),
     });
   }
-  const aStats = apexDomainStats.get(apexDomain);
+  const aStats = apexDomainStats.get(apexDomain)!;
   aStats.count++;
   aStats.unique_urls.add(url);
-  aStats.unique_subdomains.add(domain);
+  aStats.unique_subdomains.add(domain as string);
   if (visitTime < aStats.first_visit) aStats.first_visit = visitTime;
   if (visitTime > aStats.last_visit) aStats.last_visit = visitTime;
 
   if (referrer) referrerStats.set(referrer, (referrerStats.get(referrer) || 0) + 1);
 };
 
-export const buildStats = (allRows) => {
+export const buildStats = (allRows: Partial<HistoryRow>[]) => {
   const stats = createStats();
   for (const row of allRows) addRowStats(stats, row);
   return stats;
 };
 
-/**
- * Attach stats to a row object
- * @param {Object} row - History object
- * @param {Map} urlStats - URL statistics map
- * @param {Map} domainStats - Domain statistics map
- * @param {Map} apexDomainStats - Apex domain statistics map
- */
-export const attachStats = (row, urlStats, domainStats, apexDomainStats, referrerStats) => {
+export const attachStats = (
+  row: HistoryRow,
+  urlStats: Stats['urlStats'],
+  domainStats: Stats['domainStats'],
+  apexDomainStats: Stats['apexDomainStats'],
+  referrerStats?: Stats['referrerStats'],
+) => {
   const uStats = urlStats.get(row.url);
   const dStats = domainStats.get(row.domain);
   const aStats = apexDomainStats.get(row.apexDomain);

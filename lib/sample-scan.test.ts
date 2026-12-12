@@ -11,12 +11,12 @@ const artifactsDir = path.join(samplesDir, 'artifacts');
 
 function textFromDatabase(filePath) {
   const db = new Database(filePath, { readonly: true, fileMustExist: true });
-  const tables = db
+  const tables = (db
     .prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
     )
-    .all();
-  const chunks = [];
+    .all()) as { name: string }[];
+  const chunks: string[] = [];
   for (const { name } of tables) {
     if (!/^[A-Za-z0-9_]+$/.test(name)) continue;
     const rows = db.prepare(`SELECT * FROM ${name}`).all();

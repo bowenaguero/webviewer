@@ -10,7 +10,7 @@ describe('estimateTotalRows', () => {
         if (query.includes('FROM visits')) return [{ values: [[120]] }];
         if (query.includes('FROM downloads')) return [{ values: [[4]] }];
         if (query.includes('FROM urls') || query.includes('moz_places')) {
-          return [{ values: [[9999]] }];
+          return [{ columns: [], values: [[9999]] }];
         }
         throw new Error('no such table');
       },

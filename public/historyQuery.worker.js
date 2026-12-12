@@ -59,7 +59,7 @@
     return { match };
   }
 
-  // lib/search.js
+  // lib/search.ts
   var SEARCH_FIELDS = [
     "url",
     "title",
@@ -93,6 +93,7 @@
         exec() {
           return null;
         },
+        lastIndex: 0,
         literal: true
       };
     }
@@ -106,7 +107,7 @@
     });
   }
 
-  // lib/query.js
+  // lib/query.ts
   var FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer):(?:"([^"]*)"|(\\S+))';
   function parseQuery(input) {
     const source = String(input || "");
@@ -178,7 +179,7 @@
     return true;
   }
 
-  // lib/time.js
+  // lib/time.ts
   var SPAN_MS = {
     "24h": 24 * 60 * 60 * 1e3,
     "7d": 7 * 24 * 60 * 60 * 1e3,
