@@ -1,8 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const ROW_COUNT = 100_000;
 
-async function seedHistory(page, count) {
+async function seedHistory(page: Page, count: number) {
   await page.evaluate(async (total) => {
     const open = () =>
       new Promise((resolve, reject) => {
@@ -11,8 +11,8 @@ async function seedHistory(page, count) {
         request.onsuccess = () => resolve(request.result);
       });
 
-    const writeChunk = (db, start, end) =>
-      new Promise((resolve, reject) => {
+    const writeChunk = (db: IDBDatabase, start: number, end: number) =>
+      new Promise<void>((resolve, reject) => {
         const tx = db.transaction('history', 'readwrite');
         const store = tx.objectStore('history');
         const base = Date.UTC(2024, 0, 1);
@@ -36,12 +36,12 @@ async function seedHistory(page, count) {
         tx.onerror = () => reject(tx.error);
       });
 
-    const db = await open();
+    const db = (await open()) as IDBDatabase;
     const chunk = 5000;
     for (let start = 0; start < total; start += chunk) {
       await writeChunk(db, start, Math.min(total, start + chunk));
     }
-    await new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('summary', 'readwrite');
       tx.objectStore('summary').put({
         id: 'current',
@@ -70,7 +70,7 @@ test.describe('Viewer scale', () => {
       await Promise.all(
         databases.map(
           (entry) =>
-            new Promise((resolve) => {
+            new Promise<void>((resolve) => {
               if (!entry.name) {
                 resolve();
                 return;
@@ -86,7 +86,7 @@ test.describe('Viewer scale', () => {
     await expect(page.getByRole('button', { name: 'Getting started' })).toBeVisible();
     await page.waitForFunction(async () => {
       const databases = await indexedDB.databases();
-      return databases.some((entry) => entry.name === 'browserHistory' && entry.version >= 5);
+      return databases.some((entry) => entry.name === 'browserHistory' && entry.version! >= 5);
     });
     await seedHistory(page, ROW_COUNT);
 

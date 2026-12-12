@@ -22,7 +22,7 @@ Browser-history viewer. Parsing stays in the browser. Do not add a network call 
 
 ## Stack
 
-Next.js 16.5 App Router, TypeScript (migrating from JavaScript, `allowJs`), React 19, Tailwind v4, shadcn/ui and lucide-react, cmdk, Dexie on IndexedDB, sql.js inside `public/historyParser.worker.js`. Tests are Vitest (`lib/`, `workers/`) and Playwright (`e2e/`). CI on a pull request runs `npm run lint`, `npm run typecheck`, `npm run test:run`, and `npm run build`. Production is Vercel (`viewer.websec.tools`).
+Next.js 16.5 App Router, TypeScript (`strict`), React 19, Tailwind v4, shadcn/ui and lucide-react, cmdk, Dexie on IndexedDB, sql.js inside `public/historyParser.worker.js`. Tests are Vitest (`lib/`, `workers/`) and Playwright (`e2e/`). CI on a pull request runs `npm run lint`, `npm run typecheck`, `npm run test:run`, and `npm run build`. Production is Vercel (`viewer.websec.tools`).
 
 ```bash
 npm run lint

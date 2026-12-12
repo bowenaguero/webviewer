@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
 test.describe('Viewer layout and accessibility', () => {
   test.beforeEach(async ({ page }) => {
@@ -19,7 +19,7 @@ test.describe('Viewer layout and accessibility', () => {
           const range = document.createRange();
           range.selectNodeContents(row.children[0]);
           const text = range.getBoundingClientRect();
-          const badge = row.children[1].firstElementChild.getBoundingClientRect();
+          const badge = row.children[1].firstElementChild!.getBoundingClientRect();
           worst = Math.max(worst, text.right - badge.left);
         }
         return worst;
@@ -73,24 +73,24 @@ test.describe('Viewer layout and accessibility', () => {
       await expect(page.getByRole('button', { name: 'Page 2' })).toBeHidden();
       for (const name of ['First page', 'Previous page', 'Next page', 'Last page']) {
         const button = page.getByRole('button', { name });
-        await expect.poll(async () => (await button.boundingBox()).width).toBeGreaterThanOrEqual(44);
-        await expect.poll(async () => (await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await expect.poll(async () => (await button.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+        await expect.poll(async () => (await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
     });
 
     test('keeps the result count and filters on one row', async ({ page }) => {
       const status = await page.getByRole('status').first().boundingBox();
       const filters = await page.getByRole('button', { name: 'Filters' }).boundingBox();
-      expect(Math.abs(status.y + status.height / 2 - (filters.y + filters.height / 2))).toBeLessThan(12);
+      expect(Math.abs(status!.y + status!.height / 2 - (filters!.y + filters!.height / 2))).toBeLessThan(12);
     });
 
     test('shows the whole search hint', async ({ page }) => {
       const slack = () =>
-        page.locator('#history-search').evaluate((input) => {
+        page.locator('#history-search').evaluate((input: HTMLInputElement) => {
           const probe = document.createElement('canvas').getContext('2d');
           const style = getComputedStyle(input);
-          probe.font = `${style.fontSize} ${style.fontFamily}`;
-          const hint = probe.measureText(input.placeholder).width;
+          probe!.font = `${style.fontSize} ${style.fontFamily}`;
+          const hint = probe!.measureText(input.placeholder).width;
           const inner =
             input.getBoundingClientRect().width -
             parseFloat(style.paddingLeft) -
@@ -108,8 +108,8 @@ test.describe('Viewer layout and accessibility', () => {
       const copy = await sheet.getByRole('button', { name: 'Copy URL' }).boundingBox();
       const label = await sheet.getByText('URL', { exact: true }).boundingBox();
       const value = await sheet.getByText('https://example.com/invoice-portal').first().boundingBox();
-      expect(copy.y).toBeLessThan(value.y + value.height + 8);
-      expect(copy.y).toBeGreaterThan(label.y);
+      expect(copy!.y).toBeLessThan(value!.y + value!.height + 8);
+      expect(copy!.y).toBeGreaterThan(label!.y);
     });
   });
 });

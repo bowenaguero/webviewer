@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearIndexedDB } from './helpers/fixtures.js';
+import { clearIndexedDB } from './helpers/fixtures';
 
 const WINDOWS_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
@@ -15,7 +15,7 @@ test.describe('Homepage', () => {
 
   test('shows a readable not-found page that links home', async ({ page }) => {
     const response = await page.goto('/no-such-page');
-    expect(response.status()).toBe(404);
+    expect(response!.status()).toBe(404);
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
     await page.getByRole('link', { name: 'Back to home' }).click();
     await expect(page).toHaveURL('/');
@@ -28,8 +28,8 @@ test.describe('Homepage', () => {
       page.getByRole('link', { name: 'Coffee' }),
     ]) {
       const box = await locator.boundingBox();
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
     }
   });
 
@@ -88,7 +88,7 @@ test.describe('Homepage', () => {
       await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
       const help = page.getByRole('dialog', { name: 'Getting started' });
       await expect(help).toBeVisible();
-      await expect.poll(async () => Math.round((await help.boundingBox()).width)).toBe(390);
+      await expect.poll(async () => Math.round((await help.boundingBox())!.width)).toBe(390);
     });
   });
 });
