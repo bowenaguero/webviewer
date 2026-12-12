@@ -16,6 +16,7 @@ import { useIocMatchCount } from '@/hooks/useIocs';
 import FilterBy from './FilterBy';
 import InvestigationActions from './InvestigationActions';
 import InvestigationDialogs from './InvestigationDialogs';
+import { SessionsMenu } from '@/components/sessions';
 import FilterChips from './FilterChips';
 import ItemsPerPage from './ItemsPerPage';
 import RangeMenu from './RangeMenu';
@@ -52,6 +53,7 @@ const ToolBar = memo(function ToolBar() {
           </div>
           <div className="flex flex-wrap items-center gap-1">
             <IocMenu />
+            <SessionsMenu />
             <FilterBy variant="mobile" />
             <FilterBy />
             <MoreMenu />
