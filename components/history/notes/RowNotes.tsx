@@ -10,7 +10,7 @@ import type { HistoryRow } from '@/lib/types';
 const NOTE_SAVE_MS = 500;
 
 const focusRing =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-200';
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi';
 const control = `inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-2.5 text-xs md:min-h-8 ${focusRing}`;
 const quiet = `${control} border-white/15 text-gray-300 hover:border-white/30 hover:text-gray-50`;
 const on = `${control} border-amber-300/50 bg-amber-300/10 text-amber-100`;

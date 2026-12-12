@@ -6,7 +6,7 @@ export default function Navbar() {
     <nav>
       <Link
         href="/"
-        className="-m-2 inline-block rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+        className="-m-2 inline-block rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hi"
       >
         <Image src="/v_logo.png" alt="Home" width={30} height={30} />
       </Link>

@@ -13,7 +13,7 @@ const NotesFilter = memo(function NotesFilter({ size }: { size: ControlSize }) {
   const shown = mark.startsWith('tag:') ? 'tag' : mark || 'all';
 
   if (!items.length && !mark) {
-    return <p className="text-sm text-[#a1a1aa]">Pin, tag or add notes to rows to filter by them here.</p>;
+    return <p className="text-sm text-gray-400">Pin, tag or add notes to rows to filter by them here.</p>;
   }
 
   return (
@@ -39,11 +39,11 @@ const NotesFilter = memo(function NotesFilter({ size }: { size: ControlSize }) {
               aria-pressed={mark === `tag:${tag}`}
               onClick={() => setMark(`tag:${tag}`)}
               className={`inline-flex min-h-11 items-center gap-1 rounded-sm border px-2 text-xs md:min-h-7 ${
-                mark === `tag:${tag}` ? 'border-amber-300/50 bg-amber-300/10 text-amber-100' : 'border-white/20 text-[#d4d4d8]'
+                mark === `tag:${tag}` ? 'border-amber-300/50 bg-amber-300/10 text-amber-100' : 'border-white/20 text-gray-300'
               }`}
             >
               {tag}
-              <span className="tabular-nums text-[#a1a1aa]">{count}</span>
+              <span className="tabular-nums text-gray-400">{count}</span>
             </button>
           ))}
         </div>

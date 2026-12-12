@@ -16,7 +16,8 @@ export default function Home() {
         <h1
           className={`mb-6 text-balance text-5xl font-bold tracking-tight md:text-6xl ${GeistMono.className}`}
         >
-          {'// Viewer'}
+          <span className="text-brand-hi">{'//'}</span>
+          {' Viewer'}
         </h1>
         <FileUpload />
       </main>
@@ -27,7 +28,7 @@ export default function Home() {
             target="_blank"
             rel="noreferrer"
             title="Open the GitHub repository"
-            className="inline-flex min-h-11 items-center rounded-sm px-3 text-gray-200 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+            className="inline-flex min-h-11 items-center rounded-sm px-3 text-gray-200 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hi"
           >
             GitHub
           </a>
@@ -36,7 +37,7 @@ export default function Home() {
             target="_blank"
             rel="noreferrer"
             title="Buy Bowen a coffee"
-            className="inline-flex min-h-11 items-center rounded-sm px-3 text-gray-200 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+            className="inline-flex min-h-11 items-center rounded-sm px-3 text-gray-200 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hi"
           >
             Coffee
           </a>

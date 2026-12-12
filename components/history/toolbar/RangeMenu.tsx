@@ -65,17 +65,17 @@ export default function RangeMenu() {
         aria-label={`Date range, ${label}`}
         title="Date range"
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-11 items-center gap-1.5 rounded-md border border-white/20 px-3 text-sm text-[#f4f4f5] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-10"
+        className="inline-flex h-11 items-center gap-1.5 rounded-md border border-white/20 px-3 text-sm text-gray-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi md:h-10"
       >
         <CalendarRange className="size-4" aria-hidden="true" />
         {label}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-3 shadow-xl">
-          <p className="text-xs leading-5 text-[#a1a1aa]">
+        <div className="absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-overlay p-3 shadow-xl">
+          <p className="text-xs leading-5 text-gray-400">
             24h, 7d, and 30d count back from the newest record in this file.
           </p>
-          <div role="group" aria-label="Date presets" className="mt-2 flex rounded-md border border-white/15 bg-[#1c1c22] p-1">
+          <div role="group" aria-label="Date presets" className="mt-2 flex rounded-md border border-white/15 bg-raised p-1">
             {PRESETS.map((preset) => {
               const pressed = (span || 'all') === preset.id || (!span && preset.id === 'all');
               return (
@@ -84,8 +84,8 @@ export default function RangeMenu() {
                   type="button"
                   aria-pressed={pressed}
                   onClick={() => choose(preset.id)}
-                  className={`h-11 flex-1 rounded-sm text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] ${
-                    pressed ? 'bg-[#3f3f4a] text-white' : 'text-[#d4d4d8] hover:text-white'
+                  className={`h-11 flex-1 rounded-sm text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi ${
+                    pressed ? 'bg-pressed text-white' : 'text-gray-300 hover:text-white'
                   }`}
                 >
                   {preset.label}
@@ -97,30 +97,30 @@ export default function RangeMenu() {
             type="button"
             aria-pressed={span === 'custom'}
             onClick={() => choose('custom')}
-            className={`mt-2 h-11 w-full rounded-md text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] ${
-              span === 'custom' ? 'bg-[#3f3f4a] text-white' : 'text-[#d4d4d8] hover:bg-white/10 hover:text-white'
+            className={`mt-2 h-11 w-full rounded-md text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi ${
+              span === 'custom' ? 'bg-pressed text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'
             }`}
           >
             Custom
           </button>
           {span === 'custom' && (
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1 text-xs font-medium text-[#d4d4d8]">
+              <label className="flex flex-col gap-1 text-xs font-medium text-gray-300">
                 From
                 <input
                   type="date"
                   value={fromKey}
                   onChange={(event) => commit(event.target.value, toKey)}
-                  className="min-h-11 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-sm text-[#f4f4f5] [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+                  className="min-h-11 rounded-md border border-white/20 bg-raised px-2 text-sm text-gray-100 [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-[#d4d4d8]">
+              <label className="flex flex-col gap-1 text-xs font-medium text-gray-300">
                 To
                 <input
                   type="date"
                   value={toKey}
                   onChange={(event) => commit(fromKey, event.target.value)}
-                  className="min-h-11 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-sm text-[#f4f4f5] [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+                  className="min-h-11 rounded-md border border-white/20 bg-raised px-2 text-sm text-gray-100 [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi"
                 />
               </label>
             </div>

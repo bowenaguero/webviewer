@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DETAIL_CHARS, TIP_CHARS, clip } from '@/lib/clip';
 import { IconTooltip } from '@/components/ui/close-button';
+import { urlRegions } from '@/lib/url-regions';
+import HighlightedText from './HighlightedText';
 import LookUp from './LookUp';
 
 async function copyValue(value: string, label: string) {
@@ -30,16 +32,20 @@ function LongValue({ value, mono }: { value: string; mono: boolean }) {
       <span
         tabIndex={all ? 0 : undefined}
         className={`block break-all ${mono ? 'font-mono' : ''} ${
-          all ? 'max-h-60 overflow-y-auto rounded-sm border border-white/10 bg-black/20 p-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200' : ''
+          all ? 'max-h-60 overflow-y-auto rounded-sm border border-white/10 bg-black/20 p-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-hi' : ''
         }`}
       >
-        {all || !long ? value : clip(value, DETAIL_CHARS)}
+        {all || !long ? (
+          mono ? <HighlightedText text={value} regions={urlRegions(value)} /> : value
+        ) : (
+          clip(value, DETAIL_CHARS)
+        )}
       </span>
       {long && (
         <button
           type="button"
           onClick={() => setAll((open) => !open)}
-          className="mt-1 block min-h-11 text-xs text-gray-300 underline underline-offset-2 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-200 md:min-h-0"
+          className="mt-1 block min-h-11 text-xs text-gray-300 underline underline-offset-2 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi md:min-h-0"
         >
           {all ? 'Show less' : `Show all ${value.length.toLocaleString()} characters`}
         </button>
@@ -110,7 +116,7 @@ export function Fact({
 
   return (
     <div className={`group/fact min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
-      <dt className="text-xs text-gray-400">
+      <dt className="text-xs font-medium text-gray-400">
         <span>{label}</span>
         {shared && <span className="ml-2 tabular-nums text-gray-500">{shared}</span>}
       </dt>
@@ -153,7 +159,7 @@ export function Disclosure({ title, hint, children }: { title: string; hint?: st
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 w-full items-center gap-1.5 text-left text-xs text-gray-300 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200 md:min-h-9"
+        className="flex min-h-11 w-full items-center gap-1.5 text-left text-xs text-gray-300 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-hi md:min-h-9"
       >
         <ChevronRight className={`size-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
         <span className="font-medium">{title}</span>

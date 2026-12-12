@@ -40,7 +40,7 @@ export default function ItemsPerPage() {
         <div
           role="menu"
           aria-label="Rows per page"
-          className="absolute left-0 top-full z-40 mt-1 w-36 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl"
+          className="absolute left-0 top-full z-40 mt-1 w-36 rounded-md border border-white/15 bg-overlay p-1 shadow-xl"
         >
           {OPTIONS.map((size) => (
             <button
@@ -54,8 +54,8 @@ export default function ItemsPerPage() {
               }}
               className={`flex h-11 w-full items-center rounded-sm px-3 text-left text-sm md:h-9 ${
                 size === itemsPerPage
-                  ? 'bg-[#3f3f4a] text-white'
-                  : 'text-[#d4d4d8] hover:bg-white/10'
+                  ? 'bg-pressed text-white'
+                  : 'text-gray-300 hover:bg-white/10'
               }`}
             >
               {size}

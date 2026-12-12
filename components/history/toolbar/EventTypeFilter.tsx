@@ -28,10 +28,10 @@ const EventTypeFilter = memo(function EventTypeFilter({
             type="button"
             aria-pressed={selected}
             onClick={() => onToggle(type)}
-            className={`inline-flex items-center gap-2 rounded-full border px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] ${height} ${
+            className={`inline-flex items-center gap-2 rounded-full border px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi ${height} ${
               selected
-                ? 'border-[#d4d4d8] bg-[#3f3f4a] text-white'
-                : 'border-white/20 bg-[#1c1c22] text-[#e4e4e7] hover:border-white/40'
+                ? 'border-brand-hi bg-pressed text-white'
+                : 'border-white/20 bg-raised text-gray-200 hover:border-white/40'
             }`}
           >
             <EventIcon eventType={type} size="sm" />
