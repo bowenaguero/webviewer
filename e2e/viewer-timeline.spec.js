@@ -24,10 +24,10 @@ test.describe('Activity timeline', () => {
     await loadViewer(page);
   });
 
-  test('explains itself and summarises the file', async ({ page }) => {
+  test('shows only a short hint under the chart', async ({ page }) => {
     const section = page.getByRole('region', { name: 'Activity over time' });
-    await expect(section).toContainText('Drag across the chart to show only that time');
-    await expect(section.locator('[data-timeline-readout]')).toContainText(/\d+ events?/);
+    await expect(section.locator('[data-timeline-readout]')).toHaveText('Drag across the chart to show only that time');
+    await expect(section.getByRole('button', { name: 'Details' })).toHaveCount(0);
   });
 
   test('dragging narrows the results to a time range and the chip clears it', async ({ page }) => {
