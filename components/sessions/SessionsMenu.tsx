@@ -39,7 +39,7 @@ export default function SessionsMenu() {
         aria-expanded={open}
         aria-controls="saved-sessions-menu"
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[#d4d4d8] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-9"
+        className="inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm text-gray-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi md:h-9"
       >
         <Archive className="size-4" aria-hidden="true" />
         Sessions
@@ -47,7 +47,7 @@ export default function SessionsMenu() {
       {open && (
         <div
           id="saved-sessions-menu"
-          className="absolute right-0 top-full z-40 mt-1 w-[min(22rem,calc(100vw-1.5rem))] rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl"
+          className="absolute right-0 top-full z-40 mt-1 w-[min(22rem,calc(100vw-1.5rem))] rounded-md border border-white/15 bg-overlay p-1 shadow-xl"
         >
           <p className="px-3 pb-1 pt-2 text-xs font-medium text-gray-400">Recent sessions</p>
           {recents.length ? (

@@ -85,7 +85,7 @@ export default function SessionsPage() {
             placeholder="Search by name"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-11 w-full rounded-md border border-white/15 bg-[#1c1c22] pl-9 pr-3 text-sm text-gray-100 placeholder:text-gray-500 md:h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
+            className="h-11 w-full rounded-md border border-white/15 bg-raised pl-9 pr-3 text-sm text-gray-100 placeholder:text-gray-500 md:h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-hi"
           />
         </div>
       )}
@@ -105,7 +105,7 @@ export default function SessionsPage() {
       ) : shown.length === 0 ? (
         <p className="text-sm text-gray-400">No session matches “{query}”.</p>
       ) : (
-        <div className="rounded-lg border border-white/10 bg-[#121214]">
+        <div className="rounded-lg border border-white/10 bg-panel">
           <SessionList label="Saved sessions" sessions={shown} onOpen={openSavedSession} manage={manage} />
         </div>
       )}
