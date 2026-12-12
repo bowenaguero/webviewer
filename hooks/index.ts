@@ -6,4 +6,5 @@ export { useItemDetails } from './useItemDetails';
 export { useVisitPath, useDownloadOrigin, useAroundTime } from './useRowContext';
 export { useIocs, useIocMatch, useLoadIocs, useIocMatchCount } from './useIocs';
 export { useAnnotation, useAnnotations, useLoadAnnotations } from './useAnnotations';
+export { useSavedSessions } from './useSavedSessions';
 export { useTimeline } from './useTimeline';

@@ -22,6 +22,9 @@ import { formatFileSize, guessBrowserLabel, stageLabel } from '@/lib/upload-summ
 import { useDropzone } from 'react-dropzone';
 import { ArrowRight, FilePlus2, FileWarning, FlaskConical, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { RecentSessions } from '@/components/sessions';
+import { getSavedBlob, type SavedSessionInfo } from '@/lib/saved-sessions';
 import { type ChangeEvent, memo, useCallback, useEffect, useRef, useState } from 'react';
 
 function stagePercent(progress: { stage: string; percent?: number } | null) {
@@ -100,6 +103,7 @@ const FileUpload = memo(function FileUpload() {
   const [notice, setNotice] = useState('');
   const [noticeFading, setNoticeFading] = useState(false);
   const lastQuip = useRef<string>(undefined);
+  const fromRecents = useRef(false);
 
   const restoring = restore !== null;
   const parsing = isProcessing || restoring;
@@ -132,12 +136,14 @@ const FileUpload = memo(function FileUpload() {
     return () => window.clearTimeout(hide);
   }, [noticeFading]);
 
-  const openSaved = useCallback(async (file: File, session: boolean) => {
+  const router = useRouter();
+  const openSaved = useCallback(async (file: Blob & { name?: string }, session: boolean) => {
     setFileMeta(null);
-    if (session) setRestore({ name: file.name, percent: 2 });
+    const fileName = file.name ?? 'Saved session';
+    if (session) setRestore({ name: fileName, percent: 2 });
     const result = session
       ? await restoreSession(file, (rows, total) =>
-          setRestore({ name: file.name, percent: Math.min(98, 2 + (rows / Math.max(total, 1)) * 96) }),
+          setRestore({ name: fileName, percent: Math.min(98, 2 + (rows / Math.max(total, 1)) * 96) }),
         )
       : await openLightInvestigation(file);
     setRestore(null);
@@ -145,12 +151,32 @@ const FileUpload = memo(function FileUpload() {
       setLocalError({ title: 'This investigation could not be opened', detail: result.error });
       return;
     }
+    if (result.restored && fromRecents.current) {
+      fromRecents.current = false;
+      router.push('/viewer');
+      return;
+    }
     setNotice(
       result.restored
         ? `${describeOpened(result)}.`
         : `${describeOpened(result)}. Add a history file to see them in context.`,
     );
-  }, []);
+  }, [router]);
+
+  const openRecent = useCallback(
+    async (session: SavedSessionInfo) => {
+      const blob = await getSavedBlob(session.id);
+      if (!blob) {
+        setLocalError({ title: 'This session is no longer saved', detail: 'The browser may have cleared it.' });
+        return;
+      }
+      setNotice('');
+      setLocalError(null);
+      fromRecents.current = true;
+      await openSaved(Object.assign(blob, { name: session.name }), true);
+    },
+    [openSaved],
+  );
 
   const readFile = useCallback(
     async (file: File, options?: { append?: boolean }) => {
@@ -344,7 +370,7 @@ const FileUpload = memo(function FileUpload() {
               <Upload className="size-10 text-gray-300" aria-hidden="true" />
               <p className="text-sm text-gray-400">
                 {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
-                <span className="mt-1 block text-xs text-gray-500">or a saved investigation</span>
+                <span className="mt-1 block text-xs text-gray-500">or a saved session</span>
               </p>
             </>
           )}
@@ -481,6 +507,7 @@ const FileUpload = memo(function FileUpload() {
         )}
       </div>
 
+      {!hideIntro && !parsing && <RecentSessions onOpen={openRecent} />}
     </div>
   );
 });

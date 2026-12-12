@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie';
 
 import type { IndexRecord } from './history-index';
 import type { Annotation } from './annotations';
+import type { SavedSession } from './saved-sessions';
 import type { IocRecord } from './ioc/store';
 import type { SummaryRecord } from './upload-summary';
 import type { HistoryRow } from './types';
@@ -12,6 +13,7 @@ type HistoryDatabase = Dexie & {
   iocs: Table<IocRecord, string>;
   index: Table<IndexRecord, string>;
   annotations: Table<Annotation, string>;
+  sessions: Table<SavedSession, string>;
 };
 
 const indexedDb = new Dexie('browserHistory') as HistoryDatabase;
@@ -85,6 +87,17 @@ indexedDb.version(9).stores({
   iocs: 'id',
   index: 'id',
   annotations: 'key',
+});
+
+// Version 10 keeps saved sessions: a compressed copy of an investigation, history
+// included, that Start over leaves alone.
+indexedDb.version(10).stores({
+  history: '++id, url, visitTime, visitId',
+  summary: 'id',
+  iocs: 'id',
+  index: 'id',
+  annotations: 'key',
+  sessions: 'id, savedAt',
 });
 
 if (typeof indexedDB !== 'undefined') {

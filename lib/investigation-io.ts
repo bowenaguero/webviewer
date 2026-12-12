@@ -1,26 +1,25 @@
 import { type Annotation, markKeys } from './annotations';
 import { getAnnotationState, replaceAnnotations } from './annotations-store';
 import db from './db';
-import { downloadBlob, downloadTextFile } from './export';
+import { downloadBlob } from './export';
 import { queryHistory } from './history-client';
 import { getIocState, saveIocs } from './ioc/store';
 import {
   type Investigation,
   buildInvestigation,
-  investigationFileName,
   mergeAnnotations,
   parseInvestigation,
   sessionFileName,
 } from './investigation';
 import {
   SESSION_BATCH,
-  compressionSupported,
   decodeSession,
   encodeSession,
   isGzipHeader,
   readAll,
 } from './session-file';
 import type { HistoryRow } from './types';
+import { saveSessionBlob } from './saved-sessions';
 
 const MAX_LIGHT_BYTES = 100 * 1024 * 1024;
 
@@ -30,12 +29,12 @@ export interface SaveOptions {
   signal?: AbortSignal;
 }
 
-export interface SaveResult {
+export interface BuiltSession {
+  blob: Blob;
   notes: number;
   iocs: number;
   rows: number;
-  bytes: number;
-  fileName: string;
+  fileName: string | null;
 }
 
 async function* storedRows(): AsyncGenerator<(HistoryRow & { id?: number })[]> {
@@ -48,7 +47,8 @@ async function* storedRows(): AsyncGenerator<(HistoryRow & { id?: number })[]> {
   }
 }
 
-export async function saveInvestigation({ includeHistory, onProgress, signal }: SaveOptions): Promise<SaveResult> {
+// One gzip stream: notes, indicators, filters, and the history when asked for.
+export async function buildSession({ includeHistory, onProgress, signal }: SaveOptions): Promise<BuiltSession> {
   const ioc = getIocState();
   const summary = (await db.summary.get('current')) ?? null;
   const investigation = buildInvestigation({
@@ -57,26 +57,33 @@ export async function saveInvestigation({ includeHistory, onProgress, signal }: 
     view: window.location.search,
     summary,
   });
-  const base = { notes: investigation.annotations.length, iocs: ioc.total };
+  const rows = includeHistory && summary?.total ? summary.total : 0;
+  const stream = encodeSession(
+    { investigation, rows, summary },
+    rows ? storedRows() : (async function* (): AsyncGenerator<never[]> {})(),
+    (done) => onProgress?.(done, rows),
+    signal,
+  );
+  return {
+    blob: await readAll(stream),
+    notes: investigation.annotations.length,
+    iocs: ioc.total,
+    rows,
+    fileName: summary?.fileName ?? null,
+  };
+}
 
-  if (includeHistory && summary?.total && compressionSupported()) {
-    const total = summary.total;
-    const stream = encodeSession(
-      { investigation, rows: total, summary },
-      storedRows(),
-      (rows) => onProgress?.(rows, total),
-      signal,
-    );
-    const blob = await readAll(stream);
-    const fileName = sessionFileName();
-    downloadBlob(fileName, blob);
-    return { ...base, rows: total, bytes: blob.size, fileName };
-  }
+export async function saveToBrowser(name: string, options: SaveOptions) {
+  const built = await buildSession(options);
+  const saved = await saveSessionBlob({ name, ...built });
+  return { ...built, saved };
+}
 
-  const text = JSON.stringify(investigation, null, 2);
-  const fileName = investigationFileName();
-  downloadTextFile(fileName, text, 'application/json');
-  return { ...base, rows: 0, bytes: text.length, fileName };
+export async function saveToFile(options: SaveOptions) {
+  const built = await buildSession(options);
+  const fileName = sessionFileName();
+  downloadBlob(fileName, built.blob);
+  return { ...built, downloadName: fileName };
 }
 
 export type OpenResult =
@@ -114,7 +121,7 @@ async function applyInvestigation(investigation: Investigation, restored: number
   };
 }
 
-export async function fileKind(file: File): Promise<'session' | 'light'> {
+export async function fileKind(file: Blob): Promise<'session' | 'light'> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
   return isGzipHeader(head) ? 'session' : 'light';
 }
@@ -126,12 +133,12 @@ export interface SessionPeek {
 }
 
 // Reads only the first line, so a confirmation can say what is inside.
-export async function peekSession(file: File): Promise<SessionPeek> {
+export async function peekSession(file: Blob): Promise<SessionPeek> {
   const { header } = await decodeSession(file.stream());
   return { rows: header.rows, notes: header.investigation.annotations.length, fileName: header.investigation.source.fileName };
 }
 
-export async function openLightInvestigation(file: File): Promise<OpenResult> {
+export async function openLightInvestigation(file: Blob): Promise<OpenResult> {
   if (file.size > MAX_LIGHT_BYTES) return { ok: false, error: 'This file is too large to be a saved investigation.' };
   const parsed = parseInvestigation(await file.text());
   if (!parsed.ok) return parsed;
@@ -139,7 +146,7 @@ export async function openLightInvestigation(file: File): Promise<OpenResult> {
 }
 
 export async function restoreSession(
-  file: File,
+  file: Blob,
   onProgress?: (rows: number, total: number) => void,
 ): Promise<OpenResult> {
   let decoded: Awaited<ReturnType<typeof decodeSession>>;
@@ -151,6 +158,8 @@ export async function restoreSession(
   const { header, rows } = decoded;
   const parsed = parseInvestigation(JSON.stringify(header.investigation));
   if (!parsed.ok) return parsed;
+  // A session saved without its history only brings back notes, indicators and filters.
+  if (!header.rows) return applyInvestigation(parsed.investigation, 0);
   await Promise.all([db.history.clear(), db.summary.clear(), db.index.clear()]);
   let written = 0;
   try {
@@ -173,7 +182,7 @@ export async function restoreSession(
   return applyInvestigation(parsed.investigation, written);
 }
 
-export async function openInvestigation(file: File): Promise<OpenResult> {
+export async function openInvestigation(file: Blob): Promise<OpenResult> {
   return (await fileKind(file)) === 'session' ? restoreSession(file) : openLightInvestigation(file);
 }
 
