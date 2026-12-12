@@ -3,7 +3,7 @@
 import { ParticlesProvider, default as Particles } from '@tsparticles/react';
 import { loadSlim } from '@tsparticles/slim';
 import { useTheme } from 'next-themes';
-import { useEffect, useMemo, useState } from 'react';
+import { type ComponentProps, useEffect, useMemo, useState } from 'react';
 
 const COLORS = {
   dark: { base: '#a1a1aa', hot: '#34d399' },
@@ -11,6 +11,8 @@ const COLORS = {
 };
 
 const HOT_EVERY = 8;
+
+type ParticleOptions = NonNullable<ComponentProps<typeof Particles>['options']>;
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -26,7 +28,7 @@ function useReducedMotion() {
   return reduced;
 }
 
-function buildOptions({ base, hot }, reduced) {
+function buildOptions({ base, hot }: { base: string; hot: string }, reduced: boolean): ParticleOptions {
   return {
     fpsLimit: 60,
     detectRetina: true,
@@ -47,7 +49,7 @@ function buildOptions({ base, hot }, reduced) {
       move: {
         enable: !reduced,
         speed: 0.5,
-        direction: 'none',
+        direction: 'none' as const,
         random: true,
         outModes: { default: 'out' },
       },

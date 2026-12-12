@@ -3,7 +3,7 @@
 import { animate } from 'motion';
 import { useEffect, useRef, useState } from 'react';
 
-export default function CountUp({ value }) {
+export default function CountUp({ value }: { value: number }) {
   const [shown, setShown] = useState(value);
   const played = useRef(false);
 

@@ -8,7 +8,7 @@ const ALLOWED = new Set([
   'safari-history.db',
 ]);
 
-export async function GET(_request, context) {
+export async function GET(_request: Request, context: { params: Promise<{ file: string }> }) {
   const { file } = await context.params;
   if (!ALLOWED.has(file)) {
     return new Response('Not found', { status: 404 });

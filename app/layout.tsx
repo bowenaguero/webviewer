@@ -3,15 +3,17 @@ import Analytics from '@/components/analytics/Analytics';
 import MotionRoot from '@/components/motion/MotionRoot';
 import Topbar from '@/components/topbar/Topbar';
 import { Toaster } from '@/components/ui/sonner';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { GeistSans } from 'geist/font/sans';
 import { ThemeProvider } from 'next-themes';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Viewer',
   description: 'Analyze browser history',
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
