@@ -1,12 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Clock } from 'lucide-react';
+import { ChevronDown, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { AROUND_MINUTES, DEFAULT_AROUND_MINUTES } from '@/lib/constants/browser';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { AROUND_MINUTES } from '@/lib/constants/browser';
 import { formatWindow } from '@/lib/timeline';
-import Segmented from '../toolbar/Segmented';
 import { useHistoryFilters } from '../context/HistoryContext';
 
 function windowName(minutes) {
@@ -15,10 +21,9 @@ function windowName(minutes) {
 
 export default function AroundEvent({ item }) {
   const { showAround, restoreSearch, timeZone } = useHistoryFilters();
-  const [minutes, setMinutes] = useState(DEFAULT_AROUND_MINUTES);
-  const options = AROUND_MINUTES.map((size) => ({ id: size, label: windowName(size) }));
+  const [container, setContainer] = useState(null);
 
-  const apply = () => {
+  const apply = (minutes) => {
     const previous = showAround(item.visitTime, minutes);
     const span = minutes * 60 * 1000;
     toast.success(`Showing ${windowName(minutes)} around this event`, {
@@ -28,31 +33,30 @@ export default function AroundEvent({ item }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-2 border-b border-white/5 py-3 sm:grid-cols-[7rem_1fr] sm:gap-3">
-      <h3 className="text-xs font-normal text-gray-400">Around this event</h3>
-      <div className="min-w-0">
-        <p className="mb-2 text-sm text-gray-200">
-          Clear your other filters and list every event close to this time.
-        </p>
-        <div className="mb-3 md:max-w-xs">
-          <Segmented
-            label="Time either side of this event"
-            value={minutes}
-            onChange={setMinutes}
-            options={options}
-            size="responsive"
-          />
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={apply}
-          className="h-11 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8"
-        >
-          <Clock className="size-4" aria-hidden="true" />
-          {`Show everything within ${windowName(minutes)}`}
-        </Button>
-      </div>
-    </div>
+    <span ref={(node) => setContainer(node?.closest('dialog') ?? null)} className="block w-full sm:w-auto">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 sm:w-auto md:h-8"
+          >
+            <Clock className="size-4" aria-hidden="true" />
+            Around this time
+            <ChevronDown className="size-4 text-gray-400" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)]" container={container}>
+          <DropdownMenuLabel className="text-xs font-normal text-gray-300">
+            Clear other filters and list every event within
+          </DropdownMenuLabel>
+          {AROUND_MINUTES.map((minutes) => (
+            <DropdownMenuItem key={minutes} className="min-h-11 md:min-h-9" onSelect={() => apply(minutes)}>
+              {windowName(minutes)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
   );
 }

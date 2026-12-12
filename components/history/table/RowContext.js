@@ -4,38 +4,14 @@ import { useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { useAroundTime, useDownloadOrigin, useVisitPath } from '@/hooks';
 import { DEFAULT_PIVOT_MINUTES, PIVOT_WINDOW_MINUTES } from '@/lib/constants/browser';
-import { fileKind } from '@/lib/file-types';
 import { formatTimestamp } from '@/lib/time';
 import Segmented from '../toolbar/Segmented';
 import { useHistoryFilters } from '../context/HistoryContext';
+import { Disclosure, Section } from './DetailParts';
 import PathSteps from './PathSteps';
 import TypeBadge from './TypeBadge';
 
 const MAX_AROUND_ROWS = 40;
-
-function Section({ title, children }) {
-  return (
-    <section className="grid grid-cols-1 gap-2 border-b border-white/5 py-3 sm:grid-cols-[7rem_1fr] sm:gap-3">
-      <h3 className="text-xs font-normal text-gray-400">{title}</h3>
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
-
-function FileKind({ ext }) {
-  const kind = fileKind(ext);
-  if (!kind) return null;
-  const tone = kind.runs ? 'border-amber-300/50 text-amber-100' : 'border-white/20 text-gray-100';
-  return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className={`inline-flex items-center gap-1.5 rounded-sm border px-1.5 py-0.5 text-xs ${tone}`}>
-        {kind.label}
-        <span className={`text-gray-400 ${GeistMono.className}`}>.{ext}</span>
-      </span>
-      {kind.runs && <span className="text-xs text-gray-400">Can run code when opened</span>}
-    </span>
-  );
-}
 
 function AroundList({ item, minutes }) {
   const { timeZone } = useHistoryFilters();
@@ -94,10 +70,7 @@ function DownloadPivot({ item }) {
 
   return (
     <>
-      <Section title="File type">
-        <FileKind ext={item.ext} />
-      </Section>
-      <Section title="Path to download">
+      <Section title="How we got here">
         {loading && <p className="text-xs text-gray-400">Tracing the path…</p>}
         {!loading && path.length > 0 && (
           <PathSteps rows={steps} timeZone={timeZone} label="Path to this download" currentLabel="" />
@@ -110,7 +83,7 @@ function DownloadPivot({ item }) {
           </p>
         )}
       </Section>
-      <Section title="Nearby history">
+      <Disclosure title="Nearby history" hint="What else happened around this download">
         <div className="mb-3 md:max-w-xs">
           <Segmented
             label="Time window around this download"
@@ -121,7 +94,7 @@ function DownloadPivot({ item }) {
           />
         </div>
         <AroundList item={item} minutes={minutes} />
-      </Section>
+      </Disclosure>
     </>
   );
 }
@@ -132,7 +105,7 @@ function VisitPath({ item }) {
   if (!value || value.length < 2) return null;
 
   return (
-    <Section title="Path to this page">
+    <Section title="How we got here">
       <PathSteps rows={value} timeZone={timeZone} label="Path to this page" currentLabel="This page" />
     </Section>
   );

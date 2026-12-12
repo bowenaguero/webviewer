@@ -1,10 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { IconTooltip } from '@/components/ui/close-button';
+import { useMemo } from 'react';
 import { formatTimestamp } from '@/lib/time';
 import { lookupsByGroup, sendToLinks } from '@/lib/send-to';
 import { artifactFields, isArtifact } from '@/lib/artifacts';
@@ -12,65 +8,63 @@ import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IOC_KIND_LABELS } from '../ioc';
 import AroundEvent from './AroundEvent';
-import LookUp from './LookUp';
+import { Chip, Disclosure, Fact, Facts } from './DetailParts';
+import FileKind from './FileKind';
 import RowContext from './RowContext';
 
-async function copyValue(value, label) {
-  try {
-    await navigator.clipboard.writeText(value);
-    toast.success(`${label} copied`);
-  } catch {
-    toast.error(`Could not copy ${label.toLowerCase()}`);
+function primaryFact(item, lookups) {
+  if (isArtifact(item)) {
+    const type = item.eventEntityType || 'Value';
+    return { label: type, value: item.eventEntity || '', copyLabel: `Copy ${type.toLowerCase()}` };
   }
+  if (item.eventType === 'Download' && item.fileName) {
+    return { label: 'File', value: item.fileName, copyLabel: 'Copy file name' };
+  }
+  return { label: 'URL', value: item.url || '', count: item.url_count, copyLabel: 'Copy URL', lookup: lookups.url };
 }
 
-function CopyControl({ value, label, copyLabel }) {
-  const [copied, setCopied] = useState(false);
-  const name = copied ? `Copied ${label.toLowerCase()}` : copyLabel;
-  const Icon = copied ? Check : Copy;
+function detailFacts(item, lookups, host) {
+  const download = item.eventType === 'Download';
+  const viaFile = download && item.fileName;
+  const facts = [
+    { label: 'Host', value: host, count: item.domain_count, copyLabel: host ? `Copy host ${host}` : undefined, lookup: lookups.host },
+    { label: 'Arrived by', value: item.transition || '', mono: false, copyable: false },
+    { label: 'File type', value: download ? item.ext || '' : '', copyable: false, node: <FileKind ext={item.ext} /> },
+    { label: 'URL', value: viaFile ? item.url || '' : '', count: item.url_count, wide: true, copyLabel: 'Copy URL', lookup: lookups.url },
+    { label: 'Referrer', value: item.referrer || '', count: item.referrer_count, wide: true, copyLabel: item.referrer ? `Copy referrer ${item.referrer}` : undefined },
+    { label: 'File hash', value: item.fileHash || '', wide: true, copyLabel: 'Copy file hash', lookup: lookups.file },
+    { label: 'Saved to', value: item.filePath || '', wide: true, copyLabel: 'Copy file path' },
+  ];
+  return facts.map(({ node, ...fact }) => ({ mono: true, children: node, ...fact }));
+}
 
+function moreFacts(item, apex, first, last) {
+  return [
+    { label: 'Apex domain', value: apex, count: item.apex_domain_count, copyLabel: apex ? `Copy apex ${apex}` : undefined },
+    { label: 'Host first seen', value: first, copyLabel: 'Copy first seen time' },
+    { label: 'Host last seen', value: last, copyLabel: 'Copy last seen time' },
+  ].map((fact) => ({ mono: true, ...fact }));
+}
+
+function IocBanner({ hit }) {
+  if (!hit) return null;
   return (
-    <IconTooltip label={name}>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={name}
-        title={name}
-        className="size-11 shrink-0 text-gray-100 md:size-8"
-        onClick={async () => {
-          await copyValue(value, label);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        <Icon className="size-4" aria-hidden="true" />
-      </Button>
-    </IconTooltip>
+    <p className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-sm border border-fuchsia-300/40 bg-fuchsia-300/[0.06] px-3 py-2 text-sm text-fuchsia-50">
+      <span className="text-xs font-medium text-fuchsia-200">IOC match</span>
+      <span className="break-all font-mono">{`${IOC_KIND_LABELS[hit.kind]}: ${hit.value}`}</span>
+    </p>
   );
 }
 
-function shareLabel(count) {
-  if (typeof count !== 'number' || count < 1) return null;
-  return `${count.toLocaleString()} in this file`;
-}
-
-function Field({ label, value, count, mono = false, copyLabel, copyable = true, lookup }) {
-  if (!value) return null;
-  const shared = shareLabel(count);
+function FlagChips({ fields }) {
+  if (!fields.length) return null;
   return (
-    <div className="grid grid-cols-1 gap-1 border-b border-white/5 py-2 sm:grid-cols-[7rem_1fr] sm:items-start sm:gap-3">
-      <div className="text-xs text-gray-400">{label}</div>
-      <div className="flex min-w-0 items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm text-gray-100 md:flex-initial">
-          <span className={`break-all ${mono ? 'font-mono' : ''}`}>{value}</span>
-          {shared && (
-            <span className="ml-2 whitespace-nowrap text-xs tabular-nums text-gray-400">{shared}</span>
-          )}
-        </p>
-        {copyable && <CopyControl value={value} label={label} copyLabel={copyLabel} />}
-        {lookup && <LookUp links={lookup} value={value} />}
-      </div>
+    <div className="flex flex-wrap gap-1.5 sm:col-span-2">
+      {fields.map(({ label, flag }) => (
+        <Chip key={label} tone={flag ? 'border-white/25 text-gray-100' : 'border-white/10 text-gray-500'}>
+          {flag ? label : `Not ${label}`}
+        </Chip>
+      ))}
     </div>
   );
 }
@@ -78,58 +72,56 @@ function Field({ label, value, count, mono = false, copyLabel, copyable = true, 
 export default function RowDetail({ item }) {
   const { timeZone } = useHistoryFilters();
   const iocHit = useIocMatch(item);
-  const first = item.domain_first_visit ? formatTimestamp(item.domain_first_visit, timeZone) : '';
-  const last = item.domain_last_visit ? formatTimestamp(item.domain_last_visit, timeZone) : '';
-  const host = item.domain && item.domain !== 'Unknown' ? item.domain : '';
   const lookups = useMemo(() => lookupsByGroup(sendToLinks(item)), [item]);
   const artifact = isArtifact(item);
   const fields = useMemo(() => artifactFields(item), [item]);
+  const host = item.domain && item.domain !== 'Unknown' ? item.domain : '';
   const apex = item.apexDomain && item.apexDomain !== item.domain && item.apexDomain !== 'Unknown' ? item.apexDomain : '';
+  const first = item.domain_first_visit ? formatTimestamp(item.domain_first_visit, timeZone) : '';
+  const last = item.domain_last_visit ? formatTimestamp(item.domain_last_visit, timeZone) : '';
+
+  const primary = primaryFact(item, lookups);
+  const flags = fields.filter((field) => 'flag' in field);
+  const shownFields = fields.filter((field) => !field.secondary && !('flag' in field));
+  const secondaryFields = fields.filter((field) => field.secondary);
+  const more = [
+    ...secondaryFields.map((field) => ({ ...field, wide: field.value.length > 40 })),
+    ...moreFacts(item, apex, first, last),
+  ].filter((fact) => fact.value);
 
   return (
     <div className="text-gray-100">
-      <Field
-        label="IOC match"
-        value={iocHit ? `${IOC_KIND_LABELS[iocHit.kind]}: ${iocHit.value}` : ''}
-        mono
-        copyable={false}
-      />
-      {artifact && (
-        <Field label={item.eventEntityType} value={item.eventEntity || ''} mono copyLabel={`Copy ${item.eventEntityType?.toLowerCase()}`} />
-      )}
-      {fields.map((field) => (
-        <Field key={field.label} label={field.label} value={field.value} mono={field.mono} copyable={false} />
-      ))}
-      <Field
-        label="Host"
-        value={host}
-        count={item.domain_count}
-        mono
-        lookup={lookups.host}
-        copyLabel={host ? `Copy host ${host}` : undefined}
-      />
-      <Field
-        label="Apex"
-        value={apex}
-        count={item.apex_domain_count}
-        mono
-        copyLabel={apex ? `Copy apex ${apex}` : undefined}
-      />
-      <Field
-        label="Referrer"
-        value={item.referrer || ''}
-        count={item.referrer_count}
-        mono
-        copyLabel={item.referrer ? `Copy referrer ${item.referrer}` : undefined}
-      />
-      <Field label="File hash" value={item.fileHash || ''} mono copyLabel="Copy file hash" lookup={lookups.file} />
-      <Field label="Arrived by" value={item.transition || ''} copyable={false} />
-      <Field label="Path" value={item.filePath || ''} mono copyLabel="Copy file path" />
-      <Field label="URL" value={item.url || ''} count={item.url_count} mono copyLabel="Copy URL" lookup={lookups.url} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <dl className="min-w-0 flex-1">
+          <Fact primary mono {...primary} />
+        </dl>
+        <AroundEvent item={item} />
+      </div>
+      <IocBanner hit={iocHit} />
+      <div className="mt-3">
+        <Facts>
+          {shownFields.map((field) => (
+            <Fact key={field.label} {...field} copyable={false} wide={field.value.length > 40} />
+          ))}
+          {artifact && item.url && item.url !== item.eventEntity && (
+            <Fact label="URL" value={item.url} mono wide copyLabel="Copy URL" lookup={lookups.url} count={item.url_count} />
+          )}
+          {detailFacts(item, lookups, host).map((fact) => (
+            <Fact key={fact.label} {...fact} />
+          ))}
+          <FlagChips fields={flags} />
+        </Facts>
+      </div>
       <RowContext item={item} />
-      <AroundEvent item={item} />
-      <Field label="First seen" value={first} mono copyLabel="Copy first seen time" />
-      <Field label="Last seen" value={last} mono copyLabel="Copy last seen time" />
+      {more.length > 0 && (
+        <Disclosure title="More details" hint={more.map((fact) => fact.label).join(', ')}>
+          <Facts>
+            {more.map((fact) => (
+              <Fact key={fact.label} {...fact} copyable={Boolean(fact.copyLabel)} />
+            ))}
+          </Facts>
+        </Disclosure>
+      )}
     </div>
   );
 }
