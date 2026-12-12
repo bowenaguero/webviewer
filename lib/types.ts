@@ -16,6 +16,7 @@ export type TimeZoneMode = 'utc' | 'local';
 export type Density = 'compact' | 'comfortable';
 
 export interface HistoryRow {
+  id?: number;
   visitId?: number;
   visitTime: number;
   eventType: EventType;
@@ -34,4 +35,13 @@ export interface HistoryRow {
   fileHash?: string;
   ext?: string;
   additionalFields?: Record<string, unknown>;
+  url_count?: number;
+  domain_count?: number;
+  domain_first_visit?: number | null;
+  domain_last_visit?: number | null;
+  domain_unique_urls?: number;
+  apex_domain_count?: number;
+  apex_domain_unique_urls?: number;
+  apex_domain_unique_subdomains?: number;
+  referrer_count?: number;
 }

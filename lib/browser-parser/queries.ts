@@ -3,19 +3,19 @@
 
 import { QUERY_ROW_LIMIT } from '../constants/browser';
 
-const chromeTime = (column) =>
+const chromeTime = (column: string) =>
   `CASE WHEN ${column} > 0 THEN datetime(${column} / 1000000 - 11644473600, 'unixepoch') END`;
 
-const unixTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column}, 'unixepoch') END`;
+const unixTime = (column: string) => `CASE WHEN ${column} > 0 THEN datetime(${column}, 'unixepoch') END`;
 
-const firefoxTime = (column) =>
+const firefoxTime = (column: string) =>
   `CASE WHEN ${column} > 0 THEN datetime(${column} / 1000000, 'unixepoch') END`;
 
 const CHROMIUM_SAMESITE = `CASE samesite WHEN 0 THEN 'None' WHEN 1 THEN 'Lax' WHEN 2 THEN 'Strict' ELSE 'Unspecified' END`;
 const FIREFOX_SAMESITE = `CASE sameSite WHEN 1 THEN 'Lax' WHEN 2 THEN 'Strict' ELSE 'None' END`;
 const FIREFOX_EXPIRY = 'CASE WHEN expiry > 100000000000 THEN expiry / 1000 ELSE expiry END';
 
-export const BROWSER_QUERIES = {
+export const BROWSER_QUERIES: Record<string, Record<string, string>> = {
   firefox: {
     downloads: `
       SELECT

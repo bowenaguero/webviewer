@@ -2,6 +2,8 @@
 // moz_places) are omitted because each visit is already counted in the
 // visit table, and adding both inflated the progress total.
 
+import type { ExecSource } from './types';
+
 export const EVENT_COUNT_QUERIES = [
   'SELECT COUNT(*) FROM moz_historyvisits',
   `SELECT COUNT(*) FROM moz_annos
@@ -21,7 +23,7 @@ export const EVENT_COUNT_QUERIES = [
   'SELECT COUNT(*) FROM moz_formhistory',
 ];
 
-export function estimateTotalRows(db) {
+export function estimateTotalRows(db: ExecSource): number {
   let total = 0;
 
   for (const query of EVENT_COUNT_QUERIES) {

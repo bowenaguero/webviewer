@@ -7,10 +7,12 @@ import {
   SAFARI_EPOCH_OFFSET,
 } from '../constants/browser';
 import { formatTimestamp } from '../time';
+import type { HistoryRow } from '../types';
 import { describeTransition } from './transitions';
+import type { SqlValue } from './types';
 
 // Column mapping for standardized output
-export const COLUMN_MAP = {
+export const COLUMN_MAP: Record<string, string> = {
   lastVisitTime: 'visitTime',
   title: 'title',
   eventType: 'eventType',
@@ -21,22 +23,39 @@ export const COLUMN_MAP = {
 
 const CACHE_LIMIT = 500000;
 
-export const createTransformCache = () => ({ domains: new Map(), apexes: new Map() });
+export interface TransformCache {
+  domains: Map<string, string>;
+  apexes: Map<string, string>;
+}
 
-const cached = (map, key, compute) => {
+interface PslLike {
+  parse(domain: string): { domain?: string | null };
+}
+
+export type TransformedRow = HistoryRow & { additionalFields: Record<string, unknown> };
+
+export interface TransformOptions {
+  onUrlStats?: (url: string, domain: string) => void;
+  psl?: PslLike;
+  cache?: TransformCache;
+}
+
+export const createTransformCache = (): TransformCache => ({ domains: new Map(), apexes: new Map() });
+
+const cached = <K, V>(map: Map<K, V>, key: K, compute: (key: K) => V): V => {
   let value = map.get(key);
   if (value === undefined) {
     if (map.size >= CACHE_LIMIT) map.clear();
     value = compute(key);
     map.set(key, value);
   }
-  return value;
+  return value as V;
 };
 
 /**
  * Extract hostname from URL
  */
-export const urlToDomain = (url) => {
+export const urlToDomain = (url: string): string => {
   try {
     return new URL(url).hostname;
   } catch {
@@ -48,11 +67,11 @@ export const urlToDomain = (url) => {
  * Extract apex domain from FQDN using PSL library
  * Note: psl must be available in the calling context (global in worker, imported in main thread)
  */
-export const domainToApex = (domain, pslInstance = null) => {
+export const domainToApex = (domain: string, pslInstance: PslLike | null = null): string => {
   if (domain === 'Unknown') return 'Unknown';
 
   // Use provided psl instance or try global
-  const pslLib = pslInstance || (typeof psl !== 'undefined' ? psl : null);
+  const pslLib = pslInstance || (globalThis as { psl?: PslLike }).psl || null;
 
   if (pslLib) {
     try {
@@ -72,7 +91,7 @@ export const domainToApex = (domain, pslInstance = null) => {
  * Convert browser-specific timestamp to JavaScript milliseconds
  * Handles Chrome/Edge, Firefox, and Safari epoch differences
  */
-export const processVisitTimestamp = (timestamp) => {
+export const processVisitTimestamp = <T>(timestamp: T): T | number => {
   if (typeof timestamp !== 'number') {
     return timestamp;
   }
@@ -98,7 +117,7 @@ export const processVisitTimestamp = (timestamp) => {
 /**
  * Format timestamp to locale string
  */
-export const fileNameFromPath = (filePath) => {
+export const fileNameFromPath = (filePath: unknown): string => {
   if (!filePath) return '';
   const normalized = String(filePath).replace(/\\/g, '/');
   const name = normalized.split('/').filter(Boolean).pop() || normalized;
@@ -109,7 +128,7 @@ export const fileNameFromPath = (filePath) => {
   }
 };
 
-export const formatDate = (timestamp) => formatTimestamp(timestamp, 'utc');
+export const formatDate = (timestamp: number | string | Date) => formatTimestamp(timestamp, 'utc');
 
 /**
  * Transform a raw database row into a standardized history object
@@ -119,46 +138,55 @@ export const formatDate = (timestamp) => formatTimestamp(timestamp, 'utc');
  * @param {Function} options.onUrlStats - Callback to track URL/domain stats (for legacy processing.js compatibility)
  * @param {Object} options.psl - PSL library instance for apex domain parsing
  */
-export const transformRow = (row, columns, options = {}) => {
+export const transformRow = (
+  row: SqlValue[] | unknown[],
+  columns: string[],
+  options: TransformOptions = {},
+): TransformedRow => {
   const { onUrlStats, psl: pslInstance, cache } = options;
-  const historyObject = { additionalFields: {} };
+  const historyObject: Partial<HistoryRow> & { additionalFields: Record<string, unknown> } = {
+    additionalFields: {},
+  };
+
+  const fields = historyObject as Record<string, unknown>;
 
   columns.forEach((column, index) => {
     const value = row[index];
 
     if (column === 'url') {
-      const domain = cache ? cached(cache.domains, value, urlToDomain) : urlToDomain(value);
+      const url = value as string;
+      const domain = cache ? cached(cache.domains, url, urlToDomain) : urlToDomain(url);
       const apexDomain = cache
         ? cached(cache.apexes, domain, (name) => domainToApex(name, pslInstance))
         : domainToApex(domain, pslInstance);
-      historyObject.url = value;
+      historyObject.url = url;
       historyObject.domain = domain;
       historyObject.apexDomain = apexDomain;
 
       // Call stats callback if provided (for legacy compatibility)
       if (onUrlStats) {
-        onUrlStats(value, domain);
+        onUrlStats(url, domain);
       }
     } else if (column === 'lastVisitTime') {
-      historyObject.visitTime = processVisitTimestamp(value);
+      historyObject.visitTime = processVisitTimestamp(value) as number;
     } else if (column === 'referrer') {
-      if (value) historyObject.referrer = value;
+      if (value) historyObject.referrer = value as string;
       return;
     } else if (column === 'fromVisit') {
-      if (value > 0) historyObject.fromVisit = value;
+      if ((value as number) > 0) historyObject.fromVisit = value as number;
       return;
     } else if (column === 'fileHash') {
       if (value) historyObject.fileHash = String(value).toLowerCase();
       return;
     } else if (column === 'visitId' || column === 'transition') {
-      historyObject[column] = value;
+      fields[column] = value;
       return;
     } else if (column === 'filePath' && value) {
-      historyObject.filePath = value;
+      historyObject.filePath = value as string;
       historyObject.fileName = fileNameFromPath(value);
       return;
     } else if (COLUMN_MAP[column]) {
-      historyObject[COLUMN_MAP[column]] = value;
+      fields[COLUMN_MAP[column]] = value;
     } else {
       historyObject.additionalFields[column] = value;
     }
@@ -182,5 +210,5 @@ export const transformRow = (row, columns, options = {}) => {
   const extensionDot = extensionName.lastIndexOf('.');
   historyObject.ext = extensionDot > 0 ? extensionName.slice(extensionDot + 1).toLowerCase() : '';
 
-  return historyObject;
+  return historyObject as TransformedRow;
 };

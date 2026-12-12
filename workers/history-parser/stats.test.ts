@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { HistoryRow } from '../../lib/types';
 import { attachStats, buildStats } from './stats';
 
 describe('buildStats', () => {
@@ -8,7 +9,7 @@ describe('buildStats', () => {
       { url: 'https://example.com/page1', domain: 'example.com', apexDomain: 'example.com', referrer: 'https://news.example', visitTime: 2 },
       { url: 'https://example.com/page2', domain: 'example.com', apexDomain: 'example.com', visitTime: 3 },
       { url: 'https://other.com/page', domain: 'other.com', apexDomain: 'other.com', referrer: 'https://news.example', visitTime: 4 },
-    ].map((row) => ({ ...row }));
+    ].map((row) => ({ ...row }) as HistoryRow);
 
     const stats = buildStats(rows);
     rows.forEach((row) =>
@@ -32,7 +33,7 @@ describe('rows without a URL', () => {
       { url: 'https://example.com/a', domain: 'example.com', apexDomain: 'example.com', visitTime: 1 },
       { eventType: 'Form', visitTime: 2 },
       { eventType: 'Extension', visitTime: 3 },
-    ];
+    ] as HistoryRow[];
     const stats = buildStats(rows);
     rows.forEach((row) =>
       attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats),

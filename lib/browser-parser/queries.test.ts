@@ -5,6 +5,7 @@ import { BROWSER_QUERIES } from './queries';
 import { collectHistoryRows } from './collect';
 import { prepareFromExec } from './test-support';
 import { transformRow } from './processing';
+import type { TransformedRow } from './processing';
 
 const firefoxFixture = fileURLToPath(
   new URL('../../samples/firefox-places.sqlite', import.meta.url),
@@ -18,7 +19,7 @@ describe('Firefox download query', () => {
     expect(BROWSER_QUERIES.firefox.downloads).toContain('moz_anno_attributes');
 
     const db = new Database(firefoxFixture, { readonly: true, fileMustExist: true });
-    const rows = db.prepare(BROWSER_QUERIES.firefox.downloads).all();
+    const rows = db.prepare(BROWSER_QUERIES.firefox.downloads).all() as Record<string, unknown>[];
     db.close();
 
     expect(rows.length).toBeGreaterThan(0);
@@ -38,10 +39,10 @@ describe('Chromium download query', () => {
       new URL('../../samples/chrome-history.db', import.meta.url),
     );
     const db = new Database(chromeFixture, { readonly: true, fileMustExist: true });
-    const rows = db.prepare(BROWSER_QUERIES.chrome.downloads).all();
+    const rows = db.prepare(BROWSER_QUERIES.chrome.downloads).all() as Record<string, unknown>[];
     db.close();
 
-    const invoice = rows.find((row) => String(row.filePath).includes('invoice-attachment.zip'));
+    const invoice = rows.find((row) => String(row.filePath).includes('invoice-attachment.zip'))!;
     expect(invoice.url).toBe('https://example.com/files/invoice-attachment.zip');
     expect(invoice.referrer).toBe('https://example.com/invoice-portal');
     expect(invoice.filePath).toContain('invoice-attachment.zip');
@@ -120,13 +121,13 @@ describe('Navigation chain columns', () => {
       fileMustExist: true,
     });
 
-  const collect = (name, browserKey) => {
+  const collect = (name: string, browserKey: string) => {
     const db = open(name);
-    const rows = [];
+    const rows: TransformedRow[] = [];
     for (const query of [BROWSER_QUERIES[browserKey].visits, BROWSER_QUERIES[browserKey].downloads]) {
       const statement = db.prepare(query);
       const columns = statement.columns().map((column) => column.name);
-      for (const row of statement.raw().all()) rows.push(transformRow(row, columns, {}));
+      for (const row of statement.raw().all() as unknown[][]) rows.push(transformRow(row, columns, {}));
     }
     db.close();
     return rows;

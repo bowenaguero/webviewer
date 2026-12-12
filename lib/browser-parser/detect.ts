@@ -1,3 +1,5 @@
+import type { ExecSource } from './types';
+
 // Chromium history files share one schema. Internal URL schemes are the
 // reliable signal for which browser wrote the file. With no signal, the
 // label stays "Chromium" rather than claiming Chrome.
@@ -27,7 +29,7 @@ const MARKER_QUERIES = [
    LIMIT 200`,
 ];
 
-export function detectChromiumBrowser(urls) {
+export function detectChromiumBrowser(urls: unknown[]): string {
   const scores = new Map(CHROMIUM_MARKERS.map((marker) => [marker.name, 0]));
 
   for (const raw of urls) {
@@ -35,7 +37,7 @@ export function detectChromiumBrowser(urls) {
     const url = raw.toLowerCase();
     for (const marker of CHROMIUM_MARKERS) {
       if (url.startsWith(marker.prefix)) {
-        scores.set(marker.name, scores.get(marker.name) + 1);
+        scores.set(marker.name, (scores.get(marker.name) ?? 0) + 1);
         break;
       }
     }
@@ -44,7 +46,7 @@ export function detectChromiumBrowser(urls) {
   let best = 'Chromium';
   let bestCount = 0;
   for (const marker of CHROMIUM_MARKERS) {
-    const count = scores.get(marker.name);
+    const count = scores.get(marker.name) ?? 0;
     if (count > bestCount) {
       best = marker.name;
       bestCount = count;
@@ -54,8 +56,8 @@ export function detectChromiumBrowser(urls) {
   return best;
 }
 
-export function detectChromiumBrowserFromDatabase(sqlDb) {
-  const urls = [];
+export function detectChromiumBrowserFromDatabase(sqlDb: ExecSource): string {
+  const urls: unknown[] = [];
 
   for (const query of MARKER_QUERIES) {
     try {

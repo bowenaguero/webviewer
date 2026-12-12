@@ -1,12 +1,12 @@
 (() => {
-  // lib/constants/browser.js
+  // lib/constants/browser.ts
   var QUERY_ROW_LIMIT = 1e8;
   var WORKER_CHUNK_SIZE = 1e3;
   var CHROME_EPOCH_OFFSET = 116444736e8;
   var FIREFOX_PRECISION_DIVISOR = 1e3;
   var SAFARI_EPOCH_OFFSET = 978307200;
 
-  // lib/browser-parser/queries.js
+  // lib/browser-parser/queries.ts
   var chromeTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column} / 1000000 - 11644473600, 'unixepoch') END`;
   var unixTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column}, 'unixepoch') END`;
   var firefoxTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column} / 1000000, 'unixepoch') END`;
@@ -10288,14 +10288,14 @@
   };
   var na = { parse: O, get: aa, isValid: oa };
 
-  // lib/time.js
+  // lib/time.ts
   var SPAN_MS = {
     "24h": 24 * 60 * 60 * 1e3,
     "7d": 7 * 24 * 60 * 60 * 1e3,
     "30d": 30 * 24 * 60 * 60 * 1e3
   };
 
-  // lib/browser-parser/transitions.js
+  // lib/browser-parser/transitions.ts
   var CHROMIUM_CORE_TYPES = {
     0: "Link",
     1: "Typed",
@@ -10336,7 +10336,7 @@
     return browser === "Firefox" ? firefoxTransition(raw) : chromiumTransition(raw);
   }
 
-  // lib/browser-parser/processing.js
+  // lib/browser-parser/processing.ts
   var COLUMN_MAP = {
     lastVisitTime: "visitTime",
     title: "title",
@@ -10365,7 +10365,7 @@
   };
   var domainToApex = (domain, pslInstance = null) => {
     if (domain === "Unknown") return "Unknown";
-    const pslLib = pslInstance || (typeof psl !== "undefined" ? psl : null);
+    const pslLib = pslInstance || globalThis.psl || null;
     if (pslLib) {
       try {
         const parsed = pslLib.parse(domain);
@@ -10403,17 +10403,21 @@
   };
   var transformRow = (row, columns, options = {}) => {
     const { onUrlStats, psl: pslInstance, cache } = options;
-    const historyObject = { additionalFields: {} };
+    const historyObject = {
+      additionalFields: {}
+    };
+    const fields = historyObject;
     columns.forEach((column, index) => {
       const value = row[index];
       if (column === "url") {
-        const domain = cache ? cached(cache.domains, value, urlToDomain) : urlToDomain(value);
+        const url = value;
+        const domain = cache ? cached(cache.domains, url, urlToDomain) : urlToDomain(url);
         const apexDomain = cache ? cached(cache.apexes, domain, (name) => domainToApex(name, pslInstance)) : domainToApex(domain, pslInstance);
-        historyObject.url = value;
+        historyObject.url = url;
         historyObject.domain = domain;
         historyObject.apexDomain = apexDomain;
         if (onUrlStats) {
-          onUrlStats(value, domain);
+          onUrlStats(url, domain);
         }
       } else if (column === "lastVisitTime") {
         historyObject.visitTime = processVisitTimestamp(value);
@@ -10427,14 +10431,14 @@
         if (value) historyObject.fileHash = String(value).toLowerCase();
         return;
       } else if (column === "visitId" || column === "transition") {
-        historyObject[column] = value;
+        fields[column] = value;
         return;
       } else if (column === "filePath" && value) {
         historyObject.filePath = value;
         historyObject.fileName = fileNameFromPath(value);
         return;
       } else if (COLUMN_MAP[column]) {
-        historyObject[COLUMN_MAP[column]] = value;
+        fields[COLUMN_MAP[column]] = value;
       } else {
         historyObject.additionalFields[column] = value;
       }
@@ -10457,7 +10461,7 @@
     return historyObject;
   };
 
-  // lib/browser-parser/detect.js
+  // lib/browser-parser/detect.ts
   var CHROMIUM_MARKERS = [
     { name: "Edge", prefix: "edge:" },
     { name: "Brave", prefix: "brave:" },
@@ -10488,7 +10492,7 @@
       const url = raw.toLowerCase();
       for (const marker of CHROMIUM_MARKERS) {
         if (url.startsWith(marker.prefix)) {
-          scores.set(marker.name, scores.get(marker.name) + 1);
+          scores.set(marker.name, (scores.get(marker.name) ?? 0) + 1);
           break;
         }
       }
@@ -10496,7 +10500,7 @@
     let best = "Chromium";
     let bestCount = 0;
     for (const marker of CHROMIUM_MARKERS) {
-      const count = scores.get(marker.name);
+      const count = scores.get(marker.name) ?? 0;
       if (count > bestCount) {
         best = marker.name;
         bestCount = count;
@@ -10517,7 +10521,7 @@
     return detectChromiumBrowser(urls);
   }
 
-  // lib/browser-parser/collect.js
+  // lib/browser-parser/collect.ts
   function* stepRows(sqlDb, query) {
     const statement = sqlDb.prepare(query);
     try {
@@ -10547,7 +10551,7 @@
     }
   }
 
-  // lib/browser-parser/extensions.js
+  // lib/browser-parser/extensions.ts
   var COLUMNS = [
     "lastVisitTime",
     "title",
@@ -10643,7 +10647,7 @@
     ];
   }
   function chromiumEntries(data) {
-    return Object.entries(data.extensions.settings).filter(
+    return Object.entries(data.extensions?.settings ?? {}).filter(
       ([, entry]) => entry && typeof entry === "object" && entry.location !== CHROMIUM_COMPONENT && entry.location !== CHROMIUM_EXTERNAL_COMPONENT
     );
   }
@@ -10665,7 +10669,7 @@
     });
   }
 
-  // lib/browser-parser/estimate.js
+  // lib/browser-parser/estimate.ts
   var EVENT_COUNT_QUERIES = [
     "SELECT COUNT(*) FROM moz_historyvisits",
     `SELECT COUNT(*) FROM moz_annos
@@ -10697,7 +10701,7 @@
     return Math.max(total, 1);
   }
 
-  // lib/sqlite.js
+  // lib/sqlite.ts
   var SQLITE_MAGIC = "SQLite format 3";
   function isSqliteHeader(bytes) {
     const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -10874,7 +10878,7 @@
     };
   }
 
-  // workers/history-parser/stats.js
+  // workers/history-parser/stats.ts
   var createStats = () => ({
     urlStats: /* @__PURE__ */ new Map(),
     domainStats: /* @__PURE__ */ new Map(),
@@ -10882,7 +10886,8 @@
     referrerStats: /* @__PURE__ */ new Map()
   });
   var addRowStats = ({ urlStats, domainStats, apexDomainStats, referrerStats }, row) => {
-    const { url, domain, apexDomain, visitTime, referrer } = row;
+    const { url, domain, apexDomain, referrer } = row;
+    const visitTime = row.visitTime;
     if (!url) return;
     if (!urlStats.has(url)) {
       urlStats.set(url, { count: 0, first_visit: Infinity, last_visit: 0 });
@@ -10937,7 +10942,8 @@
     return row;
   };
 
-  // workers/history-parser/index.js
+  // workers/history-parser/index.ts
+  var scope = self;
   var PASS_YIELD_ROWS = 5e4;
   var MAX_INFLIGHT_CHUNKS = 16;
   var inflight = 0;
@@ -10959,8 +10965,8 @@
   var SQL = null;
   var loadSql = async (wasmUrl) => {
     if (SQL) return;
-    importScripts(new URL("/sql-wasm.js", self.location.origin).href);
-    SQL = await initSqlJs({ locateFile: () => wasmUrl });
+    scope.importScripts(new URL("/sql-wasm.js", scope.location.origin).href);
+    SQL = await scope.initSqlJs({ locateFile: () => wasmUrl });
   };
   var readJsonRows = (bytes, options) => {
     const data = JSON.parse(new TextDecoder().decode(bytes));
@@ -10969,7 +10975,7 @@
   var parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
     const uint8Array = data instanceof Uint8Array ? data : new Uint8Array(data);
     try {
-      self.postMessage({
+      scope.postMessage({
         type: "PROGRESS",
         payload: { stage: "init", message: "Initializing database engine...", percent: 0 }
       });
@@ -10978,12 +10984,12 @@
       const db = isDatabase ? new SQL.Database(uint8Array) : null;
       const jsonRows = isDatabase ? null : readJsonRows(uint8Array, { browser });
       const rowSource = () => db ? historyRows(db, { browser }) : jsonRows;
-      self.postMessage({
+      scope.postMessage({
         type: "PROGRESS",
         payload: { stage: "counting", message: "Analyzing database...", percent: 2 }
       });
       const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows.length, 1);
-      self.postMessage({
+      scope.postMessage({
         type: "PROGRESS",
         payload: {
           stage: "collecting",
@@ -10998,7 +11004,7 @@
         addRowStats(stats, row);
         collected += 1;
         if (collected % PASS_YIELD_ROWS === 0) {
-          self.postMessage({
+          scope.postMessage({
             type: "PROGRESS",
             payload: {
               stage: "collecting",
@@ -11018,7 +11024,7 @@
       let chunk = [];
       const flush = async () => {
         inflight += 1;
-        self.postMessage({
+        scope.postMessage({
           type: "CHUNK",
           payload: {
             items: chunk,
@@ -11046,7 +11052,7 @@
       db?.close();
       const index = builder.finish(stamp);
       const summary = summarizeIndex(index);
-      self.postMessage(
+      scope.postMessage(
         {
           type: "COMPLETE",
           payload: { totalProcessed: streamedRows, summary: { ...summary, stamp }, index }
@@ -11054,7 +11060,8 @@
         indexTransferables(index)
       );
     } catch (error) {
-      let message = error.message;
+      const failure = error;
+      let message = failure.message;
       if (error instanceof SyntaxError) {
         message = "This file is not a browser database or extension list.";
       } else if (message.includes("not a database") || message.includes("file is not a database")) {
@@ -11062,34 +11069,35 @@
       } else if (message.includes("WASM")) {
         message = "Failed to load database engine. Please refresh and try again.";
       }
-      self.postMessage({
+      scope.postMessage({
         type: "ERROR",
-        payload: { message, stack: error.stack }
+        payload: { message, stack: failure.stack }
       });
     }
   };
   var cancelRequested = false;
-  self.onmessage = function(event) {
-    const { type, payload } = event.data;
-    if (type === "CHUNK_SAVED") {
+  scope.onmessage = function(event) {
+    const request = event.data;
+    if (request.type === "CHUNK_SAVED") {
       inflight = Math.max(0, inflight - 1);
       releaseRoom();
-    } else if (type === "PARSE_HISTORY") {
+    } else if (request.type === "PARSE_HISTORY") {
+      const { payload } = request;
       cancelRequested = false;
       inflight = 0;
       roomWaiter = null;
       parseHistory(payload.data, payload.wasmUrl, payload.options).catch((err) => {
         if (cancelRequested) return;
-        self.postMessage({
+        scope.postMessage({
           type: "ERROR",
           payload: { message: err.message, stack: err.stack }
         });
       });
-    } else if (type === "CANCEL") {
+    } else if (request.type === "CANCEL") {
       cancelRequested = true;
       inflight = 0;
       releaseRoom();
-      self.postMessage({ type: "CANCELLED" });
+      scope.postMessage({ type: "CANCELLED" });
     }
   };
 })();

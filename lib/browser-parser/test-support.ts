@@ -1,7 +1,9 @@
 import Database from 'better-sqlite3';
 
-export function prepareFromExec(exec) {
-  return (query) => {
+import type { SqlDatabase, SqlExecResult, SqlStatement, SqlValue } from './types';
+
+export function prepareFromExec(exec: SqlDatabase['exec']) {
+  return (query: string): SqlStatement => {
     const result = exec(query)[0];
     const values = result?.values || [];
     let position = -1;
@@ -17,10 +19,10 @@ export function prepareFromExec(exec) {
   };
 }
 
-export function sqlJsFromFile(filePath) {
+export function sqlJsFromFile(filePath: string): SqlDatabase & { close(): void } {
   const db = new Database(filePath, { readonly: true, fileMustExist: true });
-  const exec = (sql) => {
-    const rows = db.prepare(sql).all();
+  const exec = (sql: string): SqlExecResult[] => {
+    const rows = db.prepare(sql).all() as Record<string, unknown>[];
     if (!rows.length) return [];
     const columns = Object.keys(rows[0]);
     return [
@@ -29,7 +31,7 @@ export function sqlJsFromFile(filePath) {
         values: rows.map((row) =>
           columns.map((column) => {
             const value = row[column];
-            return typeof value === 'bigint' ? Number(value) : value;
+            return (typeof value === 'bigint' ? Number(value) : value) as SqlValue;
           }),
         ),
       },

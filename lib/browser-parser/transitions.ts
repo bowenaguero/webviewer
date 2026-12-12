@@ -1,4 +1,4 @@
-const CHROMIUM_CORE_TYPES = {
+const CHROMIUM_CORE_TYPES: Record<number, string> = {
   0: 'Link',
   1: 'Typed',
   2: 'Bookmark',
@@ -16,7 +16,7 @@ const CHROMIUM_CORE_MASK = 0xff;
 const CHROMIUM_CLIENT_REDIRECT = 0x40000000;
 const CHROMIUM_SERVER_REDIRECT = 0x80000000;
 
-const FIREFOX_VISIT_TYPES = {
+const FIREFOX_VISIT_TYPES: Record<number, string> = {
   1: 'Link',
   2: 'Typed',
   3: 'Bookmark',
@@ -28,17 +28,17 @@ const FIREFOX_VISIT_TYPES = {
   9: 'Reload',
 };
 
-export function chromiumTransition(raw) {
+export function chromiumTransition(raw: unknown): string {
   const value = Number(raw) >>> 0;
   if (value & (CHROMIUM_CLIENT_REDIRECT | CHROMIUM_SERVER_REDIRECT)) return 'Redirect';
   return CHROMIUM_CORE_TYPES[value & CHROMIUM_CORE_MASK] || 'Other';
 }
 
-export function firefoxTransition(raw) {
+export function firefoxTransition(raw: unknown): string {
   return FIREFOX_VISIT_TYPES[Number(raw)] || 'Other';
 }
 
-export function describeTransition(raw, browser) {
+export function describeTransition(raw: unknown, browser?: string): string {
   if (raw == null) return '';
   return browser === 'Firefox' ? firefoxTransition(raw) : chromiumTransition(raw);
 }

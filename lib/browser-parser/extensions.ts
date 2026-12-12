@@ -1,4 +1,54 @@
-import { transformRow } from './processing';
+import type { HistoryRow } from '../types';
+import { type TransformOptions, transformRow } from './processing';
+import type { ParseOptions } from './types';
+
+interface ChromiumEntry {
+  manifest?: {
+    name?: string;
+    version?: string;
+    update_url?: string;
+    permissions?: unknown;
+    host_permissions?: unknown;
+  };
+  first_install_time?: string | number;
+  install_time?: string | number;
+  state?: number;
+  from_webstore?: boolean;
+  location?: number;
+  path?: string;
+  active_permissions?: {
+    api?: unknown;
+    explicit_host?: unknown;
+    scriptable_host?: unknown;
+  };
+}
+
+interface FirefoxAddon {
+  id: string;
+  version?: string;
+  installDate?: number;
+  location?: string;
+  active?: boolean;
+  userDisabled?: boolean;
+  appDisabled?: boolean;
+  sourceURI?: string;
+  path?: string;
+  defaultLocale?: { name?: string };
+  userPermissions?: AddonPermissions;
+  optionalPermissions?: AddonPermissions;
+}
+
+interface AddonPermissions {
+  permissions?: unknown;
+  origins?: unknown;
+}
+
+export interface ExtensionData {
+  addons?: FirefoxAddon[];
+  extensions?: { settings?: Record<string, ChromiumEntry> };
+}
+
+type ExtensionValues = (string | number | string[])[];
 
 const COLUMNS = [
   'lastVisitTime',
@@ -35,31 +85,31 @@ const FIREFOX_LOCATIONS = {
   'app-temporary': 'Loaded temporarily',
 };
 
-export function isExtensionJson(data) {
+export function isExtensionJson(data: ExtensionData | null | undefined): boolean {
   return Array.isArray(data?.addons) || Boolean(data?.extensions?.settings);
 }
 
-function list(value) {
+function list(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
 }
 
-function unique(values) {
+function unique(values: string[]) {
   return [...new Set(values)];
 }
 
-function chromiumBrowser(entries) {
+function chromiumBrowser(entries: ChromiumEntry[]) {
   const urls = entries.map((entry) => String(entry.manifest?.update_url || ''));
   if (urls.some((url) => url.includes('edge.microsoft.com'))) return 'Edge';
   if (urls.some((url) => url.includes('clients2.google.com'))) return 'Chrome';
   return 'Chromium';
 }
 
-function chromiumName(id, entry) {
+function chromiumName(id: string, entry: ChromiumEntry) {
   const name = entry.manifest?.name;
   return name && !name.startsWith('__MSG_') ? name : id;
 }
 
-function chromiumRow([id, entry], browser) {
+function chromiumRow([id, entry]: [string, ChromiumEntry], browser: string): ExtensionValues {
   const manifest = entry.manifest || {};
   const installTime = Number(entry.first_install_time || entry.install_time);
   return [
@@ -84,7 +134,7 @@ function chromiumRow([id, entry], browser) {
   ];
 }
 
-function firefoxRow(addon) {
+function firefoxRow(addon: FirefoxAddon): ExtensionValues {
   const permissions = addon.userPermissions || addon.optionalPermissions || {};
   return [
     Number(addon.installDate) > 0 ? Number(addon.installDate) * 1000 : 0,
@@ -104,8 +154,8 @@ function firefoxRow(addon) {
   ];
 }
 
-function chromiumEntries(data) {
-  return Object.entries(data.extensions.settings).filter(
+function chromiumEntries(data: ExtensionData) {
+  return Object.entries(data.extensions?.settings ?? {}).filter(
     ([, entry]) =>
       entry &&
       typeof entry === 'object' &&
@@ -114,11 +164,11 @@ function chromiumEntries(data) {
   );
 }
 
-function isFirefoxUserAddon(addon) {
+function isFirefoxUserAddon(addon: FirefoxAddon) {
   return addon && typeof addon === 'object' && addon.id && !/^app-(builtin|system)/.test(addon.location || '');
 }
 
-function valueRows(data, browser) {
+function valueRows(data: ExtensionData, browser?: string): ExtensionValues[] {
   if (Array.isArray(data?.addons)) return data.addons.filter(isFirefoxUserAddon).map(firefoxRow);
   if (!data?.extensions?.settings) return [];
   const entries = chromiumEntries(data);
@@ -126,7 +176,10 @@ function valueRows(data, browser) {
   return entries.map((entry) => chromiumRow(entry, label));
 }
 
-export function extensionRows(data, options = {}) {
+export function extensionRows(
+  data: ExtensionData,
+  options: ParseOptions & TransformOptions = {},
+): HistoryRow[] {
   return valueRows(data, options.browser).map((values) => {
     const row = transformRow(values, COLUMNS, options);
     if (!values[0]) row.visitTime = 0;

@@ -6,19 +6,39 @@ import { estimateTotalRows, extensionRows, historyRows, isExtensionJson } from '
 import { isSqliteHeader } from '../../lib/sqlite';
 import { createIndexBuilder, indexTransferables } from '../../lib/history-index';
 import { summarizeIndex } from '../../lib/history-index-query';
+import type { SqlDatabase } from '../../lib/browser-parser/types';
+import type { HistoryRow } from '../../lib/types';
+import type { ParseRequestOptions, ParserRequest, ParserResponse } from './protocol';
 import { addRowStats, attachStats, createStats } from './stats';
+
+interface ClosableDatabase extends SqlDatabase {
+  close(): void;
+}
+
+interface SqlJs {
+  Database: new (data: Uint8Array) => ClosableDatabase;
+}
+
+// The worker lib is not loaded alongside the DOM lib, so the scope is described by hand.
+const scope = self as unknown as {
+  location: Location;
+  onmessage: ((event: MessageEvent<ParserRequest>) => void) | null;
+  postMessage(message: ParserResponse, transfer?: Transferable[]): void;
+  importScripts(...urls: string[]): void;
+  initSqlJs(options: { locateFile: () => string }): Promise<SqlJs>;
+};
 
 const PASS_YIELD_ROWS = 50000;
 const MAX_INFLIGHT_CHUNKS = 16;
 
 let inflight = 0;
-let roomWaiter = null;
+let roomWaiter: (() => void) | null = null;
 
-const yieldToMessages = () => new Promise((resolve) => setTimeout(resolve, 0));
+const yieldToMessages = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const waitForRoom = () => {
   if (inflight < MAX_INFLIGHT_CHUNKS || cancelRequested) return yieldToMessages();
-  return new Promise((resolve) => {
+  return new Promise<void>((resolve) => {
     roomWaiter = resolve;
   });
 };
@@ -33,43 +53,47 @@ const releaseRoom = () => {
 
 // Global SQL instance. The loader and wasm are copied from node_modules/sql.js
 // into public/ by scripts/build-worker.mjs so parsing never contacts a CDN.
-let SQL = null;
+let SQL: SqlJs | null = null;
 
-const loadSql = async (wasmUrl) => {
+const loadSql = async (wasmUrl: string) => {
   if (SQL) return;
-  importScripts(new URL('/sql-wasm.js', self.location.origin).href);
-  SQL = await initSqlJs({ locateFile: () => wasmUrl });
+  scope.importScripts(new URL('/sql-wasm.js', scope.location.origin).href);
+  SQL = await scope.initSqlJs({ locateFile: () => wasmUrl });
 };
 
-const readJsonRows = (bytes, options) => {
+const readJsonRows = (bytes: Uint8Array, options: ParseRequestOptions) => {
   const data = JSON.parse(new TextDecoder().decode(bytes));
   return isExtensionJson(data) ? extensionRows(data, options) : [];
 };
 
 // Main parsing function
-const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
+const parseHistory = async (
+  data: ArrayBuffer | Uint8Array,
+  wasmUrl: string,
+  { idOffset = 0, browser }: ParseRequestOptions = {},
+) => {
   const uint8Array = data instanceof Uint8Array ? data : new Uint8Array(data);
 
   try {
-    self.postMessage({
+    scope.postMessage({
       type: 'PROGRESS',
       payload: { stage: 'init', message: 'Initializing database engine...', percent: 0 },
     });
 
     const isDatabase = isSqliteHeader(uint8Array);
     if (isDatabase) await loadSql(wasmUrl);
-    const db = isDatabase ? new SQL.Database(uint8Array) : null;
+    const db = isDatabase ? new SQL!.Database(uint8Array) : null;
     const jsonRows = isDatabase ? null : readJsonRows(uint8Array, { browser });
-    const rowSource = () => (db ? historyRows(db, { browser }) : jsonRows);
+    const rowSource = (): Iterable<HistoryRow> => (db ? historyRows(db, { browser }) : jsonRows!);
 
-    self.postMessage({
+    scope.postMessage({
       type: 'PROGRESS',
       payload: { stage: 'counting', message: 'Analyzing database...', percent: 2 },
     });
 
-    const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows.length, 1);
+    const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows!.length, 1);
 
-    self.postMessage({
+    scope.postMessage({
       type: 'PROGRESS',
       payload: {
         stage: 'collecting',
@@ -86,7 +110,7 @@ const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
       addRowStats(stats, row);
       collected += 1;
       if (collected % PASS_YIELD_ROWS === 0) {
-        self.postMessage({
+        scope.postMessage({
           type: 'PROGRESS',
           payload: {
             stage: 'collecting',
@@ -105,11 +129,11 @@ const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
     const builder = createIndexBuilder();
     const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     let streamedRows = 0;
-    let chunk = [];
+    let chunk: HistoryRow[] = [];
 
     const flush = async () => {
       inflight += 1;
-      self.postMessage({
+      scope.postMessage({
         type: 'CHUNK',
         payload: {
           items: chunk,
@@ -140,7 +164,7 @@ const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
 
     const index = builder.finish(stamp);
     const summary = summarizeIndex(index);
-    self.postMessage(
+    scope.postMessage(
       {
         type: 'COMPLETE',
         payload: { totalProcessed: streamedRows, summary: { ...summary, stamp }, index },
@@ -148,7 +172,8 @@ const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
       indexTransferables(index),
     );
   } catch (error) {
-    let message = error.message;
+    const failure = error as Error;
+    let message = failure.message;
 
     if (error instanceof SyntaxError) {
       message = 'This file is not a browser database or extension list.';
@@ -158,9 +183,9 @@ const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
       message = 'Failed to load database engine. Please refresh and try again.';
     }
 
-    self.postMessage({
+    scope.postMessage({
       type: 'ERROR',
-      payload: { message, stack: error.stack },
+      payload: { message, stack: failure.stack },
     });
   }
 };
@@ -168,28 +193,29 @@ const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
 let cancelRequested = false;
 
 // Message handler
-self.onmessage = function(event) {
-  const { type, payload } = event.data;
+scope.onmessage = function (event) {
+  const request = event.data;
 
-  if (type === 'CHUNK_SAVED') {
+  if (request.type === 'CHUNK_SAVED') {
     inflight = Math.max(0, inflight - 1);
     releaseRoom();
-  } else if (type === 'PARSE_HISTORY') {
+  } else if (request.type === 'PARSE_HISTORY') {
+    const { payload } = request;
     cancelRequested = false;
     inflight = 0;
     roomWaiter = null;
     parseHistory(payload.data, payload.wasmUrl, payload.options)
-      .catch(err => {
+      .catch((err: Error) => {
         if (cancelRequested) return;
-        self.postMessage({
+        scope.postMessage({
           type: 'ERROR',
           payload: { message: err.message, stack: err.stack },
         });
       });
-  } else if (type === 'CANCEL') {
+  } else if (request.type === 'CANCEL') {
     cancelRequested = true;
     inflight = 0;
     releaseRoom();
-    self.postMessage({ type: 'CANCELLED' });
+    scope.postMessage({ type: 'CANCELLED' });
   }
 };
