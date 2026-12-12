@@ -72,7 +72,7 @@ export function criteriaFromLocation(mode = 'page'): Criteria {
 
 export function queryHistory<T = unknown>(criteria: Criteria): Promise<T> {
   const id = ++nextId;
-  const cancellable = !['all', 'summary', 'count', 'timeline'].includes(criteria?.mode as string);
+  const cancellable = !['all', 'summary', 'count', 'timeline', 'marks'].includes(criteria?.mode as string);
   if (cancellable) {
     for (const [oldId, waiter] of pending) {
       if (!waiter.cancellable) continue;

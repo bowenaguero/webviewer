@@ -66,7 +66,7 @@ function activeRanges(index: HistoryIndex, ranges?: Criteria['ranges']) {
 
 // Pinned and tagged rows are few, so each key finds its rows by time instead of
 // building a key for every row in the index.
-export function markedPositions(index: HistoryIndex, keys: string[]) {
+export function markedPositions(index: HistoryIndex, keys: string[], found?: Set<string>) {
   const { visitTime, type, entry } = index.columns;
   const marked = new Set<number>();
   for (const key of keys) {
@@ -75,10 +75,20 @@ export function markedPositions(index: HistoryIndex, keys: string[]) {
     const end = upperBound(visitTime, parsed.time);
     for (let i = lowerBound(visitTime, parsed.time); i < end; i += 1) {
       if (index.meta.types[type[i]] !== parsed.type) continue;
-      if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) marked.add(i);
+      if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) {
+        marked.add(i);
+        found?.add(key);
+      }
     }
   }
   return marked;
+}
+
+// Which of these keys name an event that exists in the loaded file.
+export function matchedMarkKeys(index: HistoryIndex, keys: string[]) {
+  const found = new Set<string>();
+  markedPositions(index, keys, found);
+  return [...found];
 }
 
 export function matchPositions(index: HistoryIndex, criteria: Criteria, flags: Uint8Array | null) {

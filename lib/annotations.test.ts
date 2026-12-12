@@ -12,7 +12,7 @@ import {
   tagCounts,
 } from './annotations';
 import { createIndexBuilder } from './history-index';
-import { markedPositions, matchPositions } from './history-index-query';
+import { markedPositions, matchPositions, matchedMarkKeys } from './history-index-query';
 
 const row = { eventType: 'Visit', visitTime: 1700000000123, url: 'https://a.test/x|y', title: 'A', domain: 'a.test' };
 
@@ -102,6 +102,11 @@ describe('marked rows in the index', () => {
     const marked = markedPositions(index, [annotationKey(rows[1]), annotationKey(rows[3])]);
     const ids = [...marked].map((position) => index.columns.ids[position]).sort();
     expect(ids).toEqual([2, 4]);
+  });
+
+  it('reports which saved keys exist in this file', () => {
+    const gone = annotationKey({ ...rows[0], url: 'https://gone.test/' });
+    expect(matchedMarkKeys(index, [annotationKey(rows[0]), gone])).toEqual([annotationKey(rows[0])]);
   });
 
   it('limits the page to marked rows, and to none when nothing is marked', () => {

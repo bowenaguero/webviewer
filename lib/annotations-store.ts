@@ -77,3 +77,12 @@ export function downloadFindings(zone: TimeZoneMode) {
   const stamp = new Date().toISOString().slice(0, 10);
   downloadTextFile(`findings-${stamp}.md`, findingsMarkdown(state.items, zone), 'text/markdown');
 }
+
+export async function replaceAnnotations(items: Annotation[]) {
+  const map = new Map(items.map((item) => [item.key, item]));
+  publish(map);
+  await db.transaction('rw', db.annotations, async () => {
+    await db.annotations.clear();
+    await db.annotations.bulkPut(items);
+  });
+}
