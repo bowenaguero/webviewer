@@ -26,7 +26,7 @@ export default function LookUp({ links, value }: { links?: SendToLink[]; value: 
       <IconTooltip label={`Open in ${label}`}>
         <Button asChild variant="ghost" size="icon" className={BUTTON_CLASS}>
           <a href={href} target="_blank" rel="noreferrer" aria-label={`Open in ${label}`}>
-            <ExternalLink className="size-4" aria-hidden="true" />
+            <ExternalLink className="size-4 text-brand-hi" aria-hidden="true" />
           </a>
         </Button>
       </IconTooltip>
@@ -39,7 +39,7 @@ export default function LookUp({ links, value }: { links?: SendToLink[]; value: 
         <IconTooltip label="Look up">
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className={BUTTON_CLASS} aria-label={`Look up ${clip(value, TIP_CHARS)}`}>
-              <Radar className="size-4" aria-hidden="true" />
+              <Radar className="size-4 text-brand-hi" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
         </IconTooltip>

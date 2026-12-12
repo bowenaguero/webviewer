@@ -6,7 +6,7 @@ import { useTheme } from 'next-themes';
 import { type ComponentProps, useEffect, useMemo, useState } from 'react';
 
 const COLORS = {
-  dark: { base: '#a1a1aa', hot: '#34d399' },
+  dark: { base: '#7d8ba2', hot: '#8eaeff' },
   light: { base: '#3f3f46', hot: '#059669' },
 };
 

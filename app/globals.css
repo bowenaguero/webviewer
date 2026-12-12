@@ -4,22 +4,38 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  /* Dark theme colors */
-  --color-background: #0a0a0a;
-  --color-foreground: #fafafa;
+  /* Surfaces: midnight ink, tinted slightly blue so panels read as layers */
+  --color-background: #0a0d13;
+  --color-foreground: #f8fafc;
+  --color-panel: #10141c;
+  --color-inset: #0e121a;
+  --color-raised: #1a2030;
+  --color-overlay: #151a26;
+  --color-pressed: #243360;
 
-  /* Gray scale */
-  --color-gray-50: #fafafa;
-  --color-gray-100: #f4f4f5;
-  --color-gray-200: #e4e4e7;
-  --color-gray-300: #d4d4d8;
-  --color-gray-400: #a1a1aa;
-  --color-gray-500: #71717a;
-  --color-gray-600: #52525b;
-  --color-gray-700: #3f3f46;
-  --color-gray-800: #27272a;
-  --color-gray-900: #18181b;
-  --color-gray-950: #09090b;
+  /* Signal blue: interactive and selected state only. Event types keep their own hues. */
+  --color-brand: #3b66e6;
+  --color-brand-hover: #2f55cc;
+  --color-brand-hi: #8eaeff;
+  --color-brand-ink: #ffffff;
+
+  /* Meaning colors */
+  --color-ioc: #f0abfc;
+  --color-note: #fcd34d;
+  --color-danger: #fca5a5;
+
+  /* Gray scale, cool slate */
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #98a6bb;
+  --color-gray-500: #7d8ba2;
+  --color-gray-600: #4b586d;
+  --color-gray-700: #2f3a4e;
+  --color-gray-800: #1e2638;
+  --color-gray-900: #0d1119;
+  --color-gray-950: #070a10;
 
   /* Border radius */
   --radius-sm: 0.25rem;
@@ -34,6 +50,7 @@ html {
 body {
   background: var(--color-background);
   color: var(--color-foreground);
+  accent-color: var(--color-brand);
 }
 
 .network-mask {
@@ -125,8 +142,8 @@ dialog::backdrop {
 
 .ledger-mark {
   border-radius: 2px;
-  background: #6b5420;
-  color: #fff4d2;
+  background: #5f4a0e;
+  color: #fff1b8;
   padding: 0 2px;
 }
 
@@ -142,7 +159,7 @@ dialog.bottom-sheet {
   border: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px 16px 0 0;
-  background: #16161a;
+  background: var(--color-overlay);
   color: #f4f4f5;
   box-shadow: 0 -16px 48px rgb(0 0 0 / 0.65);
   overflow: auto;
@@ -163,7 +180,7 @@ dialog.bottom-sheet.filter-sheet[open] {
 dialog.bottom-sheet.filter-sheet .sheet-header {
   flex: none;
   padding: 8px 16px 12px;
-  background: #16161a;
+  background: var(--color-overlay);
 }
 
 dialog.bottom-sheet.filter-sheet .sheet-body {
@@ -177,7 +194,7 @@ dialog.bottom-sheet.filter-sheet .sheet-footer {
   flex: none;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  background: #16161a;
+  background: var(--color-overlay);
 }
 
 @media (min-width: 768px) {
@@ -270,37 +287,37 @@ dialog.bottom-sheet.filter-sheet .sheet-footer {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #0a0d13;
+  --foreground: #f8fafc;
+  --card: #10141c;
+  --card-foreground: #f8fafc;
+  --popover: #151a26;
+  --popover-foreground: #f8fafc;
+  --primary: #3b66e6;
+  --primary-foreground: #ffffff;
+  --secondary: #1a2030;
+  --secondary-foreground: #f8fafc;
+  --muted: #1a2030;
+  --muted-foreground: #98a6bb;
+  --accent: #1f2740;
+  --accent-foreground: #f8fafc;
+  --destructive: #f87171;
+  --border: oklch(0.75 0.03 262 / 14%);
+  --input: oklch(0.75 0.03 262 / 18%);
+  --ring: #8eaeff;
+  --chart-1: #3b66e6;
+  --chart-2: #5eead4;
+  --chart-3: #fcd34d;
+  --chart-4: #c4b5fd;
+  --chart-5: #fda4af;
+  --sidebar: #10141c;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #3b66e6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1f2740;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: oklch(0.75 0.03 262 / 14%);
+  --sidebar-ring: #8eaeff;
 }
 
 @layer base {

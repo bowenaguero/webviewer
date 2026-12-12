@@ -122,7 +122,7 @@ function SaveDialog() {
         ))}
       </ul>
       {dbTotal > 0 && canCompress && (
-        <label className="mt-4 flex min-h-11 items-start gap-3 rounded-md border border-white/15 bg-[#1c1c22] p-3 text-sm">
+        <label className="mt-4 flex min-h-11 items-start gap-3 rounded-md border border-white/15 bg-raised p-3 text-sm">
           <input
             type="checkbox"
             checked={withHistory}

@@ -6,6 +6,7 @@ import { TableCell, TableRow } from '../../ui/table';
 import { formatTimestamp } from '@/lib/time';
 import { rowTarget, rowTitle } from '@/lib/artifacts';
 import { CELL_CHARS, TIP_CHARS, clip } from '@/lib/clip';
+import { urlRegions } from '@/lib/url-regions';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useAnnotation } from '@/hooks/useAnnotations';
 import { useHistoryFilters } from '../context/HistoryContext';
@@ -15,6 +16,7 @@ import { useDensity } from '../useDensity';
 import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
+import Moment from './Moment';
 import TypeBadge from './TypeBadge';
 import type { HistoryRow as HistoryRowData } from '@/lib/types';
 
@@ -75,16 +77,16 @@ const HistoryRow = memo(function HistoryRow({
           toggle();
         }}
         onKeyDown={onKeyDown}
-        className={`border-white/10 bg-transparent font-normal hover:bg-white/[0.035] focus-visible:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200 ${
-          open ? 'bg-white/[0.04]' : ''
+        className={`border-white/10 bg-transparent font-normal hover:bg-brand/[0.07] focus-visible:bg-brand/[0.09] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-hi ${
+          open ? 'bg-brand/[0.1]' : ''
         }`}
       >
         <TableCell
-          className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums text-gray-400 ${GeistMono.className} ${
-            iocHit ? 'shadow-[inset_3px_0_0_#e879f9]' : ''
+          className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums ${GeistMono.className} ${
+            iocHit ? 'shadow-[inset_3px_0_0_var(--color-ioc)]' : ''
           }`}
         >
-          {when}
+          <Moment value={when} />
         </TableCell>
         <TableCell className={`${COL_WIDTHS.type} px-2 ${pad}`}>
           <TypeBadge eventType={item.eventType} />
@@ -93,23 +95,24 @@ const HistoryRow = memo(function HistoryRow({
           <div className="flex items-center gap-2">
             <HighlightedText
               text={clip(target, CELL_CHARS)}
+              regions={urlRegions(clip(target, CELL_CHARS))}
               query={search}
               title={clip(target, TIP_CHARS)}
-              className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
+              className={`block min-w-0 flex-1 truncate text-[13px] text-gray-300 ${GeistMono.className}`}
             />
             <NoteBadge annotation={annotation} />
             <IocBadge hit={iocHit} />
           </div>
         </TableCell>
         <TableCell className={`${COL_WIDTHS.title} px-3 ${pad}`}>
-          <span className="block truncate text-sm text-gray-400" title={clip(title, TIP_CHARS)}>
+          <span className="block truncate text-sm text-gray-300" title={clip(title, TIP_CHARS)}>
             <HighlightedText text={clip(title, CELL_CHARS)} query={search} />
           </span>
         </TableCell>
       </TableRow>
       {open && (
-        <TableRow aria-level={2} className="border-white/10 bg-[#141418] hover:bg-[#141418]">
-          <TableCell colSpan={4} className="whitespace-normal bg-[#141418] px-4 py-3 align-top">
+        <TableRow aria-level={2} className="border-white/10 bg-inset hover:bg-inset">
+          <TableCell colSpan={4} className="whitespace-normal bg-inset px-4 py-3 align-top">
             <RowDetail item={item} />
           </TableCell>
         </TableRow>

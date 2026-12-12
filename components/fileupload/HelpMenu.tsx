@@ -134,7 +134,7 @@ export default function HelpMenu({ appearance = 'button' }: { appearance?: 'butt
         aria-keyshortcuts="?"
         aria-haspopup="dialog"
         onClick={open}
-        className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-gray-100 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
+        className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-gray-100 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brand-hi focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
       >
         <CircleQuestionMark
           className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5"

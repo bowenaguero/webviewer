@@ -20,12 +20,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <style>
           {`
             ::selection {
-              background-color: #a0aec0;
+              background-color: #3b66e6;
               color: white;
             }
 
             ::-moz-selection {
-              background-color: #a0aec0;
+              background-color: #3b66e6;
               color: white;
             }
           `}
