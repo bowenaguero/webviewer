@@ -316,15 +316,15 @@ const FileUpload = memo(function FileUpload() {
         animate={{ scale: isDragActive ? 1.015 : 1, y: isDragActive ? -2 : 0 }}
         transition={{ type: 'spring', duration: 0.2, bounce: 0.16 }}
         className={cn(
-          'flex w-full items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-gray-300 aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px]',
+          'flex w-full items-center justify-center rounded-lg border-2 border-dashed transition-colors duration-200 focus-within:border-brand-hi aria-disabled:cursor-default aria-disabled:hover:border-dashed aria-disabled:hover:bg-transparent md:w-[500px]',
           locked ? 'cursor-default' : 'cursor-pointer',
           dropzoneHeight,
           showingFile ? 'border-white/15' : 'border-gray-500',
           (failed || empty) && 'border-red-400/70',
           !locked && showingFile && 'hover:border-white/30',
-          !locked && !showingFile && 'hover:border-blue-500 hover:bg-gray-900',
+          !locked && !showingFile && 'hover:border-brand-hi hover:bg-brand/[0.06]',
           isDragActive &&
-            'border-white bg-white/[0.04] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_10px_28px_rgba(0,0,0,0.35)]',
+            'border-brand-hi bg-brand/10 shadow-[0_0_0_1px_rgb(142_174_255/0.45),0_10px_28px_rgba(0,0,0,0.35)]',
         )}
         aria-disabled={locked || undefined}
       >
@@ -389,7 +389,7 @@ const FileUpload = memo(function FileUpload() {
             <button
               type="button"
               onClick={loadSample}
-              className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
+              className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-brand-hi focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
             >
               <FlaskConical className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5" aria-hidden="true" />
               Load a sample
@@ -401,7 +401,7 @@ const FileUpload = memo(function FileUpload() {
             <button
               type="button"
               onClick={handleCancelSave}
-              className="inline-flex h-7 items-center rounded px-2 text-xs text-gray-300 hover:bg-white/[0.06] hover:text-gray-100 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none"
+              className="inline-flex h-7 items-center rounded px-2 text-xs text-gray-300 hover:bg-white/[0.06] hover:text-gray-100 focus-visible:ring-2 focus-visible:ring-brand-hi focus-visible:outline-none"
             >
               Cancel
             </button>

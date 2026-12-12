@@ -37,7 +37,7 @@ export default function Segmented<T extends string | number>({
     <div
       role="group"
       aria-label={label}
-      className="flex w-full rounded-md border border-white/15 bg-[#1c1c22] p-1"
+      className="flex w-full rounded-md border border-white/15 bg-raised p-1"
     >
       {options.map((option) => {
         const pressed = value === option.id;
@@ -49,8 +49,8 @@ export default function Segmented<T extends string | number>({
             aria-label={option.name || undefined}
             title={option.title}
             onClick={() => onChange(option.id)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] ${SIZES[size]} ${
-              pressed ? 'bg-[#3f3f4a] text-white' : 'text-[#d4d4d8] hover:text-white'
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi ${SIZES[size]} ${
+              pressed ? 'bg-pressed text-white' : 'text-gray-300 hover:text-white'
             }`}
           >
             {option.icon}

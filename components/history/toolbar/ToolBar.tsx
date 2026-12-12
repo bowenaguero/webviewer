@@ -112,12 +112,12 @@ function MoreMenu() {
             setExportOpen(false);
             setOpen((value) => !value);
           }}
-        className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-9"
+        className="inline-flex size-11 items-center justify-center rounded-md text-gray-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi md:size-9"
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />
         </button>
       </IconTooltip>
-      <div className={open ? 'absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl' : 'hidden'}>
+      <div className={open ? 'absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-overlay p-1 shadow-xl' : 'hidden'}>
         <button
           type="button"
           aria-expanded={exportOpen}

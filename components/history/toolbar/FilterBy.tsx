@@ -18,12 +18,12 @@ import SeenOnceSwitch from './SeenOnceSwitch';
 const SHEET_ID = 'mobile-filters';
 
 export const menuTriggerClass =
-  'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[#d4d4d8] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-9';
+  'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm text-gray-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi md:h-9';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-[#f4f4f5]">{title}</h3>
+      <h3 className="text-sm font-medium text-gray-100">{title}</h3>
       {children}
     </section>
   );
@@ -32,7 +32,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function FilterBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
-    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
+    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-pressed px-1.5 text-xs tabular-nums text-white">
       {count}
     </span>
   );
@@ -115,10 +115,10 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
         }}
       >
         <div className="sheet-header">
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#8a8a96]" aria-hidden="true" />
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-500" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-medium text-[#f4f4f5]">Filters</h2>
+              <h2 className="text-base font-medium text-gray-100">Filters</h2>
               <FilterBadge count={activeCount} />
             </div>
             <div className="flex items-center">
@@ -128,7 +128,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
                 onClick={resetListing}
                 disabled={!narrowed}
                 title="Clear event types, the date range, the host limit, sort, and page size"
-                className="h-11 px-2 text-[#f4f4f5] hover:bg-white/10 disabled:text-[#8a8a96]"
+                className="h-11 px-2 text-gray-100 hover:bg-white/10 disabled:text-gray-400"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
                 Reset filters
@@ -151,7 +151,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
         <div className="sheet-footer">
           <Button
             type="button"
-            className="h-11 w-full bg-[#f4f4f5] text-[#16161a] hover:bg-white"
+            className="h-11 w-full bg-brand text-brand-ink hover:bg-brand-hover"
             onClick={() => closeDialog(document.getElementById(SHEET_ID) as HTMLDialogElement)}
           >
             <Eye className="size-4" aria-hidden="true" />
@@ -178,7 +178,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
       {open && (
         <div
           id="history-filters"
-          className="absolute right-0 top-full z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-3 shadow-xl"
+          className="absolute right-0 top-full z-40 mt-1 w-72 rounded-md border border-white/15 bg-overlay p-3 shadow-xl"
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-medium text-gray-100">Filters</h2>

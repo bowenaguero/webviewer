@@ -46,7 +46,7 @@ const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }: { size
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Date presets" className="flex rounded-md border border-white/15 bg-[#1c1c22] p-1">
+      <div role="group" aria-label="Date presets" className="flex rounded-md border border-white/15 bg-raised p-1">
         {PRESETS.map((preset) => {
           const pressed = active === preset.id;
           return (
@@ -56,8 +56,8 @@ const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }: { size
               aria-pressed={pressed}
               title={preset.title}
               onClick={() => applyPreset(preset.id)}
-              className={`flex-1 rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] ${height} ${
-                pressed ? 'bg-[#3f3f4a] text-white' : 'text-[#d4d4d8] hover:text-white'
+              className={`flex-1 rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi ${height} ${
+                pressed ? 'bg-pressed text-white' : 'text-gray-300 hover:text-white'
               }`}
             >
               {preset.label}
@@ -66,22 +66,22 @@ const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }: { size
         })}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-xs font-medium text-[#d4d4d8]">
+        <label className="flex flex-col gap-1 text-xs font-medium text-gray-300">
           From
           <input
             type="date"
             value={fromKey}
             onChange={(event) => commit(event.target.value, toKey)}
-            className="min-h-11 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-sm text-[#f4f4f5] [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+            className="min-h-11 rounded-md border border-white/20 bg-raised px-2 text-sm text-gray-100 [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-[#d4d4d8]">
+        <label className="flex flex-col gap-1 text-xs font-medium text-gray-300">
           To
           <input
             type="date"
             value={toKey}
             onChange={(event) => commit(fromKey, event.target.value)}
-            className="min-h-11 rounded-md border border-white/20 bg-[#1c1c22] px-2 text-sm text-[#f4f4f5] [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+            className="min-h-11 rounded-md border border-white/20 bg-raised px-2 text-sm text-gray-100 [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi"
           />
         </label>
       </div>

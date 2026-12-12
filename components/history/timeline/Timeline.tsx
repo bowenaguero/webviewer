@@ -159,7 +159,7 @@ function Chart({
           setFocused(false);
           setAnnouncement('');
         }}
-        className={`flex ${CHART_HEIGHT} cursor-crosshair select-none items-end gap-px rounded-md border border-white/10 bg-gray-950 px-1 pt-1 [touch-action:pan-y] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]`}
+        className={`flex ${CHART_HEIGHT} cursor-crosshair select-none items-end gap-px rounded-md border border-white/10 bg-gray-950 px-1 pt-1 [touch-action:pan-y] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi`}
       >
         {timeline.counts.map((value, index) => {
           const selected = inSelection(index);
@@ -169,10 +169,10 @@ function Chart({
             <div
               key={index}
               aria-hidden="true"
-              className={`flex h-full min-w-0 flex-1 items-end ${selected ? 'bg-white/15' : ''} ${marked ? 'outline outline-1 -outline-offset-1 outline-[#d4d4d8]/60' : ''}`}
+              className={`flex h-full min-w-0 flex-1 items-end ${selected ? 'bg-brand/25' : ''} ${marked ? 'outline outline-1 -outline-offset-1 outline-brand-hi/60' : ''}`}
             >
               <div
-                className={`w-full rounded-t-[1px] ${value ? (dimmed ? 'bg-gray-500' : 'bg-gray-100') : 'bg-gray-500'}`}
+                className={`w-full rounded-t-[1px] ${value ? (dimmed ? 'bg-gray-600' : 'bg-brand-hi') : 'bg-gray-700'}`}
                 style={{ height: value ? `${Math.max(4, (value / max) * 100)}%` : '1px' }}
               />
             </div>
@@ -205,7 +205,7 @@ export default function Timeline() {
   const Chevron = open ? ChevronUp : ChevronDown;
 
   return (
-    <section aria-labelledby="timeline-title" className="rounded-md border border-white/10 bg-[#121214] p-3">
+    <section aria-labelledby="timeline-title" className="rounded-md border border-white/10 bg-panel p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
           <h2 id="timeline-title" className="flex items-center gap-2 text-sm font-medium text-gray-50">
@@ -219,7 +219,7 @@ export default function Timeline() {
           aria-controls="timeline-body"
           aria-label={open ? 'Hide chart' : 'Show chart'}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-gray-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-8"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-gray-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi md:size-8"
         >
           <Chevron className="size-4" aria-hidden="true" />
         </button>

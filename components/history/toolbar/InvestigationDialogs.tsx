@@ -145,11 +145,11 @@ function SaveDialog() {
         maxLength={80}
         disabled={saving}
         onChange={(event) => setName(event.target.value)}
-        className="mt-1 h-11 w-full rounded-md border border-white/20 bg-transparent px-3 text-sm text-gray-100 md:h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
+        className="mt-1 h-11 w-full rounded-md border border-white/20 bg-transparent px-3 text-sm text-gray-100 md:h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-hi"
       />
       <p className="mt-3 text-sm text-gray-400">Saved in this browser: {contents.join(', ').toLowerCase()}.</p>
       {dbTotal > 0 && canCompress && (
-        <label className="mt-3 flex min-h-11 items-start gap-3 rounded-md border border-white/15 bg-[#1c1c22] p-3 text-sm">
+        <label className="mt-3 flex min-h-11 items-start gap-3 rounded-md border border-white/15 bg-raised p-3 text-sm">
           <input
             type="checkbox"
             checked={withHistory}

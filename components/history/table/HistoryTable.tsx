@@ -149,7 +149,7 @@ function HistoryTableContent() {
                 <button
                   type="button"
                   onClick={() => setSortBy(sortBy === 'asc' ? 'desc' : 'asc')}
-                  className="inline-flex items-center gap-1 rounded-sm text-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8]"
+                  className="inline-flex items-center gap-1 rounded-sm text-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hi"
                 >
                   Time
                   {sortBy === 'asc' ? (
