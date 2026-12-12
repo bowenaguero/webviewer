@@ -468,7 +468,7 @@
     }
     return active;
   }
-  function markedPositions(index, keys) {
+  function markedPositions(index, keys, found) {
     const { visitTime, type, entry } = index.columns;
     const marked = /* @__PURE__ */ new Set();
     for (const key of keys) {
@@ -477,10 +477,18 @@
       const end = upperBound(visitTime, parsed.time);
       for (let i = lowerBound(visitTime, parsed.time); i < end; i += 1) {
         if (index.meta.types[type[i]] !== parsed.type) continue;
-        if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) marked.add(i);
+        if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) {
+          marked.add(i);
+          found?.add(key);
+        }
       }
     }
     return marked;
+  }
+  function matchedMarkKeys(index, keys) {
+    const found = /* @__PURE__ */ new Set();
+    markedPositions(index, keys, found);
+    return [...found];
   }
   function matchPositions(index, criteria, flags) {
     const { visitTime, type, entry } = index.columns;
@@ -753,6 +761,7 @@
     }
     if (criteria.mode === "summary") return { summary };
     if (criteria.mode === "warm") return { warm: true };
+    if (criteria.mode === "marks") return { matched: matchedMarkKeys(index, criteria.marks || []) };
     const active = withSpan(criteria, summary.latest);
     active.iocMatcher = await iocMatcherFor(db, criteria.ioc);
     if (criteria.mode === "count") {

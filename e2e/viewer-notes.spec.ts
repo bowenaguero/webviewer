@@ -57,3 +57,59 @@ test.describe('Notes and tags', () => {
     expect(text).toContain('> Looks like the dropper');
   });
 });
+
+test.describe('Saved investigations', () => {
+  test('saves notes, indicators and filters, then opens them against another file', async ({ page }) => {
+    await page.goto('/');
+    await clearIndexedDB(page);
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await waitForProcessingComplete(page);
+    await waitForTableLoad(page);
+    await annotateFirstRow(page);
+    await page.getByRole('button', { name: /Match IOCs/ }).click();
+    await page.getByRole('textbox', { name: /Paste your list|Replace your list/ }).fill('evil.example');
+    await page.getByRole('button', { name: /Match this history|Replace list and match/ }).click();
+    await page.getByRole('button', { name: 'Close IOC matching' }).click();
+
+    await page.getByRole('button', { name: 'More actions' }).click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save investigation' }).click();
+    const saved = await download;
+    expect(saved.suggestedFilename()).toMatch(/^investigation-\d{4}-\d{2}-\d{2}\.json$/);
+    const path = (await saved.path()) as string;
+
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.locator('[data-wipe-trigger]').click();
+    await page.getByRole('button', { name: 'Start over' }).last().click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await clearIndexedDB(page);
+    await page.reload();
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await waitForProcessingComplete(page);
+    await waitForTableLoad(page);
+    await expect(rows(page).first().getByTitle(/Pinned/)).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByLabel('Open investigation file').setInputFiles(path);
+    await expect(page.getByText(/Loaded 1 note and 1 indicator\. 1 of 1 match events in this file\./)).toBeVisible();
+    await expect(rows(page).first().getByTitle(/Pinned · #suspect · Has a note/)).toBeVisible();
+    await page.getByRole('button', { name: /Match IOCs/ }).click();
+    await expect(page.getByText('1 indicator loaded')).toBeVisible();
+  });
+
+  test('explains a file that is not an investigation', async ({ page }) => {
+    await page.goto('/');
+    await clearIndexedDB(page);
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await waitForProcessingComplete(page);
+    await waitForTableLoad(page);
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByLabel('Open investigation file').setInputFiles({
+      name: 'other.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"hello":1}'),
+    });
+    await expect(page.getByText('This is not a saved investigation.')).toBeVisible();
+  });
+});

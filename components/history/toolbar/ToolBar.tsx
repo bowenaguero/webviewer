@@ -14,6 +14,7 @@ import Timeline from '../timeline/Timeline';
 import { IocMenu, openIocSheet } from '../ioc';
 import { useIocMatchCount } from '@/hooks/useIocs';
 import FilterBy from './FilterBy';
+import InvestigationActions from './InvestigationActions';
 import FilterChips from './FilterChips';
 import ItemsPerPage from './ItemsPerPage';
 import RangeMenu from './RangeMenu';
@@ -165,6 +166,7 @@ function MoreMenu() {
           <Crosshair className="size-4" aria-hidden="true" />
           {iocMatches != null ? `Match IOCs (${iocMatches.toLocaleString()})` : 'Match IOCs'}
         </button>
+        <InvestigationActions onDone={() => setOpen(false)} />
         <WipeDataButton className="w-full" onWiped={() => setOpen(false)} />
       </div>
     </div>

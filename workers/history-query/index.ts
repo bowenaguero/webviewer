@@ -13,6 +13,7 @@ import {
   countFlagged,
   entryFlags,
   matchPositions,
+  matchedMarkKeys,
   pagePositions,
   pickPositions,
   summarizeIndex,
@@ -167,6 +168,7 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
   }
   if (criteria.mode === 'summary') return { summary };
   if (criteria.mode === 'warm') return { warm: true };
+  if (criteria.mode === 'marks') return { matched: matchedMarkKeys(index, criteria.marks || []) };
 
   const active = withSpan(criteria, summary.latest);
   active.iocMatcher = await iocMatcherFor(db, criteria.ioc);
