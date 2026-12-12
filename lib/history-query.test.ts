@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createMatcher } from './ioc';
 import { rowMatches } from './history-query';
+import type { HistoryRow } from './types';
 
-const row = {
+const row: HistoryRow = {
   url: 'https://host42.example.com/p/42',
   title: 'Page 42',
   eventType: 'Visit',
@@ -14,7 +15,7 @@ const row = {
 
 describe('row matching', () => {
   it('matches field tags, regex text, and a seen-at-most limit', () => {
-    const other = {
+    const other: HistoryRow = {
       ...row,
       url: 'https://often.example.com',
       domain: 'often.example.com',
