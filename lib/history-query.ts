@@ -48,9 +48,9 @@ function searchHaystack(row: SearchableRow): string {
   return row.searchText;
 }
 
-export function withSpan(criteria: Criteria, latest: number) {
+export function withSpan(criteria: Criteria, latest: number | null) {
   if (!criteria?.span || criteria.span === 'custom') return criteria;
-  const bounds = spanBounds(criteria.span, latest);
+  const bounds = spanBounds(criteria.span, latest ?? 0);
   if (bounds.start == null) return criteria;
   return { ...criteria, start: bounds.start, end: bounds.end };
 }

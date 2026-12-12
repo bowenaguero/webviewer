@@ -3,9 +3,9 @@ import { estimateTotalRows } from './estimate';
 
 describe('estimateTotalRows', () => {
   it('sums event tables and skips place tables and missing tables', () => {
-    const calls = [];
+    const calls: string[] = [];
     const db = {
-      exec(query) {
+      exec(query: string) {
         calls.push(query);
         if (query.includes('FROM visits')) return [{ values: [[120]] }];
         if (query.includes('FROM downloads')) return [{ values: [[4]] }];

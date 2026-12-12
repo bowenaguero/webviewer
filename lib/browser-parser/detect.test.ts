@@ -42,7 +42,7 @@ describe('detectChromiumBrowser', () => {
 describe('detectChromiumBrowserFromDatabase', () => {
   it('reads marker URLs and ignores missing tables', () => {
     const sqlDb = {
-      exec(query) {
+      exec(query: string) {
         if (query.includes('FROM urls')) {
           return [{ columns: ['url'], values: [['edge://settings']] }];
         }

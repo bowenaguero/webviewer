@@ -4,7 +4,7 @@ import { Input } from '../../ui/input';
 import { Button } from '../../ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
 import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
-import { useCallback, useRef, useState } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useCallback, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { mergeQuery, parseQuery, removeClause } from '@/lib/query';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
@@ -15,7 +15,7 @@ export default function SearchBar() {
   const freeText = parseQuery(search).text;
   const [inputValue, setInputValue] = useState(freeText);
   const [trackedSearch, setTrackedSearch] = useState(freeText);
-  const timeoutRef = useRef(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (freeText !== trackedSearch) {
     setTrackedSearch(freeText);
@@ -23,7 +23,7 @@ export default function SearchBar() {
   }
 
   const handleChange = useCallback(
-    (event) => {
+    (event: ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value;
       setInputValue(value);
 
@@ -53,7 +53,7 @@ export default function SearchBar() {
   }, [setSearch, setPage]);
 
   const handleKeyDown = useCallback(
-    (event) => {
+    (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key !== 'Backspace' || inputValue) return;
       const parsed = parseQuery(search);
       if (!parsed.clauses.length) return;

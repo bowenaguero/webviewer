@@ -65,7 +65,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
@@ -73,7 +73,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
   }, [open]);
 
   const handleToggle = useCallback(
-    (eventType) => {
+    (eventType: string) => {
       const next = selectedTypes.includes(eventType)
         ? selectedTypes.filter((type) => type !== eventType)
         : [...selectedTypes, eventType];

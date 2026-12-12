@@ -146,6 +146,7 @@ export function boundsForZoneRange(
 
   const start = dateFromDayKey(from);
   const end = dateFromDayKey(to);
+  if (!start || !end) return { start: null, end: null };
   end.setHours(23, 59, 59, 999);
   return { start: start.getTime(), end: end.getTime() };
 }

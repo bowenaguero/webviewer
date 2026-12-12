@@ -15,7 +15,7 @@ describe('isSqliteHeader', () => {
 
 describe('isJsonHeader', () => {
   it('accepts an object or array, with or without a byte order mark', () => {
-    const encode = (text) => new TextEncoder().encode(text);
+    const encode = (text: string) => new TextEncoder().encode(text);
     expect(isJsonHeader(encode('{"addons":[]}'))).toBe(true);
     expect(isJsonHeader(encode('  \n[1]'))).toBe(true);
     expect(isJsonHeader(encode('\uFEFF{"a":1}'))).toBe(true);

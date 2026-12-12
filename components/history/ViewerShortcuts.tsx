@@ -9,7 +9,7 @@ export default function ViewerShortcuts() {
   const { page, setPage, itemsPerPage } = useHistoryPagination();
 
   useEffect(() => {
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
       const typing =

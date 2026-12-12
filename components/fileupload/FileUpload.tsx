@@ -31,7 +31,7 @@ function stagePercent(progress: { stage: string; percent?: number } | null) {
     processing: 70,
     complete: 100,
   };
-  return Math.max(progress?.percent || 0, floors[progress?.stage] || 0);
+  return Math.max(progress?.percent || 0, floors[progress?.stage ?? ''] || 0);
 }
 
 function useDisplayedPercent(target: number, active: boolean) {
@@ -97,7 +97,7 @@ const FileUpload = memo(function FileUpload() {
   const lastQuip = useRef<string>(undefined);
 
   const parsing = isProcessing;
-  const succeeded = !parsing && !error && !localError && summary?.total > 0;
+  const succeeded = !parsing && !error && !localError && (summary?.total ?? 0) > 0;
   const empty = !parsing && !error && !localError && summary?.total === 0;
   const failed = !parsing && (localError || error);
   const shownPercent = useDisplayedPercent(stagePercent(progress), parsing);
@@ -170,9 +170,9 @@ const FileUpload = memo(function FileUpload() {
     if (file) await readFile(file, { append: true });
   };
 
-  const displaySummary = summary?.total > 0
+  const displaySummary = (summary?.total ?? 0) > 0
     ? summary
-    : savedSummary?.total > 0
+    : (savedSummary?.total ?? 0) > 0
       ? savedSummary
       : null;
   const showingFile = !parsing && Boolean(displaySummary);
@@ -234,7 +234,7 @@ const FileUpload = memo(function FileUpload() {
   };
 
   const browserLabel = showingFile
-    ? displaySummary.browser || fileMeta?.browser || 'Browser history'
+    ? displaySummary?.browser || fileMeta?.browser || 'Browser history'
     : fileMeta?.browser;
 
   const saving = status === 'saving';
@@ -293,7 +293,7 @@ const FileUpload = memo(function FileUpload() {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(shownPercent)}
-                aria-valuetext={stageLabel(progress?.stage)}
+                aria-valuetext={stageLabel(progress?.stage ?? '')}
                 className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
               >
                 <div
@@ -301,7 +301,7 @@ const FileUpload = memo(function FileUpload() {
                   style={{ transform: `scaleX(${Math.max(shownPercent, 2) / 100})` }}
                 />
               </div>
-              <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage)}</p>
+              <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage ?? '')}</p>
             </div>
           ) : failed || empty ? (
             <>

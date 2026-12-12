@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 import { ChartColumn, ChevronDown, ChevronUp } from 'lucide-react';
 import { GeistMono } from 'geist/font/mono';
 import { useTimeline } from '@/hooks';
@@ -10,25 +10,35 @@ import {
   formatMoment,
   formatWindow,
 } from '@/lib/timeline';
+import type { Timeline as TimelineData } from '@/lib/timeline';
+import type { TimeZoneMode } from '@/lib/types';
 import { useHistoryFilters } from '../context/HistoryContext';
 
 const CHART_HEIGHT = 'h-20 md:h-24';
 
-function indexAt(event, element, count) {
+function indexAt(event: PointerEvent, element: HTMLElement, count: number) {
   const rect = element.getBoundingClientRect();
   const ratio = (event.clientX - rect.left) / rect.width;
   return Math.max(0, Math.min(count - 1, Math.floor(ratio * count)));
 }
 
-function countLabel(count) {
+function countLabel(count: number) {
   return `${count.toLocaleString()} ${count === 1 ? 'event' : 'events'}`;
 }
 
-function Chart({ timeline, zone, onSelect }) {
-  const chartRef = useRef(null);
-  const [anchor, setAnchor] = useState(null);
-  const [head, setHead] = useState(null);
-  const [hover, setHover] = useState(null);
+function Chart({
+  timeline,
+  zone,
+  onSelect,
+}: {
+  timeline: TimelineData;
+  zone: TimeZoneMode;
+  onSelect: (start: number, end: number) => void;
+}) {
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [head, setHead] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [cursor, setCursor] = useState(0);
@@ -36,11 +46,11 @@ function Chart({ timeline, zone, onSelect }) {
   const count = timeline.counts.length;
   const max = Math.max(...timeline.counts, 1);
   const selecting = anchor != null && head != null;
-  const lo = selecting ? Math.min(anchor, head) : null;
-  const hi = selecting ? Math.max(anchor, head) : null;
+  const lo = selecting ? Math.min(anchor, head) : 0;
+  const hi = selecting ? Math.max(anchor, head) : 0;
   const focusIndex = hover ?? (selecting ? head : null);
 
-  const finish = (from, to) => {
+  const finish = (from: number, to: number) => {
     const { start, end } = bucketRange(timeline, from, to);
     onSelect(start, end);
     setAnchor(null);
@@ -48,9 +58,9 @@ function Chart({ timeline, zone, onSelect }) {
     setDragging(false);
   };
 
-  const describe = (from, to) => {
+  const describe = (from: number, to: number) => {
     const { start, end } = bucketRange(timeline, from, to);
-    const total = timeline.counts.slice(Math.min(from, to), Math.max(from, to) + 1).reduce((sum, value) => sum + value, 0);
+    const total = timeline.counts.slice(Math.min(from, to), Math.max(from, to) + 1).reduce((sum: number, value: number) => sum + value, 0);
     return `${formatWindow(start, end, zone)}, ${countLabel(total)}`;
   };
 
@@ -59,25 +69,25 @@ function Chart({ timeline, zone, onSelect }) {
   else if (focusIndex != null) readout = `${bucketLabel(timeline, focusIndex, zone)} · ${countLabel(timeline.counts[focusIndex])}`;
   else readout = timeline.total ? 'Drag across the chart to show only that time' : 'No events match the current filters';
 
-  const onPointerDown = (event) => {
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button != null && event.button !== 0) return;
-    const index = indexAt(event, chartRef.current, count);
-    chartRef.current.setPointerCapture?.(event.pointerId);
+    const index = indexAt(event, chartRef.current!, count);
+    chartRef.current!.setPointerCapture?.(event.pointerId);
     setAnchor(index);
     setHead(index);
     setCursor(index);
     setDragging(true);
   };
 
-  const onPointerMove = (event) => {
-    const index = indexAt(event, chartRef.current, count);
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const index = indexAt(event, chartRef.current!, count);
     setHover(event.pointerType === 'mouse' ? index : null);
     if (dragging) setHead(index);
   };
 
-  const onPointerUp = (event) => {
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragging) return;
-    finish(anchor, indexAt(event, chartRef.current, count));
+    finish(anchor as number, indexAt(event, chartRef.current!, count));
   };
 
   const cancel = () => {
@@ -87,8 +97,8 @@ function Chart({ timeline, zone, onSelect }) {
     setAnnouncement('Selection cleared');
   };
 
-  const onKeyDown = (event) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[event.key];
     if (step != null) {
       event.preventDefault();
       const next = Math.max(0, Math.min(count - 1, cursor + step));
@@ -114,7 +124,7 @@ function Chart({ timeline, zone, onSelect }) {
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      finish(anchor ?? cursor, selecting ? head : cursor);
+      finish(anchor ?? cursor, selecting ? (head as number) : cursor);
       return;
     }
     if (event.key === 'Escape' && selecting) {
@@ -123,7 +133,7 @@ function Chart({ timeline, zone, onSelect }) {
     }
   };
 
-  const inSelection = (index) => (selecting ? index >= lo && index <= hi : false);
+  const inSelection = (index: number) => (selecting ? index >= lo && index <= hi : false);
   const keyboardMark = focused && !selecting ? cursor : null;
 
   return (

@@ -2,6 +2,7 @@
 
 import type {
   ParserRequest,
+  ParseRequestOptions,
   ParserResponse,
   ProgressPayload,
 } from '@/workers/history-parser/protocol';
@@ -189,12 +190,12 @@ export function useHistoryWorker() {
     queue.reset();
 
     const baseSummary = append ? await db.summary.get('current') : null;
-    let options: { idOffset: number; browser?: string | null } | undefined;
+    let options: ParseRequestOptions | undefined;
     if (baseSummary) {
       const offset = baseSummary.total as number;
       await db.history.where(':id').above(offset).delete();
       appendRef.current = { baseSummary, offset };
-      options = { idOffset: offset, browser: baseSummary.browser as string | undefined };
+      options = { idOffset: offset, browser: baseSummary.browser ?? undefined };
     } else {
       await clearStores();
     }

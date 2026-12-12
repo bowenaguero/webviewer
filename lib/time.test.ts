@@ -44,8 +44,8 @@ describe('boundsForZoneRange', () => {
       new Date(2026, 0, 20),
       'utc',
     );
-    expect(new Date(start).toISOString()).toBe('2026-01-20T00:00:00.000Z');
-    expect(new Date(end).toISOString()).toBe('2026-01-20T23:59:59.999Z');
+    expect(new Date(start!).toISOString()).toBe('2026-01-20T00:00:00.000Z');
+    expect(new Date(end!).toISOString()).toBe('2026-01-20T23:59:59.999Z');
   });
 });
 
