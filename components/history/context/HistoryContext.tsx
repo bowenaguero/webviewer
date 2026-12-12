@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type ReactNode,
   createContext,
   useContext,
   useMemo,
@@ -18,19 +19,83 @@ import {
   storeTimeZone,
 } from '@/lib/time';
 import { parseViewState, serializeViewState } from '@/lib/view-state';
-import { appendClause } from '@/lib/query';
+import { type QueryField, appendClause } from '@/lib/query';
 import { pivotBounds } from '@/lib/chains';
 import { zoneDayKey } from '@/lib/timeline';
 import { useIocs, useLoadIocs } from '@/hooks/useIocs';
+import type { RangeFilters } from '@/config/filters';
+import type { HistoryRow, TimeZoneMode } from '@/lib/types';
+import type { TimelineWindow } from '@/lib/timeline';
+import type { StoredSummary } from '@/lib/upload-summary';
+import type { ViewState } from '@/lib/view-state';
 
-const HistoryDataContext = createContext(null);
-const HistoryFiltersContext = createContext(null);
-const HistoryPaginationContext = createContext(null);
+interface PageResult {
+  rows?: HistoryRow[];
+  total?: number;
+  dbTotal?: number;
+  summary?: StoredSummary;
+}
+
+interface HistoryData {
+  currentItems: HistoryRow[];
+  totalCount: number;
+  dbTotal: number;
+  eventTypes: string[];
+  dateRange: { minDate: Date; maxDate: Date };
+  ready: boolean;
+  searching: boolean;
+  queryMs: number | null;
+  searchReady: boolean;
+}
+
+interface HistoryFilters {
+  sortBy: ViewState['sort'];
+  setSortBy: (value: ViewState['sort'] | ((current: ViewState['sort']) => ViewState['sort'])) => void;
+  startDate: Date | null;
+  setStartDate: (value: Date | null) => void;
+  endDate: Date | null;
+  setEndDate: (value: Date | null) => void;
+  setDateBounds: (from?: string | null, to?: string | null) => void;
+  timeWindow: TimelineWindow | null;
+  setTimeWindow: (start: number, end: number) => void;
+  showAround: (time: number, minutes: number) => string;
+  restoreSearch: (search: string) => void;
+  span: string | null;
+  setSpan: (span?: string | null) => void;
+  seen: number | null;
+  setSeen: (value?: number | boolean | null) => void;
+  iocOnly: boolean;
+  setIocOnly: (value: boolean) => void;
+  resetListing: () => void;
+  filteredEventTypes: { value: string[] };
+  setFilteredEventTypes: (value?: { value: string[] }) => void;
+  rangeFilters: RangeFilters;
+  setRangeFilters: (value: RangeFilters | ((current: RangeFilters) => RangeFilters)) => void;
+  search: string;
+  setSearch: (value: string) => void;
+  once: boolean;
+  setOnce: (value: boolean) => void;
+  showField: (field: QueryField, value: string) => void;
+  clearFilters: () => void;
+  timeZone: TimeZoneMode;
+  setTimeZone: (value: TimeZoneMode) => void;
+}
+
+interface HistoryPagination {
+  page: number;
+  setPage: (value: number) => void;
+  itemsPerPage: number;
+  setItemsPerPage: (value: number) => void;
+}
+
+const HistoryDataContext = createContext<HistoryData | null>(null);
+const HistoryFiltersContext = createContext<HistoryFilters | null>(null);
+const HistoryPaginationContext = createContext<HistoryPagination | null>(null);
 
 const LOCATION_EVENT = 'webviewer:location';
 const TIME_ZONE_EVENT = 'webviewer:time-zone';
 
-function subscribeLocation(callback) {
+function subscribeLocation(callback: () => void) {
   window.addEventListener('popstate', callback);
   window.addEventListener(LOCATION_EVENT, callback);
   return () => {
@@ -39,12 +104,12 @@ function subscribeLocation(callback) {
   };
 }
 
-function subscribeTimeZone(callback) {
+function subscribeTimeZone(callback: () => void) {
   window.addEventListener(TIME_ZONE_EVENT, callback);
   return () => window.removeEventListener(TIME_ZONE_EVENT, callback);
 }
 
-function writeView(patch) {
+function writeView(patch: Partial<ViewState> & { once?: boolean }) {
   const current = parseViewState(new URLSearchParams(window.location.search));
   const next = { ...current, ...patch };
   const query = serializeViewState(next).toString();
@@ -55,13 +120,13 @@ function writeView(patch) {
   window.dispatchEvent(new Event(LOCATION_EVENT));
 }
 
-export function HistoryProvider({ children }) {
+export function HistoryProvider({ children }: { children: ReactNode }) {
   const locationSearch = useSyncExternalStore(
     subscribeLocation,
     () => window.location.search,
     () => '',
   );
-  const timeZone = useSyncExternalStore(subscribeTimeZone, readStoredTimeZone, () => 'utc');
+  const timeZone = useSyncExternalStore<TimeZoneMode>(subscribeTimeZone, readStoredTimeZone, () => 'utc');
   const { version: storedIocVersion } = useIocs();
   useLoadIocs();
   const view = useMemo(
@@ -69,11 +134,11 @@ export function HistoryProvider({ children }) {
     [locationSearch],
   );
   const [, startTransition] = useTransition();
-  const [currentItems, setCurrentItems] = useState([]);
+  const [currentItems, setCurrentItems] = useState<HistoryRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [dbTotal, setDbTotal] = useState(0);
-  const [summary, setSummary] = useState(null);
-  const [queryMs, setQueryMs] = useState(null);
+  const [summary, setSummary] = useState<StoredSummary | null>(null);
+  const [queryMs, setQueryMs] = useState<number | null>(null);
   const [searchReady, setSearchReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(true);
@@ -88,7 +153,7 @@ export function HistoryProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     const started = performance.now();
-    queryHistory(criteriaFromLocation('page'))
+    queryHistory<PageResult>(criteriaFromLocation('page'))
       .then((result) => {
         if (cancelled) return;
         setCurrentItems(result.rows || []);
@@ -96,7 +161,7 @@ export function HistoryProvider({ children }) {
         setDbTotal(result.dbTotal || 0);
         if (result.summary) setSummary(result.summary);
         else if ((result.dbTotal || 0) > 0) {
-          queryHistory({ mode: 'summary' }).then((next) => {
+          queryHistory<{ summary?: StoredSummary }>({ mode: 'summary' }).then((next) => {
             if (!cancelled && next?.summary) setSummary(next.summary);
           });
         }
@@ -105,11 +170,11 @@ export function HistoryProvider({ children }) {
         setSearching(false);
         queryHistory({ mode: 'warm' })
           .then(() => setSearchReady(true))
-          .catch((error) => {
+          .catch((error: { cancelled?: boolean }) => {
             if (!error?.cancelled) setSearchReady(false);
           });
       })
-      .catch((error) => {
+      .catch((error: { cancelled?: boolean }) => {
         if (cancelled || error?.cancelled) return;
         setLoading(false);
         setSearching(false);
@@ -134,20 +199,20 @@ export function HistoryProvider({ children }) {
   const endDate = useMemo(() => dateFromDayKey(view.to), [view.to]);
   const filteredEventTypes = useMemo(() => ({ value: view.types }), [view.types]);
 
-  const setSearch = useCallback((value) => {
+  const setSearch = useCallback((value: string) => {
     startTransition(() => writeView({ q: value }));
   }, []);
-  const setPage = useCallback((value) => writeView({ page: value }), []);
-  const setItemsPerPage = useCallback((value) => writeView({ per: value, page: 1 }), []);
-  const setSortBy = useCallback((value) => {
+  const setPage = useCallback((value: number) => writeView({ page: value }), []);
+  const setItemsPerPage = useCallback((value: number) => writeView({ per: value, page: 1 }), []);
+  const setSortBy = useCallback((value: HistoryFilters['sortBy'] | ((current: HistoryFilters['sortBy']) => HistoryFilters['sortBy'])) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
     const sort = typeof value === 'function' ? value(current.sort) : value;
     writeView({ sort, page: 1 });
   }, []);
-  const setStartDate = useCallback((value) => writeView({ from: calendarDayKey(value), win: null, page: 1 }), []);
-  const setEndDate = useCallback((value) => writeView({ to: calendarDayKey(value), win: null, page: 1 }), []);
+  const setStartDate = useCallback((value: Date | null) => writeView({ from: calendarDayKey(value), win: null, page: 1 }), []);
+  const setEndDate = useCallback((value: Date | null) => writeView({ to: calendarDayKey(value), win: null, page: 1 }), []);
   const setDateBounds = useCallback(
-    (from, to) => writeView({
+    (from?: string | null, to?: string | null) => writeView({
       from: from || null,
       to: to || null,
       span: from || to ? 'custom' : null,
@@ -157,21 +222,21 @@ export function HistoryProvider({ children }) {
     [],
   );
   const timeWindowPatch = useCallback(
-    (start, end) => ({
+    (start: number, end: number) => ({
       win: { start, end },
       from: zoneDayKey(start, timeZone),
       to: zoneDayKey(end, timeZone),
       span: 'custom',
       page: 1,
-    }),
+    }) as Partial<ViewState>,
     [timeZone],
   );
   const setTimeWindow = useCallback(
-    (start, end) => writeView(timeWindowPatch(start, end)),
+    (start: number, end: number) => writeView(timeWindowPatch(start, end)),
     [timeWindowPatch],
   );
   const showAround = useCallback(
-    (time, minutes) => {
+    (time: number, minutes: number) => {
       const previous = window.location.search;
       const { start, end } = pivotBounds(time, minutes);
       const empty = parseViewState(new URLSearchParams());
@@ -187,11 +252,11 @@ export function HistoryProvider({ children }) {
     },
     [timeWindowPatch],
   );
-  const restoreSearch = useCallback((search) => {
+  const restoreSearch = useCallback((search: string) => {
     window.history.replaceState(null, '', `${window.location.pathname}${search}${window.location.hash}`);
     window.dispatchEvent(new Event(LOCATION_EVENT));
   }, []);
-  const setSpan = useCallback((span) => {
+  const setSpan = useCallback((span?: string | null) => {
     if (!span || span === 'all') {
       writeView({ span: null, from: null, to: null, win: null, page: 1 });
       return;
@@ -202,7 +267,7 @@ export function HistoryProvider({ children }) {
     }
     writeView({ span, from: null, to: null, win: null, page: 1 });
   }, []);
-  const setSeen = useCallback((value) => {
+  const setSeen = useCallback((value?: number | boolean | null) => {
     if (value == null || value === false) {
       writeView({ seen: null, page: 1 });
       return;
@@ -227,17 +292,17 @@ export function HistoryProvider({ children }) {
     [],
   );
   const setFilteredEventTypes = useCallback(
-    (value) => writeView({ types: value?.value || [], page: 1 }),
+    (value?: { value: string[] }) => writeView({ types: value?.value || [], page: 1 }),
     [],
   );
-  const setRangeFilters = useCallback((value) => {
+  const setRangeFilters = useCallback((value: RangeFilters | ((current: RangeFilters) => RangeFilters)) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
     const ranges = typeof value === 'function' ? value(current.ranges) : value;
     writeView({ ranges, page: 1 });
   }, []);
-  const setIocOnly = useCallback((value) => writeView({ ioc: Boolean(value), page: 1 }), []);
-  const setOnce = useCallback((value) => writeView({ seen: value ? 1 : null, page: 1 }), []);
-  const showField = useCallback((field, value) => {
+  const setIocOnly = useCallback((value: boolean) => writeView({ ioc: Boolean(value), page: 1 }), []);
+  const setOnce = useCallback((value: boolean) => writeView({ seen: value ? 1 : null, page: 1 }), []);
+  const showField = useCallback((field: QueryField, value: string) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
     writeView({ q: appendClause(current.q, field, value), page: 1 });
   }, []);
@@ -258,7 +323,7 @@ export function HistoryProvider({ children }) {
       page: 1,
     });
   }, []);
-  const setTimeZone = useCallback((value) => {
+  const setTimeZone = useCallback((value: TimeZoneMode) => {
     storeTimeZone(value);
     window.dispatchEvent(new Event(TIME_ZONE_EVENT));
   }, []);

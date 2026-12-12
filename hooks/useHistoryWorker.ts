@@ -1,68 +1,83 @@
 'use client';
 
+import type {
+  ParserRequest,
+  ParserResponse,
+  ProgressPayload,
+} from '@/workers/history-parser/protocol';
 import db from '@/lib/db';
-import { indexFromRecords, indexRecords, mergeIndexes } from '@/lib/history-index';
+import { type HistoryIndex, indexFromRecords, indexRecords, mergeIndexes } from '@/lib/history-index';
 import { summarizeIndex } from '@/lib/history-index-query';
-import { createWriteQueue } from '@/lib/save-queue';
-import { describeFile, summaryFiles } from '@/lib/upload-summary';
+import { type SaveSnapshot, createWriteQueue } from '@/lib/save-queue';
+import type { HistoryRow } from '@/lib/types';
+import { type StoredSummary, describeFile, summaryFiles } from '@/lib/upload-summary';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const writeChunk = (items) => db.history.bulkAdd(items);
+type Progress = Omit<ProgressPayload, 'stage'> & { stage: string };
+
+interface AppendState {
+  baseSummary: StoredSummary;
+  offset: number;
+}
+
+const INITIAL_SAVE: SaveSnapshot = { active: false, saved: 0, total: 0, error: null };
+
+const writeChunk = (items: HistoryRow[]) => db.history.bulkAdd(items);
 
 const clearStores = () =>
   Promise.all([db.history.clear(), db.summary.clear(), db.index.clear()]);
 
-const storeIndex = (index) =>
+const storeIndex = (index: HistoryIndex) =>
   db.transaction('rw', db.index, async () => {
     await db.index.clear();
     await db.index.bulkPut(indexRecords(index));
   });
 
-const mergeStored = async (extra, stamp) => {
+const mergeStored = async (extra: HistoryIndex, stamp: string) => {
   const base = indexFromRecords(await db.index.toArray());
   return base ? mergeIndexes(base, extra, stamp) : extra;
 };
 
-const joinNames = (first, second) => [first, second].filter(Boolean).join(' + ') || null;
+const joinNames = (first?: string | null, second?: string | null) => [first, second].filter(Boolean).join(' + ') || null;
 
 export function useHistoryWorker() {
-  const workerRef = useRef(null);
-  const fileRef = useRef({ name: '', size: null });
-  const summaryRef = useRef(null);
-  const indexRef = useRef(null);
-  const appendRef = useRef(null);
-  const [queue] = useState(() => createWriteQueue(writeChunk));
-  const [progress, setProgress] = useState(null);
-  const [error, setError] = useState(null);
-  const [summary, setSummary] = useState(null);
+  const workerRef = useRef<Worker | null>(null);
+  const fileRef = useRef<{ name: string; size: number | null }>({ name: '', size: null });
+  const summaryRef = useRef<StoredSummary | null>(null);
+  const indexRef = useRef<HistoryIndex | null>(null);
+  const appendRef = useRef<AppendState | null>(null);
+  const [queue] = useState(() => createWriteQueue<HistoryRow>(writeChunk));
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [error, setError] = useState<{ message: string; stack?: string } | null>(null);
+  const [summary, setSummary] = useState<StoredSummary | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [save, setSave] = useState({ active: false, saved: 0, total: 0, error: null });
+  const [save, setSave] = useState<SaveSnapshot>(INITIAL_SAVE);
   const [summaryStored, setSummaryStored] = useState(false);
 
   useEffect(() => {
-    const finishAppend = async (next, index) => {
-      const { baseSummary } = appendRef.current;
-      const merged = await mergeStored(index, next.stamp);
+    const finishAppend = async (next: StoredSummary, index: HistoryIndex) => {
+      const { baseSummary } = appendRef.current!;
+      const merged = await mergeStored(index, next.stamp as string);
       await storeIndex(merged);
       const combined = {
         ...summarizeIndex(merged),
         stamp: next.stamp,
         fileName: joinNames(baseSummary.fileName, next.fileName),
-        files: [...summaryFiles(baseSummary), ...next.files],
+        files: [...summaryFiles(baseSummary), ...(next.files ?? [])],
       };
       await db.summary.put({ id: 'current', ...combined });
       appendRef.current = null;
       return combined;
     };
 
-    const storeSummary = (snap) => {
+    const storeSummary = (snap: SaveSnapshot) => {
       const next = summaryRef.current;
       if (!snap.active && !snap.error && next && snap.saved > 0) {
         const index = indexRef.current;
         indexRef.current = null;
         summaryRef.current = null;
         const stored = appendRef.current
-          ? finishAppend(next, index).then(setSummary)
+          ? finishAppend(next, index!).then(setSummary)
           : Promise.resolve(index && storeIndex(index)).then(() => db.summary.put({ id: 'current', ...next }));
         stored
           .then(() => {
@@ -81,15 +96,16 @@ export function useHistoryWorker() {
     const worker = new Worker('/historyParser.worker.js');
     workerRef.current = worker;
 
-    worker.onmessage = (event) => {
-      const { type, payload } = event.data;
+    worker.onmessage = (event: MessageEvent<ParserResponse>) => {
+      const message = event.data;
 
-      switch (type) {
+      switch (message.type) {
         case 'PROGRESS':
-          setProgress(payload);
+          setProgress(message.payload);
           break;
 
-        case 'CHUNK':
+        case 'CHUNK': {
+          const { payload } = message;
           queue
             .enqueue(payload.items, payload.totalRows)
             .catch(() => {})
@@ -102,15 +118,17 @@ export function useHistoryWorker() {
             totalRows: payload.totalRows,
           });
           break;
+        }
 
         case 'COMPLETE': {
+          const { payload } = message;
           if (appendRef.current && !payload.totalProcessed) {
             appendRef.current = null;
             setError({ message: 'This file has no history, login, cookie, form, or extension rows.' });
             setIsProcessing(false);
             break;
           }
-          const parsed = payload.summary || { total: payload.totalProcessed || 0 };
+          const parsed: StoredSummary = payload.summary || { total: payload.totalProcessed || 0 };
           const { name, size } = fileRef.current;
           const nextSummary = {
             ...parsed,
@@ -118,7 +136,7 @@ export function useHistoryWorker() {
             files: [describeFile({ name, size, summary: parsed })],
           };
           summaryRef.current = nextSummary;
-          indexRef.current = payload.index || null;
+          indexRef.current = (payload.index as HistoryIndex) || null;
           setSummary(appendRef.current ? null : nextSummary);
           storeSummary(queue.snapshot());
           setProgress({
@@ -137,7 +155,7 @@ export function useHistoryWorker() {
           break;
 
         case 'ERROR':
-          setError(payload);
+          setError(message.payload);
           setIsProcessing(false);
           break;
       }
@@ -155,7 +173,7 @@ export function useHistoryWorker() {
     };
   }, [queue]);
 
-  const parseHistory = useCallback(async (file, { append = false } = {}) => {
+  const parseHistory = useCallback(async (file: File, { append = false } = {}) => {
     if (!workerRef.current) return;
 
     fileRef.current = { name: file?.name || '', size: file?.size ?? null };
@@ -171,12 +189,12 @@ export function useHistoryWorker() {
     queue.reset();
 
     const baseSummary = append ? await db.summary.get('current') : null;
-    let options;
+    let options: { idOffset: number; browser?: string | null } | undefined;
     if (baseSummary) {
-      const offset = baseSummary.total;
+      const offset = baseSummary.total as number;
       await db.history.where(':id').above(offset).delete();
       appendRef.current = { baseSummary, offset };
-      options = { idOffset: offset, browser: baseSummary.browser };
+      options = { idOffset: offset, browser: baseSummary.browser as string | undefined };
     } else {
       await clearStores();
     }
@@ -185,10 +203,11 @@ export function useHistoryWorker() {
     const uint8Array = new Uint8Array(arrayBuffer);
     const wasmUrl = `${window.location.origin}/sql-wasm.wasm`;
 
-    workerRef.current.postMessage({
+    const request: ParserRequest = {
       type: 'PARSE_HISTORY',
       payload: { data: uint8Array, wasmUrl, options },
-    });
+    };
+    workerRef.current.postMessage(request);
   }, [queue]);
 
   const cancel = useCallback(() => {
@@ -203,7 +222,7 @@ export function useHistoryWorker() {
     indexRef.current = null;
     queue.reset();
     setSummaryStored(false);
-    setSave({ active: false, saved: 0, total: 0, error: null });
+    setSave(INITIAL_SAVE);
     setSummary(null);
     setProgress(null);
     setError(null);

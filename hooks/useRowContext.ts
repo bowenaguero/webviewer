@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+
+import type { HistoryRow } from '@/lib/types';
 import { buildDownloadOrigin, buildVisitPath } from '@/lib/chains';
 import { findVisit, getAround, getVisit } from '@/lib/chain-queries';
 
-function useAsync(key, load, keepPrevious = false) {
-  const [settled, setSettled] = useState({ key: null, value: null });
+function useAsync<T>(key: unknown, load: () => Promise<T>, keepPrevious = false) {
+  const [settled, setSettled] = useState<{ key: unknown; value: T | null }>({ key: null, value: null });
 
   useEffect(() => {
     let cancelled = false;
@@ -21,14 +23,14 @@ function useAsync(key, load, keepPrevious = false) {
   return { loading: true, value: keepPrevious ? settled.value : null };
 }
 
-export function useVisitPath(item) {
+export function useVisitPath(item: HistoryRow) {
   return useAsync(item, () => buildVisitPath(item, getVisit));
 }
 
-export function useDownloadOrigin(item) {
+export function useDownloadOrigin(item: HistoryRow) {
   return useAsync(item, () => buildDownloadOrigin(item, { getVisit, findVisit }));
 }
 
-export function useAroundTime(time, minutes) {
+export function useAroundTime(time: number, minutes: number) {
   return useAsync(`${time}:${minutes}`, () => getAround(time, minutes), true);
 }
