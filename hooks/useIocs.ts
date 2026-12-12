@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { queryHistory } from '@/lib/history-client';
+import type { LooseRow } from '@/lib/types';
 import { getIocState, loadStoredIocs, subscribeIocs } from '@/lib/ioc/store';
 
 const SERVER_STATE = getIocState();
@@ -16,19 +17,19 @@ export function useLoadIocs() {
   }, []);
 }
 
-export function useIocMatch(item) {
+export function useIocMatch(item: LooseRow) {
   const { matcher } = useIocs();
   return matcher ? matcher.match(item) : null;
 }
 
 export function useIocMatchCount() {
   const { version } = useIocs();
-  const [result, setResult] = useState({ version: 0, count: null });
+  const [result, setResult] = useState<{ version: number; count: number | null }>({ version: 0, count: null });
 
   useEffect(() => {
     if (!version) return undefined;
     let cancelled = false;
-    queryHistory({ mode: 'count', ioc: { version } })
+    queryHistory<{ count: number }>({ mode: 'count', ioc: { version } })
       .then(({ count }) => {
         if (!cancelled) setResult({ version, count });
       })

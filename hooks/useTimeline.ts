@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
-import { emptyTimeline } from '@/lib/timeline';
+import { type Timeline, emptyTimeline } from '@/lib/timeline';
 import { useHistoryFilters } from '@/components/history/context/HistoryContext';
 import { useIocs } from './useIocs';
 
-export function useTimeline(enabled) {
+export function useTimeline(enabled: boolean) {
   const filters = useHistoryFilters();
   const { version } = useIocs();
-  const [settled, setSettled] = useState({ key: null, timeline: emptyTimeline() });
+  const [settled, setSettled] = useState<{ key: string | null; timeline: Timeline }>({
+    key: null,
+    timeline: emptyTimeline(),
+  });
 
   const key = useMemo(
     () => JSON.stringify([
@@ -40,7 +43,7 @@ export function useTimeline(enabled) {
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
-    queryHistory(criteriaFromLocation('timeline'))
+    queryHistory<{ timeline: Timeline }>(criteriaFromLocation('timeline'))
       .then((result) => {
         if (!cancelled) setSettled({ key, timeline: result.timeline });
       })
