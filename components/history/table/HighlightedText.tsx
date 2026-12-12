@@ -19,11 +19,13 @@ export default function HighlightedText({
   query,
   regex = true,
   className,
+  title,
 }: {
   text?: string | null;
   query?: string;
   regex?: boolean;
   className?: string;
+  title?: string;
 }) {
   const source = text == null || text === '' ? '' : String(text);
   const parts = useMemo(() => {
@@ -32,11 +34,15 @@ export default function HighlightedText({
   }, [source, query, regex]);
 
   if (!parts) {
-    return <span className={className}>{source}</span>;
+    return (
+      <span className={className} title={title}>
+        {source}
+      </span>
+    );
   }
 
   return (
-    <span className={className}>
+    <span className={className} title={title}>
       {parts.map((part, index) =>
         part.match ? (
           <mark

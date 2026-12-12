@@ -6,6 +6,7 @@ import { IconTooltip } from '@/components/ui/close-button';
 import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
 import { type ChangeEvent, type KeyboardEvent, useCallback, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
+import { SEARCH_MAX_CHARS } from '@/lib/clip';
 import { mergeQuery, parseQuery, removeClause } from '@/lib/query';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 
@@ -73,6 +74,7 @@ export default function SearchBar() {
           id="history-search"
           placeholder="Search, or host:example.com"
           aria-label="Search history"
+          maxLength={SEARCH_MAX_CHARS}
           title="Type host:example.com and it becomes a chip. Backspace in an empty box removes the last chip."
           onKeyDown={handleKeyDown}
           className={`h-11 rounded-md border border-white/10 bg-white/[0.03] pl-9 text-sm text-gray-100 placeholder:text-gray-400 hover:border-white/20 focus-visible:border-gray-400 md:h-10 ${inputValue ? 'pr-9' : 'pr-3'}`}

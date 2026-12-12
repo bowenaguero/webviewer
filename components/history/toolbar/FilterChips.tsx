@@ -3,21 +3,23 @@
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { IconTooltip } from '@/components/ui/close-button';
 import { X } from 'lucide-react';
+import { CELL_CHARS, clip } from '@/lib/clip';
 import { clauseLabel, parseQuery, removeClause } from '@/lib/query';
 import { formatWindow } from '@/lib/timeline';
 import { useIocs } from '@/hooks/useIocs';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 
 const chipClass =
-  'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-[#6a6a76] bg-[#2c2c34] px-2.5 text-xs font-medium text-[#f4f4f5] hover:border-[#9a9aa6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] max-md:h-11';
+  'inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-[#6a6a76] bg-[#2c2c34] px-2.5 text-xs font-medium text-[#f4f4f5] hover:border-[#9a9aa6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] max-md:h-11';
 
 function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
-  const name = `Remove ${label}`;
+  const shown = clip(label, CELL_CHARS);
+  const name = `Remove ${shown}`;
   return (
     <IconTooltip label={name}>
       <button type="button" className={chipClass} onClick={onRemove} aria-label={name} title={name}>
-        <span>{label}</span>
-        <X className="size-3.5 text-[#e4e4e7]" aria-hidden="true" />
+        <span className="min-w-0 truncate">{shown}</span>
+        <X className="size-3.5 shrink-0 text-[#e4e4e7]" aria-hidden="true" />
       </button>
     </IconTooltip>
   );
