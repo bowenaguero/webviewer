@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createIndexBuilder } from './history-index';
+import { type HistoryIndex, createIndexBuilder } from './history-index';
 import { entryFlags, matchPositions, pagePositions } from './history-index-query';
+import type { Criteria } from './history-query';
 import { buildIndexTimeline } from './timeline';
 
 const ROWS = 1000000;
@@ -9,14 +10,14 @@ const DAY = 86400000;
 const START = Date.UTC(2022, 0, 1);
 const LATEST = START + YEARS * 365 * DAY;
 
-function timed(run) {
+function timed<T>(run: () => T) {
   const started = performance.now();
   const result = run();
   return { result, ms: performance.now() - started };
 }
 
 describe(`${ROWS.toLocaleString()} rows over ${YEARS} years`, () => {
-  let index;
+  let index: HistoryIndex;
 
   beforeAll(() => {
     const builder = createIndexBuilder();
@@ -54,7 +55,7 @@ describe(`${ROWS.toLocaleString()} rows over ${YEARS} years`, () => {
     ['last 30 days', { start: LATEST - 30 * DAY, end: LATEST }],
   ])('answers %s well inside an interactive budget', (_, criteria) => {
     const { ms, result } = timed(() => {
-      const active = { sort: 'desc', page: 1, per: 15, ...criteria };
+      const active: Criteria = { sort: 'desc', page: 1, per: 15, ...criteria };
       const positions = matchPositions(index, active, entryFlags(index, active));
       return { total: positions.length, page: pagePositions(positions, active) };
     });

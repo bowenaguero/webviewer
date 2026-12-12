@@ -1,13 +1,45 @@
-import { itemMatchesQuery, parseQuery } from './query';
+import { type ParsedQuery, itemMatchesQuery, parseQuery } from './query';
 import { spanBounds } from './time';
+import type { HistoryRow } from './types';
 
-export function seenMax(criteria) {
+export interface RangeBounds {
+  min?: number | null;
+  max?: number | null;
+}
+
+export interface IocMatcher {
+  match(row: unknown): unknown;
+}
+
+export interface Criteria {
+  mode?: string;
+  q?: string;
+  sort?: 'asc' | 'desc' | string;
+  page?: number;
+  per?: number;
+  types?: string[];
+  seen?: number | null;
+  once?: boolean;
+  span?: string | null;
+  start?: number | null;
+  end?: number | null;
+  ranges?: Record<string, RangeBounds | null | undefined>;
+  ioc?: { version: number } | null;
+  iocMatcher?: IocMatcher | null;
+  parsed?: ParsedQuery;
+  _regex?: RegExp | null;
+  _regexSource?: string;
+}
+
+type SearchableRow = Partial<HistoryRow> & { searchText?: string };
+
+export function seenMax(criteria?: Criteria | null) {
   if (criteria?.seen != null) return criteria.seen;
   if (criteria?.once) return 1;
   return null;
 }
 
-function searchHaystack(row) {
+function searchHaystack(row: SearchableRow): string {
   if (row.searchText) return row.searchText;
   row.searchText = [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventEntity, row.eventType]
     .filter(Boolean)
@@ -16,14 +48,14 @@ function searchHaystack(row) {
   return row.searchText;
 }
 
-export function withSpan(criteria, latest) {
+export function withSpan(criteria: Criteria, latest: number) {
   if (!criteria?.span || criteria.span === 'custom') return criteria;
   const bounds = spanBounds(criteria.span, latest);
   if (bounds.start == null) return criteria;
   return { ...criteria, start: bounds.start, end: bounds.end };
 }
 
-export function textMatches(row, criteria) {
+export function textMatches(row: SearchableRow, criteria: Criteria) {
   if (!criteria.parsed) criteria.parsed = parseQuery(criteria.q || '');
   const parsed = criteria.parsed;
   if (parsed.text) {
@@ -48,17 +80,17 @@ export function textMatches(row, criteria) {
   return !criteria.iocMatcher || Boolean(criteria.iocMatcher.match(row));
 }
 
-export function rowMatches(row, criteria) {
+export function rowMatches(row: SearchableRow, criteria: Criteria) {
   if (!textMatches(row, criteria)) return false;
-  if (criteria.types?.length && !criteria.types.includes(row.eventType)) return false;
+  if (criteria.types?.length && !criteria.types.includes(row.eventType as string)) return false;
   const maxSeen = seenMax(criteria);
   if (maxSeen != null && (row.domain_count || 0) > maxSeen) return false;
   if (criteria.start != null && criteria.end != null) {
-    if (row.visitTime < criteria.start || row.visitTime > criteria.end) return false;
+    if ((row.visitTime as number) < criteria.start || (row.visitTime as number) > criteria.end) return false;
   }
   for (const [field, range] of Object.entries(criteria.ranges || {})) {
     if (!range) continue;
-    const value = row[field];
+    const value = (row as Record<string, number>)[field];
     if (range.min != null && value < range.min) return false;
     if (range.max != null && value > range.max) return false;
   }

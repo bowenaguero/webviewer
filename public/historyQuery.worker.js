@@ -192,7 +192,7 @@
     return { start: end - width, end };
   }
 
-  // lib/history-query.js
+  // lib/history-query.ts
   function seenMax(criteria) {
     if (criteria?.seen != null) return criteria.seen;
     if (criteria?.once) return 1;
@@ -232,7 +232,7 @@
     return !criteria.iocMatcher || Boolean(criteria.iocMatcher.match(row));
   }
 
-  // lib/history-index.js
+  // lib/history-index.ts
   var STAT_FIELDS = [
     "url_count",
     "domain_count",
@@ -324,7 +324,9 @@
     const types = growable(Uint8Array);
     const browsers = growable(Uint8Array);
     const entryCodes = growable(Uint32Array);
-    const stats = Object.fromEntries(STAT_FIELDS.map((field) => [field, growable(Uint32Array)]));
+    const stats = Object.fromEntries(
+      STAT_FIELDS.map((field) => [field, growable(Uint32Array)])
+    );
     const typeNames = interner();
     const browserNames = interner();
     const entryCodesByKey = /* @__PURE__ */ new Map();
@@ -399,7 +401,7 @@
     return { meta: { version, stamp, count, types, browsers }, columns, entries };
   }
 
-  // lib/history-index-query.js
+  // lib/history-index-query.ts
   function lowerBound(values, target) {
     let low = 0;
     let high = values.length;
@@ -596,7 +598,7 @@
     return { start, end: bounds.end, bucketMs, counts, total: positions.length };
   }
 
-  // workers/history-query/index.js
+  // workers/history-query/index.ts
   var DB_NAME = "browserHistory";
   var ALL_ROWS_CAP = 1e5;
   var ALL_ROWS_BATCH = 5e3;
@@ -652,7 +654,9 @@
   }
   async function readStoredIndex(db) {
     if (!db.objectStoreNames.contains("index")) return null;
-    const records = await requestResult(db.transaction("index", "readonly").objectStore("index").getAll());
+    const records = await requestResult(
+      db.transaction("index", "readonly").objectStore("index").getAll()
+    );
     return indexFromRecords(records);
   }
   async function storeIndex(db, index) {
@@ -748,7 +752,8 @@
   }
   var SUPERSEDABLE = /* @__PURE__ */ new Set(["page"]);
   var activeId = 0;
-  self.onmessage = async (event) => {
+  var scope = self;
+  scope.onmessage = async (event) => {
     const { id, criteria, type } = event.data || {};
     if (type === "CANCEL") {
       activeId = 0;
@@ -761,16 +766,16 @@
       db = await openDatabase();
       const result = await answer(db, criteria || {});
       if (supersedable && activeId !== id) {
-        self.postMessage({ id, cancelled: true });
+        scope.postMessage({ id, cancelled: true });
         return;
       }
-      self.postMessage({ id, result });
+      scope.postMessage({ id, result });
     } catch (error) {
       if (supersedable && activeId !== id) {
-        self.postMessage({ id, cancelled: true });
+        scope.postMessage({ id, cancelled: true });
         return;
       }
-      self.postMessage({ id, error: error?.message || "History query failed" });
+      scope.postMessage({ id, error: error?.message || "History query failed" });
     } finally {
       db?.close();
     }
