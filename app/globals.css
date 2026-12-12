@@ -36,6 +36,12 @@ body {
   color: var(--color-foreground);
 }
 
+.network-mask {
+  mask-image: radial-gradient(ellipse 55% 50% at 50% 48%, rgb(0 0 0 / 0.3), #000 85%),
+    linear-gradient(to bottom, transparent, #000 12%);
+  mask-composite: intersect;
+}
+
 dialog:not([open]) {
   display: none;
 }
