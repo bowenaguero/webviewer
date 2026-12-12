@@ -1,3 +1,8 @@
+interface SensitiveHit {
+  name: string;
+  match: string;
+}
+
 const PATTERNS = [
   {
     name: 'email',
@@ -25,8 +30,8 @@ const PATTERNS = [
   },
 ];
 
-export function findSensitiveText(text) {
-  const hits = [];
+export function findSensitiveText(text: unknown) {
+  const hits: SensitiveHit[] = [];
   for (const pattern of PATTERNS) {
     const match = String(text).match(pattern.re);
     if (match) hits.push({ name: pattern.name, match: match[0] });
@@ -34,7 +39,7 @@ export function findSensitiveText(text) {
   return hits;
 }
 
-export function assertCleanSampleText(text) {
+export function assertCleanSampleText(text: string) {
   const hits = findSensitiveText(text);
   if (hits.length > 0) {
     const detail = hits.map((hit) => `${hit.name}: ${hit.match}`).join('; ');

@@ -1,8 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { MAX_CHAIN_DEPTH } from './constants/browser';
+import type { HistoryRow } from './types';
 import { buildDownloadOrigin, buildVisitPath, pivotBounds } from './chains';
 
-const visit = (visitId, fromVisit, url, visitTime = visitId * 1000) => ({
+const visit = (
+  visitId: number,
+  fromVisit: number | undefined,
+  url: string,
+  visitTime = visitId * 1000,
+): HistoryRow => ({
   visitId,
   fromVisit,
   url,
@@ -10,7 +16,7 @@ const visit = (visitId, fromVisit, url, visitTime = visitId * 1000) => ({
   eventType: 'Visit',
 });
 
-const lookupFrom = (rows) => async (id) => rows.find((row) => row.visitId === id) || null;
+const lookupFrom = (rows: HistoryRow[]) => async (id: number) => rows.find((row) => row.visitId === id) || null;
 
 describe('buildVisitPath', () => {
   it('returns the visit alone when it has no parent', async () => {
@@ -54,7 +60,7 @@ describe('buildDownloadOrigin', () => {
   const getVisit = lookupFrom(rows);
 
   it('follows fromVisit when the download carries one', async () => {
-    const download = { eventType: 'Download', fromVisit: 2, visitTime: 9000 };
+    const download: HistoryRow = { eventType: 'Download', fromVisit: 2, visitTime: 9000 };
     const { path } = await buildDownloadOrigin(download, {
       getVisit,
       findVisit: async () => null,
@@ -63,15 +69,15 @@ describe('buildDownloadOrigin', () => {
   });
 
   it('falls back to the latest visit of the referrer before the download', async () => {
-    const calls = [];
-    const download = {
+    const calls: [string, number][] = [];
+    const download: HistoryRow = {
       eventType: 'Download',
       referrer: 'https://a.test/page',
       visitTime: 9000,
     };
     const { path, referrer } = await buildDownloadOrigin(download, {
       getVisit,
-      findVisit: async (url, before) => {
+      findVisit: async (url: string, before: number) => {
         calls.push([url, before]);
         return rows[1];
       },
@@ -82,7 +88,7 @@ describe('buildDownloadOrigin', () => {
   });
 
   it('tries the tab referrer when the tab URL has no visit', async () => {
-    const download = {
+    const download: HistoryRow = {
       eventType: 'Download',
       referrer: 'https://x.test',
       additionalFields: { tabReferrerUrl: 'https://a.test/page' },
@@ -90,13 +96,13 @@ describe('buildDownloadOrigin', () => {
     };
     const { path } = await buildDownloadOrigin(download, {
       getVisit,
-      findVisit: async (url) => (url === 'https://a.test/page' ? rows[1] : null),
+      findVisit: async (url: string) => (url === 'https://a.test/page' ? rows[1] : null),
     });
     expect(path).toHaveLength(2);
   });
 
   it('returns an empty path when nothing matches', async () => {
-    const download = { eventType: 'Download', visitTime: 9000 };
+    const download: HistoryRow = { eventType: 'Download', visitTime: 9000 };
     const result = await buildDownloadOrigin(download, { getVisit, findVisit: async () => null });
     expect(result).toEqual({ path: [], referrer: '' });
   });

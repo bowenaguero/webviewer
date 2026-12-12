@@ -50,3 +50,7 @@ yarn-error.log*
 next-env.d.ts
 # generated large history files
 /tmp/
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

@@ -16,7 +16,7 @@ export const FIREFOX_PRECISION_DIVISOR = 1000;
 export const SAFARI_EPOCH_OFFSET = 978307200;
 
 // Browser name mappings
-export const BROWSER_NAMES = new Map([
+export const BROWSER_NAMES = new Map<string, string>([
   ['chrome', 'Chrome'],
   ['firefox', 'Firefox'],
   ['safari', 'Safari'],

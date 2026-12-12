@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { appendClause, itemMatchesQuery, mergeQuery, parseQuery, removeClause } from './query';
+import type { HistoryRow } from './types';
 
-const row = {
+const row: Partial<HistoryRow> = {
   url: 'https://files.example.com/invoice-attachment.zip',
   title: 'Invoice portal',
   eventType: 'Download',

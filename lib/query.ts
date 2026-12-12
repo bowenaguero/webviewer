@@ -1,8 +1,28 @@
 import { itemMatchesSearch } from './search';
+import type { HistoryRow } from './types';
+
+export type QueryField = 'domain' | 'host' | 'apex' | 'url' | 'title' | 'type' | 'ext' | 'referrer';
+
+export interface QueryClause {
+  negate: boolean;
+  field: QueryField;
+  value: string;
+}
+
+export interface ParsedQuery {
+  clauses: QueryClause[];
+  text: string;
+}
+
+interface MatchOptions {
+  regex?: boolean;
+  exact?: boolean;
+  prefix?: boolean;
+}
 
 const FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer):(?:"([^"]*)"|(\\S+))';
 
-export const SEARCH_TAGS = [
+export const SEARCH_TAGS: { tag: string; description: string; example: string }[] = [
   { tag: 'host:', description: 'Site name, matched from the start.', example: 'host:example.com' },
   { tag: 'ext:', description: 'The download extension.', example: 'ext:zip' },
   { tag: 'type:', description: 'Visit, Download, Bookmark, Keyword, Autofill, Login, Cookie, Form, or Extension.', example: 'type:Download' },
@@ -12,7 +32,7 @@ export const SEARCH_TAGS = [
   { tag: 'referrer:', description: 'The page that linked here.', example: 'referrer:google.com' },
 ];
 
-const FIELD_LABELS = {
+const FIELD_LABELS: Record<string, string> = {
   domain: 'Host',
   host: 'Host',
   apex: 'Apex',
@@ -23,10 +43,10 @@ const FIELD_LABELS = {
   referrer: 'Referrer',
 };
 
-export function parseQuery(input) {
+export function parseQuery(input?: string | null): ParsedQuery {
   const source = String(input || '');
-  const clauses = [];
-  const textParts = [];
+  const clauses: QueryClause[] = [];
+  const textParts: string[] = [];
   let last = 0;
 
   for (const match of source.matchAll(new RegExp(FIELD_SOURCE, 'gi'))) {
@@ -36,7 +56,7 @@ export function parseQuery(input) {
     if (value) {
       clauses.push({
         negate: match[1] === '-',
-        field: match[2].toLowerCase(),
+        field: match[2].toLowerCase() as QueryField,
         value,
       });
     }
@@ -48,25 +68,25 @@ export function parseQuery(input) {
   return { clauses, text: textParts.join(' ') };
 }
 
-function quoteValue(value) {
+function quoteValue(value: string) {
   if (/[\s"]/.test(value)) return `"${String(value).replace(/"/g, '')}"`;
   return value;
 }
 
-export function formatClause(clause) {
+export function formatClause(clause: QueryClause) {
   return `${clause.negate ? '-' : ''}${clause.field}:${quoteValue(clause.value)}`;
 }
 
-export function serializeQuery(parsed) {
+export function serializeQuery(parsed: ParsedQuery) {
   return [...(parsed.text ? [parsed.text] : []), ...parsed.clauses.map(formatClause)].join(' ');
 }
 
-export function clauseLabel(clause) {
+export function clauseLabel(clause: QueryClause) {
   const name = FIELD_LABELS[clause.field] || clause.field;
   return `${clause.negate ? 'Not ' : ''}${name}: ${clause.value}`;
 }
 
-export function appendClause(query, field, value) {
+export function appendClause(query: string | null | undefined, field: QueryField, value?: string | null) {
   if (!value) return String(query || '').trim();
   const parsed = parseQuery(query);
   const exists = parsed.clauses.some(
@@ -80,7 +100,7 @@ export function appendClause(query, field, value) {
   return serializeQuery(parsed);
 }
 
-export function mergeQuery(current, typed) {
+export function mergeQuery(current: string, typed: string) {
   const base = parseQuery(current);
   const next = parseQuery(typed);
   const clauses = [...base.clauses];
@@ -96,19 +116,19 @@ export function mergeQuery(current, typed) {
   return serializeQuery({ text: next.text, clauses });
 }
 
-export function removeClause(query, index) {
+export function removeClause(query: string, index: number) {
   const parsed = parseQuery(query);
   parsed.clauses.splice(index, 1);
   return serializeQuery(parsed);
 }
 
-function extensionOf(item) {
+function extensionOf(item: Partial<HistoryRow>) {
   const name = String(item.fileName || item.filePath || '').split(/[/\\]/).pop() || '';
   const dot = name.lastIndexOf('.');
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
 
-function fieldValue(item, field) {
+function fieldValue(item: Partial<HistoryRow>, field: string) {
   if (field === 'ext') return extensionOf(item);
   if (field === 'title') return `${item.title || ''} ${item.fileName || ''}`.trim();
   if (field === 'host' || field === 'domain') return item.domain || '';
@@ -119,7 +139,11 @@ function fieldValue(item, field) {
   return '';
 }
 
-function matchesValue(haystack, needle, { regex = false, exact = false, prefix = false } = {}) {
+function matchesValue(
+  haystack: unknown,
+  needle: unknown,
+  { regex = false, exact = false, prefix = false }: MatchOptions = {},
+) {
   const text = String(haystack);
   const expected = String(needle);
   if (!regex) {
@@ -141,7 +165,7 @@ function matchesValue(haystack, needle, { regex = false, exact = false, prefix =
 // to plain text inside itemMatchesSearch. Field tags stay literal so
 // host: keeps a prefix match and type: stays exact. A later query language
 // can replace parseQuery and this function without touching the table.
-export function itemMatchesQuery(item, query) {
+export function itemMatchesQuery(item: Partial<HistoryRow>, query: string | ParsedQuery) {
   const parsed = typeof query === 'string' ? parseQuery(query) : query;
   if (parsed.text && !itemMatchesSearch(item, parsed.text, { regex: true })) return false;
   for (const clause of parsed.clauses) {
@@ -157,9 +181,9 @@ export function itemMatchesQuery(item, query) {
   return true;
 }
 
-export function queryNeedles(query) {
+export function queryNeedles(query: string | ParsedQuery) {
   const parsed = typeof query === 'string' ? parseQuery(query) : query;
-  const needles = [];
+  const needles: string[] = [];
   if (parsed.text) needles.push(parsed.text);
   for (const clause of parsed.clauses) {
     if (!clause.negate && clause.value && clause.field !== 'type' && clause.field !== 'ext') {

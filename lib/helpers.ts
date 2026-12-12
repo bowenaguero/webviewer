@@ -1,4 +1,4 @@
-export const capitalizeFirstLetter = (str) => {
+export const capitalizeFirstLetter = (str?: string | null): string => {
   if (!str) {
     return '';
   }

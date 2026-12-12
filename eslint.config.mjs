@@ -1,5 +1,6 @@
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 import prettier from 'eslint-config-prettier';
+import tseslint from 'typescript-eslint';
 
 const eslintConfig = [
   {
@@ -15,6 +16,10 @@ const eslintConfig = [
     ],
   },
   ...nextCoreWebVitals,
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['**/*.{ts,tsx}'],
+  })),
   prettier,
 ];
 

@@ -1,10 +1,20 @@
 // Consolidated browser data - single source of truth
 // Used by the upload help menu.
 
+import type { IconType } from 'react-icons';
 import { FaChrome, FaFirefox, FaEdge, FaSafari, FaOpera } from 'react-icons/fa';
 
+export interface BrowserInfo {
+  id: string;
+  name: string;
+  icon: IconType;
+  file: string;
+  supported: boolean;
+  paths: string[];
+}
+
 // Core browser definitions
-export const BROWSER_DATA = {
+export const BROWSER_DATA: Record<string, BrowserInfo> = {
   chrome: {
     id: 'chrome',
     name: 'Chromium',

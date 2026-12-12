@@ -1,7 +1,9 @@
+import type { Density } from './types';
+
 export const DENSITY_STORAGE_KEY = 'webviewer.density';
 export const DENSITY_EVENT = 'webviewer:density';
 
-export function readDensity() {
+export function readDensity(): Density {
   if (typeof window === 'undefined') return 'compact';
   try {
     return window.localStorage.getItem(DENSITY_STORAGE_KEY) === 'comfortable'
@@ -12,7 +14,7 @@ export function readDensity() {
   }
 }
 
-export function storeDensity(density) {
+export function storeDensity(density: Density) {
   const next = density === 'comfortable' ? 'comfortable' : 'compact';
   try {
     window.localStorage.setItem(DENSITY_STORAGE_KEY, next);

@@ -6,13 +6,13 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['lib/**/*.test.js', 'workers/**/*.test.js'],
+    include: ['lib/**/*.test.{js,ts}', 'workers/**/*.test.{js,ts}'],
     setupFiles: ['./vitest.setup.js'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
-      include: ['lib/**/*.js'],
-      exclude: ['lib/**/*.test.js', 'lib/db.js'],
+      include: ['lib/**/*.{js,ts}'],
+      exclude: ['lib/**/*.test.{js,ts}', 'lib/db.{js,ts}'],
       reportsDirectory: './coverage',
       thresholds: {
         lines: 70,

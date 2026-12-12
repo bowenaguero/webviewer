@@ -1,4 +1,9 @@
-const KINDS = [
+interface FileKind {
+  label: string;
+  runs: boolean;
+}
+
+const KINDS: { label: string; runs?: boolean; exts: string[] }[] = [
   { label: 'Executable', runs: true, exts: ['exe', 'msi', 'scr', 'com', 'dll', 'app', 'apk', 'jar'] },
   { label: 'Script', runs: true, exts: ['bat', 'cmd', 'ps1', 'vbs', 'js', 'sh', 'py', 'wsf', 'hta'] },
   { label: 'Disk image', runs: true, exts: ['iso', 'img', 'dmg', 'vhd'] },
@@ -11,11 +16,11 @@ const KINDS = [
   { label: 'Media', exts: ['mp3', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'webm'] },
 ];
 
-const BY_EXTENSION = new Map(
+const BY_EXTENSION = new Map<string, FileKind>(
   KINDS.flatMap((kind) => kind.exts.map((ext) => [ext, { label: kind.label, runs: Boolean(kind.runs) }])),
 );
 
-export function fileKind(ext) {
+export function fileKind(ext?: string | null): FileKind | null {
   const key = String(ext || '').toLowerCase();
   if (!key) return null;
   return BY_EXTENSION.get(key) || { label: 'Other', runs: false };

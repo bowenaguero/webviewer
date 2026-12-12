@@ -14,7 +14,7 @@ export const START_OVER_QUIPS = [
   'Memory wiped. Mission over.',
 ];
 
-export function pickQuip(previous, random = Math.random) {
+export function pickQuip(previous?: string, random: () => number = Math.random): string {
   const options = START_OVER_QUIPS.filter((quip) => quip !== previous);
   return options[Math.floor(random() * options.length)];
 }
