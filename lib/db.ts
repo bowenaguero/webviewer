@@ -1,6 +1,17 @@
-import Dexie from 'dexie';
+import Dexie, { type Table } from 'dexie';
 
-const indexedDb = new Dexie('browserHistory');
+import type { HistoryRow } from './types';
+
+type StoredRecord = { id: string | number } & Record<string, unknown>;
+
+type HistoryDatabase = Dexie & {
+  history: Table<HistoryRow & { id?: number }, number>;
+  summary: Table<StoredRecord, string | number>;
+  iocs: Table<StoredRecord, string | number>;
+  index: Table<StoredRecord, string | number>;
+};
+
+const indexedDb = new Dexie('browserHistory') as HistoryDatabase;
 
 const HISTORY_INDEXES =
   '++id, url, domain, apexDomain, title, visitTime, referrer, eventType, browser, eventEntity, eventEntityType, url_count, url_first_visit, url_last_visit, domain_count, domain_first_visit, domain_last_visit, domain_unique_urls, apex_domain_count, apex_domain_unique_urls, apex_domain_unique_subdomains';
@@ -15,13 +26,13 @@ indexedDb.version(4).stores({
   summary: 'id',
 });
 
-function extensionOf(row) {
+function extensionOf(row: Partial<HistoryRow>) {
   const name = String(row.fileName || row.filePath || '').split(/[/\\]/).pop() || '';
   const dot = name.lastIndexOf('.');
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
 
-function searchTextOf(row) {
+function searchTextOf(row: Partial<HistoryRow>) {
   return [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventType]
     .filter(Boolean)
     .join(' ')
@@ -33,7 +44,7 @@ indexedDb.version(5).stores({
   history: `${HISTORY_INDEXES}, [eventType+visitTime], [domain+visitTime], domainLower, apexLower, ext`,
   summary: 'id',
 }).upgrade((tx) =>
-  tx.table('history').toCollection().modify((row) => {
+  tx.table('history').toCollection().modify((row: Record<string, unknown> & Partial<HistoryRow>) => {
     row.domainLower = String(row.domain || '').toLowerCase();
     row.apexLower = String(row.apexDomain || '').toLowerCase();
     row.ext = extensionOf(row);

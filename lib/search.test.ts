@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { highlightParts, itemMatchesSearch } from './search';
+import type { HistoryRow } from './types';
 
-const item = {
+const item: Partial<HistoryRow> = {
   url: 'https://example.com/invoice-portal',
   title: 'Secure invoice portal',
   eventType: 'Visit',

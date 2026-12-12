@@ -1,6 +1,7 @@
 import { formatTimestamp } from './time';
+import type { HistoryRow, TimeZoneMode } from './types';
 
-const COLUMNS = [
+const COLUMNS: [string, (row: HistoryRow, zone: TimeZoneMode) => string][] = [
   ['time', (row, zone) => formatTimestamp(row.visitTime, zone)],
   ['type', (row) => row.eventType || ''],
   ['url', (row) => row.url || ''],
@@ -13,17 +14,17 @@ const COLUMNS = [
   ['browser', (row) => row.browser || ''],
 ];
 
-function csvCell(value) {
+function csvCell(value: unknown) {
   const text = String(value ?? '');
   if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }
 
-export function historyToRecords(rows, zone = 'utc') {
+export function historyToRecords(rows: HistoryRow[], zone: TimeZoneMode = 'utc') {
   return rows.map((row) => Object.fromEntries(COLUMNS.map(([name, get]) => [name, get(row, zone)])));
 }
 
-export function historyToCsv(rows, zone = 'utc') {
+export function historyToCsv(rows: HistoryRow[], zone: TimeZoneMode = 'utc') {
   const lines = [COLUMNS.map(([name]) => name).join(',')];
   for (const record of historyToRecords(rows, zone)) {
     lines.push(COLUMNS.map(([name]) => csvCell(record[name])).join(','));
@@ -31,11 +32,11 @@ export function historyToCsv(rows, zone = 'utc') {
   return `${lines.join('\n')}\n`;
 }
 
-export function historyToJson(rows, zone = 'utc') {
+export function historyToJson(rows: HistoryRow[], zone: TimeZoneMode = 'utc') {
   return JSON.stringify(historyToRecords(rows, zone), null, 2);
 }
 
-export function downloadTextFile(filename, contents, type) {
+export function downloadTextFile(filename: string, contents: string, type: string) {
   const blob = new Blob([contents], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

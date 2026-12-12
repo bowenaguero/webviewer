@@ -1,3 +1,18 @@
+import type { SaveSnapshot } from './save-queue';
+
+export type UploadStatus = 'parsing' | 'save-failed' | 'saving' | 'idle' | 'unfinished' | 'saved';
+
+interface UploadState {
+  parsing: boolean;
+  showingFile: boolean;
+  summary: unknown;
+  summaryStored: boolean;
+  save: SaveSnapshot;
+  hasData: boolean;
+  isLoading: boolean;
+  savedSummary: unknown;
+}
+
 export function getUploadStatus({
   parsing,
   showingFile,
@@ -7,7 +22,7 @@ export function getUploadStatus({
   hasData,
   isLoading,
   savedSummary,
-}) {
+}: UploadState): { status: UploadStatus; locked: boolean } {
   const awaitingSummary = Boolean(summary) && !summaryStored && save.saved > 0;
   const locked = parsing || save.active || Boolean(save.error) || awaitingSummary;
 
