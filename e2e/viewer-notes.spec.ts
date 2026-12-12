@@ -7,8 +7,11 @@ async function annotateFirstRow(page: Page) {
   await rows(page).first().click();
   const notes = page.getByRole('region', { name: 'Notes' });
   await notes.getByRole('button', { name: 'Pin', exact: true }).click();
+  await notes.getByRole('button', { name: 'Tag', exact: true }).click();
   await notes.getByRole('textbox', { name: 'Add a tag' }).fill('Suspect');
-  await notes.getByRole('button', { name: 'Add tag' }).click();
+  await notes.getByRole('textbox', { name: 'Add a tag' }).press('Enter');
+  await notes.getByRole('button', { name: 'Done' }).click();
+  await notes.getByRole('button', { name: 'Note', exact: true }).click();
   await notes.getByRole('textbox', { name: 'Note' }).fill('Looks like the dropper');
   await notes.getByRole('textbox', { name: 'Note' }).blur();
   return notes;

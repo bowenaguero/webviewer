@@ -1,8 +1,7 @@
 'use client';
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { Pin, PinOff, Plus, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Pin, Plus, StickyNote, X } from 'lucide-react';
 import { SUGGESTED_TAGS, MAX_NOTE_CHARS, MAX_TAG_CHARS, addTag } from '@/lib/annotations';
 import { annotateRow } from '@/lib/annotations-store';
 import { useAnnotation } from '@/hooks/useAnnotations';
@@ -10,12 +9,17 @@ import type { HistoryRow } from '@/lib/types';
 
 const NOTE_SAVE_MS = 500;
 
-const chipButton =
-  'inline-flex min-h-11 items-center gap-1 rounded-sm border px-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-200 md:min-h-7';
+const focusRing =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-200';
+const control = `inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-2.5 text-xs md:min-h-8 ${focusRing}`;
+const quiet = `${control} border-white/15 text-gray-300 hover:border-white/30 hover:text-gray-50`;
+const on = `${control} border-amber-300/50 bg-amber-300/10 text-amber-100`;
 
 export default function RowNotes({ item }: { item: HistoryRow }) {
   const annotation = useAnnotation(item);
   const [draft, setDraft] = useState<string | null>(null);
+  const [tagging, setTagging] = useState(false);
+  const [noting, setNoting] = useState(false);
   const [tagText, setTagText] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<string | null>(null);
@@ -25,6 +29,7 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
   const pinned = annotation?.pinned ?? false;
   const tags = annotation?.tags ?? [];
   const note = draft ?? annotation?.note ?? '';
+  const showNote = noting || note !== '';
 
   useEffect(() => {
     itemRef.current = item;
@@ -63,18 +68,15 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
     <section aria-label="Notes" className="mt-4 border-t border-white/10 pt-3">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="mr-1 text-xs font-medium text-gray-300">Notes</h3>
-        <Button
+        <button
           type="button"
-          variant="ghost"
           aria-pressed={pinned}
           onClick={() => annotateRow(item, { pinned: !pinned })}
-          className={`h-11 border px-2 text-xs md:h-7 ${
-            pinned ? 'border-amber-300/50 bg-amber-300/10 text-amber-100' : 'border-white/20 text-gray-200 hover:bg-white/10'
-          }`}
+          className={pinned ? on : quiet}
         >
-          {pinned ? <PinOff className="size-3.5" aria-hidden="true" /> : <Pin className="size-3.5" aria-hidden="true" />}
-          {pinned ? 'Unpin' : 'Pin'}
-        </Button>
+          <Pin className="size-3.5" aria-hidden="true" />
+          {pinned ? 'Pinned' : 'Pin'}
+        </button>
         {tags.map((tag) => (
           <button
             key={tag}
@@ -82,54 +84,84 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
             aria-label={`Remove tag ${tag}`}
             title={`Remove tag ${tag}`}
             onClick={() => annotateRow(item, { tags: tags.filter((value) => value !== tag) })}
-            className={`${chipButton} border-amber-300/40 bg-amber-300/10 text-amber-100`}
+            className={on}
           >
             {tag}
             <X className="size-3" aria-hidden="true" />
           </button>
         ))}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <form onSubmit={submitTag} className="flex items-center gap-1">
-          <label htmlFor={tagId} className="sr-only">
-            Add a tag
-          </label>
-          <input
-            id={tagId}
-            value={tagText}
-            maxLength={MAX_TAG_CHARS}
-            onChange={(event) => setTagText(event.target.value)}
-            placeholder="Add a tag"
-            className="h-11 w-32 rounded-sm border border-white/20 bg-transparent px-2 text-xs text-gray-100 placeholder:text-gray-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200 md:h-7"
-          />
-          <Button type="submit" variant="ghost" aria-label="Add tag" title="Add tag" className="size-11 text-gray-200 hover:bg-white/10 md:size-7">
+        {!tagging && (
+          <button type="button" onClick={() => setTagging(true)} className={quiet}>
             <Plus className="size-3.5" aria-hidden="true" />
-          </Button>
-        </form>
-        {suggestions.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => annotateRow(item, { tags: addTag(tags, tag) })}
-            className={`${chipButton} border-white/15 text-gray-400 hover:text-gray-100`}
-          >
-            + {tag}
+            Tag
           </button>
-        ))}
+        )}
+        {!showNote && (
+          <button type="button" onClick={() => setNoting(true)} className={quiet}>
+            <StickyNote className="size-3.5" aria-hidden="true" />
+            Note
+          </button>
+        )}
       </div>
-      <label htmlFor={noteId} className="sr-only">
-        Note
-      </label>
-      <textarea
-        id={noteId}
-        value={note}
-        maxLength={MAX_NOTE_CHARS}
-        rows={2}
-        onChange={(event) => onNote(event.target.value)}
-        onBlur={flush}
-        placeholder="Add a note"
-        className="mt-2 block w-full resize-y rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200"
-      />
+      {tagging && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <form onSubmit={submitTag}>
+            <label htmlFor={tagId} className="sr-only">
+              Add a tag
+            </label>
+            <input
+              id={tagId}
+              autoFocus
+              value={tagText}
+              maxLength={MAX_TAG_CHARS}
+              onChange={(event) => setTagText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  setTagging(false);
+                  setTagText('');
+                }
+              }}
+              placeholder="Type a tag, then Enter"
+              className={`h-11 w-44 rounded-sm border border-white/20 bg-transparent px-2 text-xs text-gray-100 placeholder:text-gray-500 md:h-8 ${focusRing}`}
+            />
+          </form>
+          {suggestions.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => annotateRow(item, { tags: addTag(tags, tag) })}
+              className={quiet}
+            >
+              {tag}
+            </button>
+          ))}
+          <button type="button" onClick={() => { setTagging(false); setTagText(''); }} className={`${quiet} border-transparent`}>
+            Done
+          </button>
+        </div>
+      )}
+      {showNote && (
+        <>
+          <label htmlFor={noteId} className="sr-only">
+            Note
+          </label>
+          <textarea
+            id={noteId}
+            autoFocus={noting && note === ''}
+            value={note}
+            maxLength={MAX_NOTE_CHARS}
+            rows={2}
+            onChange={(event) => onNote(event.target.value)}
+            onBlur={() => {
+              flush();
+              if (!note.trim()) setNoting(false);
+            }}
+            placeholder="Write a note"
+            className={`mt-2 block w-full resize-y rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 ${focusRing}`}
+          />
+        </>
+      )}
     </section>
   );
 }
