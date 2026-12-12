@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { formatTimestamp } from '@/lib/time';
 import { lookupsByGroup, sendToLinks } from '@/lib/send-to';
 import { artifactFields, isArtifact } from '@/lib/artifacts';
@@ -8,11 +8,16 @@ import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IOC_KIND_LABELS } from '../ioc';
 import AroundEvent from './AroundEvent';
-import { Chip, Disclosure, Fact, Facts } from './DetailParts';
+import { Chip, Disclosure, Fact, type FactProps, Facts } from './DetailParts';
+import type { ArtifactDetail } from '@/lib/artifacts';
+import type { SendToLink } from '@/lib/send-to';
+import type { HistoryRow } from '@/lib/types';
+
+type Lookups = Record<string, SendToLink[]>;
 import FileKind from './FileKind';
 import RowContext from './RowContext';
 
-function primaryFact(item, lookups) {
+function primaryFact(item: HistoryRow, lookups: Lookups): FactProps {
   if (isArtifact(item)) {
     const type = item.eventEntityType || 'Value';
     return { label: type, value: item.eventEntity || '', copyLabel: `Copy ${type.toLowerCase()}` };
@@ -23,10 +28,10 @@ function primaryFact(item, lookups) {
   return { label: 'URL', value: item.url || '', count: item.url_count, copyLabel: 'Copy URL', lookup: lookups.url };
 }
 
-function detailFacts(item, lookups, host) {
+function detailFacts(item: HistoryRow, lookups: Lookups, host: string): FactProps[] {
   const download = item.eventType === 'Download';
   const viaFile = download && item.fileName;
-  const facts = [
+  const facts: (FactProps & { node?: ReactNode })[] = [
     { label: 'Host', value: host, count: item.domain_count, copyLabel: host ? `Copy host ${host}` : undefined, lookup: lookups.host },
     { label: 'Arrived by', value: item.transition || '', mono: false, copyable: false },
     { label: 'File type', value: download ? item.ext || '' : '', copyable: false, node: <FileKind ext={item.ext} /> },
@@ -38,7 +43,7 @@ function detailFacts(item, lookups, host) {
   return facts.map(({ node, ...fact }) => ({ mono: true, children: node, ...fact }));
 }
 
-function moreFacts(item, apex, first, last) {
+function moreFacts(item: HistoryRow, apex: string, first: string, last: string): FactProps[] {
   return [
     { label: 'Apex domain', value: apex, count: item.apex_domain_count, copyLabel: apex ? `Copy apex ${apex}` : undefined },
     { label: 'Host first seen', value: first, copyLabel: 'Copy first seen time' },
@@ -46,7 +51,7 @@ function moreFacts(item, apex, first, last) {
   ].map((fact) => ({ mono: true, ...fact }));
 }
 
-function IocBanner({ hit }) {
+function IocBanner({ hit }: { hit: { kind: string; value: string } | null | undefined }) {
   if (!hit) return null;
   return (
     <p className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-sm border border-fuchsia-300/40 bg-fuchsia-300/[0.06] px-3 py-2 text-sm text-fuchsia-50">
@@ -56,7 +61,7 @@ function IocBanner({ hit }) {
   );
 }
 
-function FlagChips({ fields }) {
+function FlagChips({ fields }: { fields: ArtifactDetail[] }) {
   if (!fields.length) return null;
   return (
     <div className="flex flex-wrap gap-1.5 sm:col-span-2">
@@ -69,7 +74,7 @@ function FlagChips({ fields }) {
   );
 }
 
-export default function RowDetail({ item }) {
+export default function RowDetail({ item }: { item: HistoryRow }) {
   const { timeZone } = useHistoryFilters();
   const iocHit = useIocMatch(item);
   const lookups = useMemo(() => lookupsByGroup(sendToLinks(item)), [item]);
@@ -84,7 +89,7 @@ export default function RowDetail({ item }) {
   const flags = fields.filter((field) => 'flag' in field);
   const shownFields = fields.filter((field) => !field.secondary && !('flag' in field));
   const secondaryFields = fields.filter((field) => field.secondary);
-  const more = [
+  const more: FactProps[] = [
     ...secondaryFields.map((field) => ({ ...field, wide: field.value.length > 40 })),
     ...moreFacts(item, apex, first, last),
   ].filter((fact) => fact.value);
@@ -126,7 +131,7 @@ export default function RowDetail({ item }) {
   );
 }
 
-export function moveHistoryRow(current, direction) {
+export function moveHistoryRow(current: Element | null, direction: number) {
   const rows = [...document.querySelectorAll('[data-history-row]')];
   const index = rows.indexOf(current);
   const next = rows[index + direction];

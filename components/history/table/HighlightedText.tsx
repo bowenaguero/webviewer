@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { queryNeedles } from '@/lib/query';
 import { highlightParts } from '@/lib/search';
 
-function highlightMany(text, needles, regex) {
+function highlightMany(text: string, needles: string[], regex: boolean) {
   let parts = [{ text, match: false }];
   for (const needle of needles) {
     parts = parts.flatMap((part) =>
@@ -14,7 +14,17 @@ function highlightMany(text, needles, regex) {
   return parts.filter((part) => part.text);
 }
 
-export default function HighlightedText({ text, query, regex = true, className }) {
+export default function HighlightedText({
+  text,
+  query,
+  regex = true,
+  className,
+}: {
+  text?: string | null;
+  query?: string;
+  regex?: boolean;
+  className?: string;
+}) {
   const source = text == null || text === '' ? '' : String(text);
   const parts = useMemo(() => {
     const needles = query ? queryNeedles(query) : [];

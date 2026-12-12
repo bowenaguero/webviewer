@@ -3,8 +3,9 @@
 import { memo } from 'react';
 import { useHistoryFilters } from '../context/HistoryContext';
 import Segmented from './Segmented';
+import type { ControlSize } from './Segmented';
 
-const TimeZoneToggle = memo(function TimeZoneToggle({ size = 'compact' }) {
+const TimeZoneToggle = memo(function TimeZoneToggle({ size = 'compact' }: { size?: ControlSize }) {
   const { timeZone, setTimeZone } = useHistoryFilters();
 
   return (

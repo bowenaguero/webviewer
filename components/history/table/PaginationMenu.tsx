@@ -17,6 +17,12 @@ const PaginationMenu = memo(function PaginationMenu({
   itemsPerPage,
   count,
   style,
+}: {
+  page: number;
+  setPage: (value: number) => void;
+  itemsPerPage: number;
+  count: number;
+  style?: 'compact';
 }) {
   const totalPages = Math.ceil(count / itemsPerPage);
   const canGoPrev = page > 1;
@@ -40,11 +46,11 @@ const PaginationMenu = memo(function PaginationMenu({
 
   // Memoize page numbers calculation
   const pageNumbers = useMemo(() => {
-    const pages = [];
+    const pages: number[] = [];
     const maxVisible = PAGINATION.maxVisiblePages;
 
     let start = Math.max(1, page - Math.floor(maxVisible / 2));
-    let end = Math.min(totalPages, start + maxVisible - 1);
+    const end = Math.min(totalPages, start + maxVisible - 1);
 
     if (end - start + 1 < maxVisible) {
       start = Math.max(1, end - maxVisible + 1);

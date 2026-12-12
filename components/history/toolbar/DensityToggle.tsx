@@ -1,9 +1,9 @@
 'use client';
 
 import { useDensity } from '../useDensity';
-import Segmented from './Segmented';
+import Segmented, { type ControlSize } from './Segmented';
 
-export default function DensityToggle({ size = 'touch' }) {
+export default function DensityToggle({ size = 'touch' }: { size?: ControlSize }) {
   const { density, setDensity } = useDensity();
 
   return (

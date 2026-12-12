@@ -14,10 +14,10 @@ import { menuTriggerClass } from '../toolbar/FilterBy';
 export const IOC_SHEET_ID = 'ioc-sheet';
 
 export function openIocSheet() {
-  const sheet = document.getElementById(IOC_SHEET_ID);
+  const sheet = document.getElementById(IOC_SHEET_ID) as HTMLDialogElement | null;
   sheet?.showModal();
   // Skip touch devices so the keyboard doesn't cover the sheet
-  if (window.matchMedia('(pointer: fine)').matches) sheet?.querySelector('[data-initial-focus]')?.focus();
+  if (window.matchMedia('(pointer: fine)').matches) sheet?.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
 }
 
 const COUNT_LABELS = [

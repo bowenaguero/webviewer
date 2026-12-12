@@ -62,7 +62,7 @@ function AroundList({ item, minutes }) {
 
 function DownloadPivot({ item }) {
   const { timeZone } = useHistoryFilters();
-  const [minutes, setMinutes] = useState(DEFAULT_PIVOT_MINUTES);
+  const [minutes, setMinutes] = useState<number>(DEFAULT_PIVOT_MINUTES);
   const { loading, value } = useDownloadOrigin(item);
   const path = value?.path || [];
   const steps = [...path, { ...item, transition: 'Download' }];
@@ -85,7 +85,7 @@ function DownloadPivot({ item }) {
       </Section>
       <Disclosure title="Nearby history" hint="What else happened around this download">
         <div className="mb-3 md:max-w-xs">
-          <Segmented
+          <Segmented<number>
             label="Time window around this download"
             value={minutes}
             onChange={setMinutes}

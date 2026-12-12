@@ -3,8 +3,19 @@
 import { memo } from 'react';
 import EventIcon from '../../event/EventIcon';
 import { capitalizeFirstLetter } from '@/lib/helpers';
+import type { ControlSize } from './Segmented';
 
-const EventTypeFilter = memo(function EventTypeFilter({ eventTypes, selectedTypes, onToggle, size = 'touch' }) {
+const EventTypeFilter = memo(function EventTypeFilter({
+  eventTypes,
+  selectedTypes,
+  onToggle,
+  size = 'touch',
+}: {
+  eventTypes: string[];
+  selectedTypes: string[];
+  onToggle: (type: string) => void;
+  size?: ControlSize;
+}) {
   const height = size === 'touch' ? 'min-h-11' : 'h-8';
 
   return (

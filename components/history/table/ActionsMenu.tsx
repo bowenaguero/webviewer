@@ -15,14 +15,15 @@ import { IconTooltip } from '@/components/ui/close-button';
 import { COPY_TYPES } from './config';
 import { sendToLinks } from '@/lib/send-to';
 import { Copy, EllipsisVertical, ExternalLink, Eye } from 'lucide-react';
+import type { HistoryRow } from '@/lib/types';
 import { toast } from 'sonner';
 import { capitalizeFirstLetter } from '@/lib';
 import { useHistoryFilters } from '../context/HistoryContext';
 
-const ActionsMenu = memo(function ActionsMenu({ event }) {
+const ActionsMenu = memo(function ActionsMenu({ event }: { event: HistoryRow }) {
   const { showField } = useHistoryFilters();
   const handleCopy = useCallback(
-    (type) => {
+    (type: string) => {
       const config = COPY_TYPES[type];
       if (!config) return;
 

@@ -4,6 +4,7 @@ import CountUp from '@/components/motion/CountUp';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { IconTooltip } from '@/components/ui/close-button';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
+import type { HistoryRow } from '@/lib/types';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { ChevronDown, Crosshair, Download, FileBraces, FileText, MoreHorizontal } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
@@ -70,7 +71,7 @@ function MoreMenu() {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
@@ -79,7 +80,7 @@ function MoreMenu() {
 
   const exportAs = useCallback(
     async (kind) => {
-      const { rows } = await queryHistory(criteriaFromLocation('all'));
+      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(criteriaFromLocation('all'));
       const stamp = new Date().toISOString().slice(0, 10);
       if (kind === 'csv') {
         downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');

@@ -5,6 +5,7 @@ import { GeistMono } from 'geist/font/mono';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
+import type { HistoryRow as HistoryRowData } from '@/lib/types';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IocBadge } from '../ioc';
@@ -13,7 +14,15 @@ import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
 import { rowTarget, rowTitle } from '@/lib/artifacts';
 
-const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
+const HistoryCard = memo(function HistoryCard({
+  item,
+  tabbable,
+  onRowFocus,
+}: {
+  item: HistoryRowData;
+  tabbable: boolean;
+  onRowFocus: () => void;
+}) {
   const { search, timeZone } = useHistoryFilters();
   const dialogRef = useRef(null);
   const iocHit = useIocMatch(item);
@@ -35,7 +44,7 @@ const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
       tabIndex={tabbable ? 0 : -1}
       onFocus={onRowFocus}
       onClick={(event) => {
-        if (event.target.closest('button, a, input, [role="menuitem"]')) return;
+        if ((event.target as Element).closest('button, a, input, [role="menuitem"]')) return;
         openSheet();
       }}
       onKeyDown={(event) => {

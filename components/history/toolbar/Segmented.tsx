@@ -1,12 +1,38 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 const SIZES = {
   compact: 'h-8 px-2 text-xs',
   touch: 'min-h-11 px-2 text-sm',
   responsive: 'min-h-11 px-2 text-sm md:min-h-8 md:text-xs',
 };
 
-export default function Segmented({ label, value, onChange, options, size = 'compact' }) {
+export type ControlSize = keyof typeof SIZES;
+
+interface SegmentedOption<T extends string | number> {
+  id: T;
+  label?: ReactNode;
+  name?: string;
+  title?: string;
+  icon?: ReactNode;
+}
+
+interface SegmentedProps<T extends string | number> {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: SegmentedOption<T>[];
+  size?: ControlSize;
+}
+
+export default function Segmented<T extends string | number>({
+  label,
+  value,
+  onChange,
+  options,
+  size = 'compact',
+}: SegmentedProps<T>) {
   return (
     <div
       role="group"

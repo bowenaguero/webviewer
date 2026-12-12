@@ -2,13 +2,22 @@
 
 import { memo } from 'react';
 import Segmented from './Segmented';
+import type { ControlSize } from './Segmented';
 
 const OPTIONS = [
   { id: 'desc', label: 'Newest', title: 'Newest first' },
   { id: 'asc', label: 'Oldest', title: 'Oldest first' },
 ];
 
-const SortBy = memo(function SortBy({ sortBy, setSortBy, size = 'compact' }) {
+const SortBy = memo(function SortBy({
+  sortBy,
+  setSortBy,
+  size = 'compact',
+}: {
+  sortBy: 'asc' | 'desc';
+  setSortBy: (value: 'asc' | 'desc') => void;
+  size?: ControlSize;
+}) {
   return (
     <Segmented
       label="Sort"
