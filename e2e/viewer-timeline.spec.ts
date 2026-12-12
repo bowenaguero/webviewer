@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { test, expect, type Page } from '@playwright/test';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
-async function loadViewer(page) {
+async function loadViewer(page: Page) {
   await page.goto('/');
   await clearIndexedDB(page);
   await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
@@ -9,13 +9,13 @@ async function loadViewer(page) {
   await waitForTableLoad(page);
 }
 
-async function dragAcross(page, from, to) {
+async function dragAcross(page: Page, from: number, to: number) {
   const box = await page.locator('[data-timeline-chart]').boundingBox();
-  const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + box.width * from, y);
+  const y = box!.y + box!.height / 2;
+  await page.mouse.move(box!.x + box!.width * from, y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * ((from + to) / 2), y, { steps: 4 });
-  await page.mouse.move(box.x + box.width * to, y, { steps: 4 });
+  await page.mouse.move(box!.x + box!.width * ((from + to) / 2), y, { steps: 4 });
+  await page.mouse.move(box!.x + box!.width * to, y, { steps: 4 });
   await page.mouse.up();
 }
 
@@ -37,11 +37,11 @@ test.describe('Activity timeline', () => {
     await expect(page).toHaveURL(/win=\d+-\d+/);
     const chip = page.getByRole('button', { name: /^Remove Time / });
     await expect(chip).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: /results?$/ }).first()).not.toHaveText(total);
+    await expect(page.getByRole('status').filter({ hasText: /results?$/ }).first()).not.toHaveText(total as string);
 
     await chip.click();
     await expect(page).not.toHaveURL(/win=/);
-    await expect(page.getByRole('status').filter({ hasText: /results?$/ }).first()).toHaveText(total);
+    await expect(page.getByRole('status').filter({ hasText: /results?$/ }).first()).toHaveText(total as string);
   });
 
   test('keeps the other filters when selecting a range', async ({ page }) => {

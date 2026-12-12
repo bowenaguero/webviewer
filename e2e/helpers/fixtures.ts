@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { copyFileSync, mkdtempSync } from 'fs';
 import os from 'os';
 import path from 'path';
@@ -21,7 +22,7 @@ export const fixtures = {
 /**
  * Helper to wait for navigation after file upload
  */
-export async function waitForProcessingComplete(page) {
+export async function waitForProcessingComplete(page: Page) {
   // Wait for progress bar to appear (processing started)
   try {
     await page.locator('[role="progressbar"], [class*="progress"]').waitFor({ state: 'visible', timeout: 5000 });
@@ -38,7 +39,7 @@ export async function waitForProcessingComplete(page) {
 /**
  * Helper to clear IndexedDB before tests
  */
-export async function clearIndexedDB(page) {
+export async function clearIndexedDB(page: Page) {
   await page.evaluate(async () => {
     const databases = await indexedDB.databases();
     for (const db of databases) {
@@ -53,7 +54,7 @@ export async function clearIndexedDB(page) {
  * Helper to get the current number of visible table rows (excluding header)
  * Since the UI doesn't show "of X" counts, we count actual rows
  */
-export async function getVisibleRowCount(page) {
+export async function getVisibleRowCount(page: Page) {
   try {
     // Wait for table to be present
     await page.locator('table tbody tr, [role="row"]').first().waitFor({ timeout: 5000 });
@@ -74,7 +75,7 @@ export async function getVisibleRowCount(page) {
 /**
  * Helper to check if we have any history data loaded
  */
-export async function hasHistoryData(page) {
+export async function hasHistoryData(page: Page) {
   const rowCount = await getVisibleRowCount(page);
   return rowCount > 0;
 }
@@ -82,7 +83,7 @@ export async function hasHistoryData(page) {
 /**
  * Wait for table data to load
  */
-export async function waitForTableLoad(page) {
+export async function waitForTableLoad(page: Page) {
   // Wait for loading spinner to disappear
   try {
     const spinner = page.locator('[class*="animate-spin"], [class*="loader"]');
@@ -101,7 +102,7 @@ const CHROME_EPOCH_BASE = 13400000000000000n;
  * Copy the Chrome sample and pad it with synthetic rows so saving takes long
  * enough to observe.
  */
-export function buildLargeChromeHistory(rows) {
+export function buildLargeChromeHistory(rows: number) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'webviewer-large-'));
   const file = path.join(dir, 'large-history.db');
   copyFileSync(fixtures.chromeHistory, file);
@@ -128,10 +129,10 @@ export function buildLargeChromeHistory(rows) {
  * Hold a write transaction on the history store so the next write waits
  * behind it for the given time.
  */
-export function holdHistoryWrites(page, milliseconds) {
+export function holdHistoryWrites(page: Page, milliseconds: number) {
   return page.evaluate(
     (duration) =>
-      new Promise((resolve) => {
+      new Promise<void>((resolve) => {
         const request = indexedDB.open('browserHistory');
         request.onsuccess = () => {
           const connection = request.result;

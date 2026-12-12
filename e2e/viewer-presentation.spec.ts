@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
 test.describe('Viewer presentation', () => {
   test.beforeEach(async ({ page }) => {

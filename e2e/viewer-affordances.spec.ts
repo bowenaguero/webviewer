@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { test, expect, type Page } from '@playwright/test';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
 test.describe('Control names', () => {
   test('icon-only buttons on the upload page have an accessible name', async ({ page }) => {
@@ -26,8 +26,8 @@ test.describe('Control names', () => {
   });
 });
 
-async function expectNamedIconButtons(page) {
-  const unnamed = await page.locator('button').evaluateAll((buttons) =>
+async function expectNamedIconButtons(page: Page) {
+  const unnamed = await page.locator('button').evaluateAll((buttons: HTMLElement[]) =>
     buttons
       .filter((button) => {
         const text = (button.innerText || '').replace(/\s+/g, ' ').trim();

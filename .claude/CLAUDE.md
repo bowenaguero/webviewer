@@ -8,6 +8,7 @@ Client-side browser history analysis tool. All data processing happens in-browse
 
 ## Tech Stack
 
+- **Language:** TypeScript (`strict`)
 - **Framework:** Next.js 16 with App Router
 - **UI:** shadcn/ui + Radix primitives + Tailwind CSS v4
 - **Fonts:** Geist Sans / Geist Mono
@@ -39,17 +40,17 @@ public/                 # Static assets, compiled worker
 
 ## Key Files
 
-- `components/history/table/HistoryTable.js` - Main data table with two-line rows (title + details)
-- `components/history/context/HistoryContext.js` - Global state for history data, filters, pagination
-- `components/history/toolbar/ToolBar.js` - Search, filter, date picker, sort controls
-- `lib/browser-parser/queries.js` - SQL queries for different browser formats
-- `lib/browser-parser/processing.js` - Data normalization
-- `lib/filters.js` - Client-side filtering
-- `lib/history-index.js` - Column index built during import (time-sorted typed arrays plus deduplicated text entries)
-- `lib/browser-parser/extensions.js` - Chromium `Secure Preferences` and Firefox `extensions.json` rows
-- `lib/artifacts.js` / `lib/send-to.js` - detail fields for Login, Cookie, Form, Extension rows; Send to providers
-- `lib/history-index-query.js` - Filters, paging, and summaries over the column index
-- `workers/history-query/index.js` - Query worker. Loads the stored index once, reads only the visible rows by id
+- `components/history/table/HistoryTable.tsx` - Main data table with two-line rows (title + details)
+- `components/history/context/HistoryContext.tsx` - Global state for history data, filters, pagination
+- `components/history/toolbar/ToolBar.tsx` - Search, filter, date picker, sort controls
+- `lib/browser-parser/queries.ts` - SQL queries for different browser formats
+- `lib/browser-parser/processing.ts` - Data normalization
+- `lib/filters.ts` - Client-side filtering
+- `lib/history-index.ts` - Column index built during import (time-sorted typed arrays plus deduplicated text entries)
+- `lib/browser-parser/extensions.ts` - Chromium `Secure Preferences` and Firefox `extensions.json` rows
+- `lib/artifacts.ts` / `lib/send-to.ts` - detail fields for Login, Cookie, Form, Extension rows; Send to providers
+- `lib/history-index-query.ts` - Filters, paging, and summaries over the column index
+- `workers/history-query/index.ts` - Query worker. Loads the stored index once, reads only the visible rows by id
 
 ## Supported Browsers
 
@@ -66,7 +67,7 @@ public/                 # Static assets, compiled worker
 
 **Feature-based grouping** - Related code lives together:
 - `components/history/` contains context, table, and toolbar for the history feature
-- Each feature folder has its own barrel export (index.js)
+- Each feature folder has its own barrel export (index.ts)
 
 **Semantic separation** - Code grouped by purpose:
 - `lib/` - Shared utilities and business logic
@@ -141,7 +142,7 @@ export * from './ComponentA';
 
 ### Event Types
 - Visit, Download, Form, Bookmark, Search, Typed (and more per browser)
-- Each has an icon in `EventIcon.js`
+- Each has an icon in `EventIcon.tsx`
 
 ## Commands
 
@@ -151,7 +152,7 @@ npm run build        # Production build (builds worker first)
 npm run build:worker # Build web worker only
 npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit
-npm run test:run     # Unit tests (87 tests)
+npm run test:run     # Unit tests (251 tests)
 npm run test:e2e     # E2E tests (Playwright)
 node scripts/generate-large-history.mjs --rows 3000000 --years 4 --out tmp/history-3m.db
 node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://localhost:3000
