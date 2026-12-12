@@ -55,25 +55,11 @@ export function buildDetail(item: HistoryRow, timeZone: TimeZoneMode): DetailMod
   const fields = artifactFields(item).filter((field) => !('flag' in field));
 
   if (!artifact) {
-    if (item.transition && !download) facts.push({ label: 'Arrived by', value: item.transition, tier: 'main' });
     if (download && item.filePath) {
       facts.push({ label: 'Saved to', value: item.filePath, mono: true, wide: true, copyLabel: 'Copy file path', tier: 'main' });
     }
     if (download && item.ext) {
       facts.push({ label: 'File type', value: item.ext, node: <FileKind ext={item.ext} />, tier: 'main' });
-    }
-    if (item.referrer) {
-      facts.push({
-        label: 'Referrer',
-        value: item.referrer,
-        count: item.referrer_count,
-        mono: true,
-        wide: true,
-        copyLabel: 'Copy referrer',
-        tier: 'main',
-      });
-    } else if (!download) {
-      facts.push({ label: 'Referrer', value: 'None recorded', tier: 'main' });
     }
     if (download && item.fileHash) {
       facts.push({ label: 'File hash', value: item.fileHash, mono: true, wide: true, copyLabel: 'Copy file hash', lookup: lookups.file, tier: 'main' });

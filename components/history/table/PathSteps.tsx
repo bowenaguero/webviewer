@@ -22,7 +22,7 @@ function Step({
     <li aria-current={current ? 'step' : undefined} className="relative flex gap-3 pb-3 last:pb-0">
       <span
         aria-hidden="true"
-        className={`mt-1.5 size-2 shrink-0 rounded-full ${current ? 'bg-teal-300' : 'bg-gray-500'}`}
+        className={`mt-1.5 size-2 shrink-0 rounded-full ${current ? 'bg-gray-50' : 'bg-gray-500'}`}
       />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -31,16 +31,20 @@ function Step({
               {row.transition}
             </span>
           )}
-          <span className={`text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>
-            {formatTimestamp(row.visitTime, timeZone)}
-          </span>
+          {!(current && currentLabel) && (
+            <span className={`text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>
+              {formatTimestamp(row.visitTime, timeZone)}
+            </span>
+          )}
           {gap && <span className="text-xs tabular-nums text-gray-400">{gap}</span>}
-          {current && <span className="text-xs font-medium text-teal-100">{currentLabel}</span>}
+          {current && <span className="text-xs font-medium text-gray-50">{currentLabel}</span>}
         </div>
-        <p className={`mt-1 break-all text-sm text-gray-100 ${GeistMono.className}`}>
-          {clip(row.fileName || row.url, CELL_CHARS)}
-        </p>
-        {row.title && row.title !== row.url && row.title !== row.fileName && (
+        {!(current && currentLabel) && (
+          <p className={`mt-1 break-all text-sm text-gray-100 ${GeistMono.className}`}>
+            {clip(row.fileName || row.url, CELL_CHARS)}
+          </p>
+        )}
+        {!(current && currentLabel) && row.title && row.title !== row.url && row.title !== row.fileName && (
           <p className="mt-0.5 truncate text-xs text-gray-400">{clip(row.title, CELL_CHARS)}</p>
         )}
       </div>
