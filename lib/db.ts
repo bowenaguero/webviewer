@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 
+import type { IocRecord } from './ioc/store';
 import type { HistoryRow } from './types';
 
 type StoredRecord = { id: string | number } & Record<string, unknown>;
@@ -7,7 +8,7 @@ type StoredRecord = { id: string | number } & Record<string, unknown>;
 type HistoryDatabase = Dexie & {
   history: Table<HistoryRow & { id?: number }, number>;
   summary: Table<StoredRecord, string | number>;
-  iocs: Table<StoredRecord, string | number>;
+  iocs: Table<IocRecord, string>;
   index: Table<StoredRecord, string | number>;
 };
 

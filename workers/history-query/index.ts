@@ -1,4 +1,5 @@
 import { createMatcher } from '../../lib/ioc/match';
+import type { IocRecord } from '../../lib/ioc/store';
 import { type Criteria, type IocMatcher, withSpan } from '../../lib/history-query';
 import {
   type HistoryIndex,
@@ -140,7 +141,7 @@ async function iocMatcherFor(db: IDBDatabase, ioc: Criteria['ioc']) {
   if (cachedMatcher?.version === ioc.version) return cachedMatcher.matcher;
   if (!db.objectStoreNames.contains('iocs')) return null;
   const store = db.transaction('iocs', 'readonly').objectStore('iocs');
-  const record = (await requestResult(store.get('current'))) as { version: number; iocs: unknown } | undefined;
+  const record = (await requestResult(store.get('current'))) as IocRecord | undefined;
   if (!record || record.version !== ioc.version) return null;
   cachedMatcher = { version: record.version, matcher: createMatcher(record.iocs) };
   return cachedMatcher.matcher;

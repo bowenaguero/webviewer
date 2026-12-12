@@ -1,7 +1,14 @@
-import { normalizeHost, normalizeUrl } from './classify';
+import { type IocToken, normalizeHost, normalizeUrl } from './classify';
+import type { IocSet } from './parse';
 
-function urlCandidates(url) {
-  const candidates = [];
+interface MatchableRow {
+  url?: string;
+  domain?: string;
+  fileHash?: string;
+}
+
+function urlCandidates(url: string) {
+  const candidates: string[] = [];
   let current = normalizeUrl(url);
   if (!current) return candidates;
   candidates.push(current);
@@ -17,22 +24,22 @@ function urlCandidates(url) {
   return candidates;
 }
 
-function hostCandidates(host) {
+function hostCandidates(host: string) {
   const labels = host.split('.');
-  const candidates = [];
+  const candidates: string[] = [];
   for (let index = 0; index < labels.length - 1; index += 1) {
     candidates.push(labels.slice(index).join('.'));
   }
   return candidates;
 }
 
-export function createMatcher(iocs) {
+export function createMatcher(iocs: IocSet) {
   const domains = new Set(iocs.domains);
   const ips = new Set(iocs.ips);
   const urls = new Set(iocs.urls);
   const hashes = new Set(iocs.hashes);
 
-  const match = (row) => {
+  const match = (row: MatchableRow): IocToken | null => {
     if (hashes.size && row.fileHash) {
       const hash = String(row.fileHash).toLowerCase();
       if (hashes.has(hash)) return { kind: 'hash', value: hash };
