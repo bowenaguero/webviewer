@@ -27,7 +27,14 @@ function LongValue({ value, mono }: { value: string; mono: boolean }) {
 
   return (
     <>
-      <span className={`break-all ${mono ? 'font-mono' : ''}`}>{all || !long ? value : clip(value, DETAIL_CHARS)}</span>
+      <span
+        tabIndex={all ? 0 : undefined}
+        className={`block break-all ${mono ? 'font-mono' : ''} ${
+          all ? 'max-h-60 overflow-y-auto rounded-sm border border-white/10 bg-black/20 p-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200' : ''
+        }`}
+      >
+        {all || !long ? value : clip(value, DETAIL_CHARS)}
+      </span>
       {long && (
         <button
           type="button"

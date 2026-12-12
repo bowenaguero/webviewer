@@ -6,7 +6,7 @@ export const CELL_CHARS = 400;
 // Tooltips and title attributes.
 export const TIP_CHARS = 600;
 // Detail values show this much before offering "Show all".
-export const DETAIL_CHARS = 2000;
+export const DETAIL_CHARS = 600;
 // Longest search text the box accepts.
 export const SEARCH_MAX_CHARS = 2000;
 
