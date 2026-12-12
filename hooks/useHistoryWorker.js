@@ -1,7 +1,8 @@
 'use client';
 
 import db from '@/lib/db';
-import { indexRecords } from '@/lib/history-index';
+import { indexFromRecords, indexRecords, mergeIndexes } from '@/lib/history-index';
+import { summarizeIndex } from '@/lib/history-index-query';
 import { createWriteQueue } from '@/lib/save-queue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -16,11 +17,19 @@ const storeIndex = (index) =>
     await db.index.bulkPut(indexRecords(index));
   });
 
+const mergeStored = async (extra, stamp) => {
+  const base = indexFromRecords(await db.index.toArray());
+  return base ? mergeIndexes(base, extra, stamp) : extra;
+};
+
+const joinNames = (first, second) => [first, second].filter(Boolean).join(' + ') || null;
+
 export function useHistoryWorker() {
   const workerRef = useRef(null);
   const fileNameRef = useRef('');
   const summaryRef = useRef(null);
   const indexRef = useRef(null);
+  const appendRef = useRef(null);
   const [queue] = useState(() => createWriteQueue(writeChunk));
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
@@ -30,13 +39,30 @@ export function useHistoryWorker() {
   const [summaryStored, setSummaryStored] = useState(false);
 
   useEffect(() => {
+    const finishAppend = async (next, index) => {
+      const { baseSummary } = appendRef.current;
+      const merged = await mergeStored(index, next.stamp);
+      await storeIndex(merged);
+      const combined = {
+        ...summarizeIndex(merged),
+        stamp: next.stamp,
+        fileName: joinNames(baseSummary.fileName, next.fileName),
+      };
+      await db.summary.put({ id: 'current', ...combined });
+      appendRef.current = null;
+      return combined;
+    };
+
     const storeSummary = (snap) => {
       const next = summaryRef.current;
       if (!snap.active && !snap.error && next && snap.saved > 0) {
         const index = indexRef.current;
         indexRef.current = null;
-        Promise.resolve(index && storeIndex(index))
-          .then(() => db.summary.put({ id: 'current', ...next }))
+        summaryRef.current = null;
+        const stored = appendRef.current
+          ? finishAppend(next, index).then(setSummary)
+          : Promise.resolve(index && storeIndex(index)).then(() => db.summary.put({ id: 'current', ...next }));
+        stored
           .then(() => {
             setSummaryStored(true);
             setSave(snap);
@@ -76,13 +102,19 @@ export function useHistoryWorker() {
           break;
 
         case 'COMPLETE': {
+          if (appendRef.current && !payload.totalProcessed) {
+            appendRef.current = null;
+            setError({ message: 'This file has no history, login, cookie, form, or extension rows.' });
+            setIsProcessing(false);
+            break;
+          }
           const nextSummary = {
             ...(payload.summary || { total: payload.totalProcessed || 0 }),
             fileName: fileNameRef.current || null,
           };
           summaryRef.current = nextSummary;
           indexRef.current = payload.index || null;
-          setSummary(nextSummary);
+          setSummary(appendRef.current ? null : nextSummary);
           storeSummary(queue.snapshot());
           setProgress({
             stage: 'complete',
@@ -118,11 +150,12 @@ export function useHistoryWorker() {
     };
   }, [queue]);
 
-  const parseHistory = useCallback(async (file) => {
+  const parseHistory = useCallback(async (file, { append = false } = {}) => {
     if (!workerRef.current) return;
 
     fileNameRef.current = file?.name || '';
     summaryRef.current = null;
+    appendRef.current = null;
     setSummaryStored(false);
     setIsProcessing(true);
     setError(null);
@@ -131,7 +164,17 @@ export function useHistoryWorker() {
 
     await queue.settle();
     queue.reset();
-    await clearStores();
+
+    const baseSummary = append ? await db.summary.get('current') : null;
+    let options;
+    if (baseSummary) {
+      const offset = baseSummary.total;
+      await db.history.where(':id').above(offset).delete();
+      appendRef.current = { baseSummary, offset };
+      options = { idOffset: offset, browser: baseSummary.browser };
+    } else {
+      await clearStores();
+    }
 
     const arrayBuffer = await file.arrayBuffer();
     const uint8Array = new Uint8Array(arrayBuffer);
@@ -139,7 +182,7 @@ export function useHistoryWorker() {
 
     workerRef.current.postMessage({
       type: 'PARSE_HISTORY',
-      payload: { data: uint8Array, wasmUrl },
+      payload: { data: uint8Array, wasmUrl, options },
     });
   }, [queue]);
 
@@ -151,6 +194,7 @@ export function useHistoryWorker() {
 
   const reset = useCallback(() => {
     summaryRef.current = null;
+    appendRef.current = null;
     indexRef.current = null;
     queue.reset();
     setSummaryStored(false);
@@ -162,10 +206,12 @@ export function useHistoryWorker() {
   }, [queue]);
 
   const cancelSave = useCallback(async () => {
+    const append = appendRef.current;
     summaryRef.current = null;
     queue.reset();
     await queue.settle();
-    await clearStores();
+    if (append) await db.history.where(':id').above(append.offset).delete();
+    else await clearStores();
     reset();
   }, [queue, reset]);
 

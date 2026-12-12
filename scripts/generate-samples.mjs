@@ -10,13 +10,14 @@
 
 import Database from 'better-sqlite3';
 import { createHash } from 'crypto';
-import { mkdirSync, readdirSync, rmSync, statSync } from 'fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { assertCleanSampleText } from '../lib/sample-scan.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'samples');
+const artifactDir = path.join(outDir, 'artifacts');
 const ANCHOR_MS = Date.UTC(2026, 0, 20, 15, 0, 0);
 const CHROME_EPOCH_OFFSET = 11644473600000000n;
 const SAFARI_EPOCH_OFFSET = 978307200;
@@ -115,8 +116,8 @@ function remember(visitsByUrl, visit, id) {
   visitsByUrl.set(visit.url, list);
 }
 
-function openDatabase(fileName) {
-  const filePath = path.join(outDir, fileName);
+function openDatabase(fileName, dir = outDir) {
+  const filePath = path.join(dir, fileName);
   rmSync(filePath, { force: true });
   const db = new Database(filePath);
   db.pragma('journal_mode = DELETE');
@@ -494,6 +495,294 @@ function databaseText(filePath) {
   return chunks.join('\n');
 }
 
+const CHROME_EXTENSIONS = {
+  abcdefghijklmnopabcdefghijklmnop: {
+    name: 'Page Notes',
+    version: '2.4.1',
+    days: 40,
+    webstore: true,
+    permissions: ['storage', 'activeTab'],
+    hosts: [],
+  },
+  bcdefghijklmnopabcdefghijklmnopa: {
+    name: 'Tab Saver',
+    version: '1.9.0',
+    days: 25,
+    webstore: true,
+    permissions: ['tabs', 'storage'],
+    hosts: [],
+  },
+  cdefghijklmnopabcdefghijklmnopab: {
+    name: 'Invoice Helper',
+    version: '0.3.0',
+    days: 9,
+    webstore: false,
+    location: 4,
+    permissions: ['cookies', 'webRequest', 'storage'],
+    hosts: ['https://example.com/*', 'https://www.example.com/*'],
+    folder: 'C:\\Users\\analyst\\Documents\\invoice-helper',
+  },
+};
+
+function chromeExtensionSettings() {
+  const settings = {};
+  for (const [id, item] of Object.entries(CHROME_EXTENSIONS)) {
+    settings[id] = {
+      active_permissions: { api: item.permissions, explicit_host: item.hosts },
+      from_webstore: item.webstore,
+      install_time: chromeTime(item.days, 2),
+      location: item.location || 1,
+      manifest: {
+        name: item.name,
+        version: item.version,
+        permissions: item.permissions,
+        ...(item.webstore ? { update_url: 'https://clients2.google.com/service/update2/crx' } : {}),
+      },
+      path: item.folder || `${id}\\${item.version}_0`,
+      state: 1,
+    };
+  }
+  settings.nmmhkkegccagdldgiimedpiccmgmieda = {
+    location: 5,
+    manifest: { name: 'Built-in viewer', version: '1.0' },
+    state: 1,
+  };
+  return settings;
+}
+
+const FIREFOX_ADDONS = [
+  { id: '{6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f}', name: 'Reader Plus', version: '4.2.0', days: 33, location: 'app-profile', source: 'https://addons.mozilla.org/firefox/downloads/file/1/reader-plus.xpi' },
+  { id: '{7a2d3e4f-5b6c-4d7e-9f80-1b2c3d4e5f60}', name: 'Quick Capture', version: '1.1.3', days: 12, location: 'app-profile', source: 'https://addons.mozilla.org/firefox/downloads/file/2/quick-capture.xpi' },
+  { id: '{8b3e4f50-6c7d-4e8f-a091-2c3d4e5f6071}', name: 'Invoice Helper', version: '0.3.0', days: 9, location: 'app-temporary', source: '' },
+];
+
+function writeArtifacts() {
+  mkdirSync(artifactDir, { recursive: true });
+
+  let db = openDatabase('chrome-login-data', artifactDir);
+  db.exec(`
+    CREATE TABLE logins (
+      origin_url VARCHAR NOT NULL,
+      action_url VARCHAR,
+      username_element VARCHAR,
+      username_value VARCHAR,
+      password_element VARCHAR,
+      password_value BLOB,
+      submit_element VARCHAR,
+      signon_realm VARCHAR NOT NULL,
+      date_created INTEGER NOT NULL,
+      blacklisted_by_user INTEGER NOT NULL,
+      scheme INTEGER NOT NULL,
+      password_type INTEGER,
+      times_used INTEGER,
+      form_data BLOB,
+      date_last_used INTEGER NOT NULL DEFAULT 0,
+      date_password_modified INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+  const insertLogin = db.prepare(
+    `INSERT INTO logins (origin_url, action_url, username_value, password_value, signon_realm,
+       date_created, blacklisted_by_user, scheme, times_used, date_last_used, date_password_modified)
+     VALUES (?, ?, ?, x'', ?, ?, ?, 0, ?, ?, ?)`,
+  );
+  [
+    ['https://example.com/invoice-portal', 'https://example.com/invoice-portal/sign-in', 'ap-clerk', 'https://example.com/', 14, 3, 2, 10, 1, 0],
+    ['https://github.com/login', 'https://github.com/session', 'analyst-dev', 'https://github.com/', 60, 4, 41, 18, 5, 45],
+    ['https://news.ycombinator.com/login', 'https://news.ycombinator.com/login', 'analyst-reader', 'https://news.ycombinator.com/', 30, 2, 6, 5, 1, 30],
+    ['https://www.bbc.com/', '', '', 'https://www.bbc.com/', 22, 0, 0, 0, 1, 0],
+  ].forEach(([origin, action, user, realm, createdDays, createdHours, used, usedDays, never, changedDays]) => {
+    insertLogin.run(
+      origin,
+      action,
+      user,
+      realm,
+      chromeTime(createdDays, createdHours),
+      never === 1 && !user ? 1 : 0,
+      used,
+      used ? chromeTime(usedDays, 1) : 0,
+      changedDays ? chromeTime(changedDays, 1) : 0,
+    );
+  });
+  finish(db);
+
+  db = openDatabase('chrome-cookies', artifactDir);
+  db.exec(`
+    CREATE TABLE cookies (
+      creation_utc INTEGER NOT NULL,
+      host_key TEXT NOT NULL,
+      top_frame_site_key TEXT NOT NULL,
+      name TEXT NOT NULL,
+      value TEXT NOT NULL,
+      encrypted_value BLOB NOT NULL,
+      path TEXT NOT NULL,
+      expires_utc INTEGER NOT NULL,
+      is_secure INTEGER NOT NULL,
+      is_httponly INTEGER NOT NULL,
+      last_access_utc INTEGER NOT NULL,
+      has_expires INTEGER NOT NULL DEFAULT 1,
+      is_persistent INTEGER NOT NULL DEFAULT 1,
+      priority INTEGER NOT NULL DEFAULT 1,
+      samesite INTEGER NOT NULL DEFAULT -1,
+      source_scheme INTEGER NOT NULL DEFAULT 0,
+      source_port INTEGER NOT NULL DEFAULT -1
+    );
+  `);
+  const insertCookie = db.prepare(
+    `INSERT INTO cookies (creation_utc, host_key, top_frame_site_key, name, value, encrypted_value, path,
+       expires_utc, is_secure, is_httponly, last_access_utc, has_expires, is_persistent, samesite)
+     VALUES (?, ?, '', ?, '', x'', ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  [
+    ['.example.com', 'portal_sid', '/', 10, 5, 400, 1, 1, 10, 4, 1, 1],
+    ['example.com', 'invoice_ref', '/invoice-portal', 10, 5, 0, 1, 0, 10, 4, 0, -1],
+    ['.github.com', 'logged_in', '/', 60, 4, 300, 1, 1, 2, 2, 1, 1],
+    ['.wikipedia.org', 'GeoIP', '/', 20, 3, 14, 1, 0, 9, 1, 1, -1],
+    ['www.bbc.com', 'ckns_policy', '/', 22, 2, 200, 0, 0, 1, 3, 1, 0],
+  ].forEach(([host, name, cookiePath, createdDays, createdHours, expiresInDays, secure, httpOnly, accessedDays, accessedHours, persistent, sameSite]) => {
+    const expires = expiresInDays > 0 ? chromeTime(-expiresInDays, 0) : 0;
+    insertCookie.run(
+      chromeTime(createdDays, createdHours),
+      host,
+      name,
+      cookiePath,
+      expires,
+      secure,
+      httpOnly,
+      chromeTime(accessedDays, accessedHours),
+      expiresInDays > 0 ? 1 : 0,
+      persistent,
+      sameSite,
+    );
+  });
+  finish(db);
+
+  db = openDatabase('chrome-web-data', artifactDir);
+  db.exec(`
+    CREATE TABLE autofill (
+      name VARCHAR,
+      value VARCHAR,
+      value_lower VARCHAR,
+      date_created INTEGER DEFAULT 0,
+      date_last_used INTEGER DEFAULT 0,
+      count INTEGER DEFAULT 1,
+      PRIMARY KEY (name, value)
+    );
+  `);
+  const insertField = db.prepare(
+    'INSERT INTO autofill (name, value, value_lower, date_created, date_last_used, count) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  [
+    ['invoice_number', 'INV-20418', 10, 5, 10, 4, 3],
+    ['company', 'Example Supply Co', 10, 5, 10, 4, 2],
+    ['q', 'invoice payment portal', 10, 6, 10, 5, 1],
+    ['q', 'how to report a phishing site', 20, 3, 20, 3, 1],
+  ].forEach(([field, value, createdDays, createdHours, usedDays, usedHours, count]) => {
+    insertField.run(
+      field,
+      value,
+      value.toLowerCase(),
+      Math.floor(whenMs(createdDays, createdHours) / 1000),
+      Math.floor(whenMs(usedDays, usedHours) / 1000),
+      count,
+    );
+  });
+  finish(db);
+
+  db = openDatabase('firefox-cookies.sqlite', artifactDir);
+  db.exec(`
+    CREATE TABLE moz_cookies (
+      id INTEGER PRIMARY KEY,
+      originAttributes TEXT NOT NULL DEFAULT '',
+      name TEXT,
+      value TEXT,
+      host TEXT,
+      path TEXT,
+      expiry INTEGER,
+      lastAccessed INTEGER,
+      creationTime INTEGER,
+      isSecure INTEGER,
+      isHttpOnly INTEGER,
+      inBrowserElement INTEGER DEFAULT 0,
+      sameSite INTEGER DEFAULT 0,
+      schemeMap INTEGER DEFAULT 0
+    );
+  `);
+  const insertFirefoxCookie = db.prepare(
+    `INSERT INTO moz_cookies (name, value, host, path, expiry, lastAccessed, creationTime, isSecure, isHttpOnly, sameSite)
+     VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  [
+    ['portal_sid', '.example.com', '/', 10, 5, 400, 1, 1, 1],
+    ['logged_in', '.github.com', '/', 18, 3, 300, 1, 1, 1],
+    ['consent_state', '.wikipedia.org', '/', 20, 3, 60, 1, 0, 0],
+  ].forEach(([name, host, cookiePath, createdDays, createdHours, expiresInDays, secure, httpOnly, sameSite]) => {
+    insertFirefoxCookie.run(
+      name,
+      host,
+      cookiePath,
+      Math.floor(whenMs(-expiresInDays, 0) / 1000),
+      firefoxTime(createdDays - 1, createdHours),
+      firefoxTime(createdDays, createdHours),
+      secure,
+      httpOnly,
+      sameSite,
+    );
+  });
+  finish(db);
+
+  db = openDatabase('firefox-formhistory.sqlite', artifactDir);
+  db.exec(`
+    CREATE TABLE moz_formhistory (
+      id INTEGER PRIMARY KEY,
+      fieldname TEXT NOT NULL,
+      value TEXT NOT NULL,
+      timesUsed INTEGER,
+      firstUsed INTEGER,
+      lastUsed INTEGER,
+      guid TEXT
+    );
+  `);
+  const insertFormEntry = db.prepare(
+    'INSERT INTO moz_formhistory (fieldname, value, timesUsed, firstUsed, lastUsed, guid) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  [
+    ['invoice_number', 'INV-20418', 3, 10, 5, 10, 4],
+    ['company', 'Example Supply Co', 2, 10, 5, 10, 4],
+    ['searchbar-history', 'phishing report', 4, 19, 2, 3, 1],
+  ].forEach(([field, value, count, firstDays, firstHours, lastDays, lastHours], index) => {
+    insertFormEntry.run(field, value, count, firefoxTime(firstDays, firstHours), firefoxTime(lastDays, lastHours), `sample-form-${index + 1}`);
+  });
+  finish(db);
+
+  writeFileSync(
+    path.join(artifactDir, 'chrome-secure-preferences.json'),
+    `${JSON.stringify({ extensions: { settings: chromeExtensionSettings() } }, null, 2)}\n`,
+  );
+
+  const addons = FIREFOX_ADDONS.map((addon) => ({
+    id: addon.id,
+    version: addon.version,
+    type: 'extension',
+    active: true,
+    userDisabled: false,
+    appDisabled: false,
+    installDate: whenMs(addon.days, 2),
+    updateDate: whenMs(addon.days, 2),
+    location: addon.location,
+    sourceURI: addon.source,
+    defaultLocale: { name: addon.name },
+    userPermissions: {
+      permissions: addon.location === 'app-temporary' ? ['cookies', 'webRequest'] : ['storage'],
+      origins: addon.location === 'app-temporary' ? ['https://example.com/*'] : [],
+    },
+  }));
+  addons.push({ id: '{9c4f5061-7d8e-4f90-b1a2-3d4e5f607182}', type: 'theme', location: 'app-builtin', active: true, installDate: 0 });
+  writeFileSync(
+    path.join(artifactDir, 'firefox-extensions.json'),
+    `${JSON.stringify({ schemaVersion: 36, addons }, null, 2)}\n`,
+  );
+}
+
 mkdirSync(outDir, { recursive: true });
 writeChromium('chrome-history.db', [
   { url: 'chrome://newtab/', title: 'New Tab', days: 20, hours: 4 },
@@ -505,11 +794,15 @@ writeChromium('edge-history.db', [
 ]);
 writeFirefox();
 writeSafari();
+writeArtifacts();
 
-const files = readdirSync(outDir).filter((name) => /\.(db|sqlite)$/.test(name));
-for (const name of files) {
-  const filePath = path.join(outDir, name);
-  assertCleanSampleText(databaseText(filePath));
+const checked = [
+  ...readdirSync(outDir).filter((name) => /\.(db|sqlite)$/.test(name)).map((name) => path.join(outDir, name)),
+  ...readdirSync(artifactDir).map((name) => path.join(artifactDir, name)),
+];
+for (const filePath of checked) {
+  const name = path.relative(outDir, filePath);
+  assertCleanSampleText(filePath.endsWith('.json') ? readFileSync(filePath, 'utf8') : databaseText(filePath));
   const size = statSync(filePath).size;
   console.log(`${name}\t${size} bytes`);
 }
