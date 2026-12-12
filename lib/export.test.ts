@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { HistoryRow } from './types';
 import { historyToCsv, historyToJson } from './export';
 
 describe('history export', () => {
   it('quotes commas and keeps the download URL and file name', () => {
-    const rows = [
+    const rows: HistoryRow[] = [
       {
         visitTime: Date.UTC(2026, 0, 20, 15, 4, 5),
         eventType: 'Download',

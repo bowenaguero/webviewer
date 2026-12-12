@@ -1,8 +1,24 @@
+import type { TimeZoneMode } from './types';
+
+export type SpanPreset = '24h' | '7d' | '30d';
+
+export interface TimeBounds {
+  start: number | null;
+  end: number | null;
+}
+
+export interface DayRange {
+  from: string | null;
+  to: string | null;
+}
+
+type DateInput = Date | number | string;
+
 export const TIME_ZONE_STORAGE_KEY = 'webviewer.timeZone';
 
-const pad = (value) => String(value).padStart(2, '0');
+const pad = (value: number) => String(value).padStart(2, '0');
 
-export function readStoredTimeZone() {
+export function readStoredTimeZone(): TimeZoneMode {
   if (typeof window === 'undefined') return 'utc';
   try {
     return window.localStorage.getItem(TIME_ZONE_STORAGE_KEY) === 'local' ? 'local' : 'utc';
@@ -11,7 +27,7 @@ export function readStoredTimeZone() {
   }
 }
 
-export function storeTimeZone(zone) {
+export function storeTimeZone(zone: TimeZoneMode) {
   try {
     window.localStorage.setItem(TIME_ZONE_STORAGE_KEY, zone === 'local' ? 'local' : 'utc');
   } catch {
@@ -19,7 +35,7 @@ export function storeTimeZone(zone) {
   }
 }
 
-export function formatTimestamp(timestamp, zone = 'utc') {
+export function formatTimestamp(timestamp: DateInput, zone: TimeZoneMode = 'utc'): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return String(timestamp);
 
@@ -33,7 +49,7 @@ export function formatTimestamp(timestamp, zone = 'utc') {
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
 }
 
-export function formatGap(ms) {
+export function formatGap(ms: number): string {
   const seconds = Math.round(Math.abs(ms) / 1000);
   if (seconds < 60) return `+${seconds} s`;
   const minutes = Math.round(seconds / 60);
@@ -43,14 +59,14 @@ export function formatGap(ms) {
   return `+${Math.round(hours / 24)} d`;
 }
 
-export function utcDayKey(date) {
+export function utcDayKey(date?: DateInput | null): string | null {
   if (!date) return null;
   const value = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(value.getTime())) return null;
   return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`;
 }
 
-export function shiftUtcDay(dayKey, days) {
+export function shiftUtcDay(dayKey: string, days: number): string | null {
   const date = new Date(`${dayKey}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) return null;
   date.setUTCDate(date.getUTCDate() + days);
@@ -59,13 +75,13 @@ export function shiftUtcDay(dayKey, days) {
 
 // Presets are a duration ending at the newest record, not at the current
 // time. A history export is a fixed window.
-const SPAN_MS = {
+const SPAN_MS: Record<string, number> = {
   '24h': 24 * 60 * 60 * 1000,
   '7d': 7 * 24 * 60 * 60 * 1000,
   '30d': 30 * 24 * 60 * 60 * 1000,
 };
 
-export function spanBounds(span, latest) {
+export function spanBounds(span: string, latest: Date | number): TimeBounds {
   const width = SPAN_MS[span];
   const end = latest instanceof Date ? latest.getTime() : Number(latest);
   if (!width || !Number.isFinite(end)) return { start: null, end: null };
@@ -74,7 +90,7 @@ export function spanBounds(span, latest) {
 
 // Calendar day pairs still describe a custom range. They end on the newest
 // event's UTC day, not on today.
-export function presetRange(preset, latest) {
+export function presetRange(preset: string, latest?: DateInput | null): DayRange {
   if (!latest || preset === 'all') return { from: null, to: null };
   const to = utcDayKey(latest);
   if (!to) return { from: null, to: null };
@@ -84,28 +100,36 @@ export function presetRange(preset, latest) {
   return { from: null, to: null };
 }
 
-export function matchingPreset(fromKey, toKey, latest) {
+export function matchingPreset(
+  fromKey: string | null,
+  toKey: string | null,
+  latest?: DateInput | null,
+): SpanPreset | 'all' | null {
   if (!fromKey && !toKey) return 'all';
-  for (const preset of ['24h', '7d', '30d']) {
+  for (const preset of ['24h', '7d', '30d'] as const) {
     const range = presetRange(preset, latest);
     if (range.from === fromKey && range.to === toKey) return preset;
   }
   return null;
 }
 
-export function calendarDayKey(date) {
+export function calendarDayKey(date?: Date | null): string | null {
   if (!date) return null;
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function dateFromDayKey(dayKey) {
+export function dateFromDayKey(dayKey?: string | null): Date | null {
   if (!dayKey) return null;
   const [year, month, day] = dayKey.split('-').map(Number);
   if (!year || !month || !day) return null;
   return new Date(year, month - 1, day);
 }
 
-export function boundsForZoneRange(startDate, endDate, zone = 'utc') {
+export function boundsForZoneRange(
+  startDate?: DateInput | null,
+  endDate?: DateInput | null,
+  zone: TimeZoneMode = 'utc',
+): TimeBounds {
   if (!startDate || !endDate) {
     return { start: null, end: null };
   }

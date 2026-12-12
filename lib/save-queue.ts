@@ -1,16 +1,25 @@
 // Serial IndexedDB writes. The parser can finish before these commits, so the
 // queue is what the page watches instead of a table count that would wait
 // behind the write transactions.
-export function createWriteQueue(write) {
+export interface SaveSnapshot {
+  active: boolean;
+  saved: number;
+  total: number;
+  error: string | null;
+}
+
+type Listener = (snapshot: SaveSnapshot) => void;
+
+export function createWriteQueue<T = unknown>(write: (items: T[]) => Promise<unknown>) {
   let chain = Promise.resolve();
   let generation = 0;
   let pending = 0;
   let saved = 0;
   let total = 0;
-  let error = null;
-  const listeners = new Set();
+  let error: string | null = null;
+  const listeners = new Set<Listener>();
 
-  const snapshot = () => ({ active: pending > 0, saved, total, error });
+  const snapshot = (): SaveSnapshot => ({ active: pending > 0, saved, total, error });
 
   const emit = () => {
     const next = snapshot();
@@ -19,7 +28,7 @@ export function createWriteQueue(write) {
 
   return {
     snapshot,
-    subscribe(listener) {
+    subscribe(listener: Listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
@@ -31,7 +40,7 @@ export function createWriteQueue(write) {
       error = null;
       emit();
     },
-    enqueue(items, totalRows) {
+    enqueue(items: T[] | undefined, totalRows?: number) {
       const gen = generation;
       const count = items?.length || 0;
       pending += 1;
@@ -46,10 +55,10 @@ export function createWriteQueue(write) {
         }
         let wrote = false;
         try {
-          await write(items);
+          await write(items ?? []);
           wrote = true;
         } catch (writeError) {
-          const duplicate = String(writeError?.message || writeError).includes('Key already exists');
+          const duplicate = String((writeError as Error)?.message || writeError).includes('Key already exists');
           if (duplicate) {
             wrote = true;
           } else {

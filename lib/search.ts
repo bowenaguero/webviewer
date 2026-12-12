@@ -1,3 +1,23 @@
+import type { HistoryRow } from './types';
+
+export interface SearchOptions {
+  regex?: boolean;
+}
+
+export interface HighlightPart {
+  text: string;
+  match: boolean;
+}
+
+interface LiteralMatcher {
+  test(value: string): boolean;
+  exec(): null;
+  lastIndex: number;
+  literal: true;
+}
+
+type Matcher = RegExp | LiteralMatcher;
+
 const SEARCH_FIELDS = [
   'url',
   'title',
@@ -8,19 +28,19 @@ const SEARCH_FIELDS = [
   'apexDomain',
   'fileName',
   'filePath',
-];
+] as const;
 
-export function escapeRegExp(value) {
+export function escapeRegExp(value: unknown) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export function searchValues(item) {
-  const values = SEARCH_FIELDS.map((field) => item?.[field]);
+export function searchValues(item?: Partial<HistoryRow> | null) {
+  const values: unknown[] = SEARCH_FIELDS.map((field) => item?.[field]);
   if (item?.additionalFields?.referrer) values.push(item.additionalFields.referrer);
   return values.filter((value) => value != null && value !== '').map(String);
 }
 
-export function compileSearch(query, { regex = false } = {}) {
+export function compileSearch(query: string, { regex = false }: SearchOptions = {}): Matcher | null {
   if (!query) return null;
   const source = regex ? query : escapeRegExp(query);
   try {
@@ -34,12 +54,13 @@ export function compileSearch(query, { regex = false } = {}) {
       exec() {
         return null;
       },
+      lastIndex: 0,
       literal: true,
     };
   }
 }
 
-export function itemMatchesSearch(item, query, options) {
+export function itemMatchesSearch(item: Partial<HistoryRow>, query: string, options?: SearchOptions) {
   const matcher = compileSearch(query, options);
   if (!matcher) return true;
   return searchValues(item).some((value) => {
@@ -48,10 +69,10 @@ export function itemMatchesSearch(item, query, options) {
   });
 }
 
-export function highlightParts(text, query, { regex = false } = {}) {
+export function highlightParts(text: unknown, query: string, { regex = false }: SearchOptions = {}): HighlightPart[] {
   const source = String(text ?? '');
   const matcher = compileSearch(query, { regex });
-  if (!matcher || matcher.literal || typeof matcher.exec !== 'function') {
+  if (!matcher || 'literal' in matcher || typeof matcher.exec !== 'function') {
     if (!query) return [{ text: source, match: false }];
     const lower = source.toLowerCase();
     const needle = String(query).toLowerCase();
@@ -64,7 +85,7 @@ export function highlightParts(text, query, { regex = false } = {}) {
     ].filter((part) => part.text);
   }
 
-  const parts = [];
+  const parts: HighlightPart[] = [];
   let last = 0;
   let found = matcher.exec(source);
   let guard = 0;

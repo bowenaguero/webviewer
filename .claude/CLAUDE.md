@@ -150,6 +150,7 @@ npm run dev          # Development server (builds worker first)
 npm run build        # Production build (builds worker first)
 npm run build:worker # Build web worker only
 npm run lint         # ESLint
+npm run typecheck    # tsc --noEmit
 npm run test:run     # Unit tests (87 tests)
 npm run test:e2e     # E2E tests (Playwright)
 node scripts/generate-large-history.mjs --rows 3000000 --years 4 --out tmp/history-3m.db
