@@ -11,6 +11,7 @@ import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
 import db from '@/lib/db';
 import { isJsonHeader, isSqliteHeader } from '@/lib/sqlite';
+import { pickQuip } from '@/lib/start-over-quips';
 import { getUploadStatus } from '@/lib/upload-status';
 import { cn } from '@/lib/utils';
 import { formatFileSize, guessBrowserLabel, stageLabel } from '@/lib/upload-summary';
@@ -93,6 +94,7 @@ const FileUpload = memo(function FileUpload() {
   const [localError, setLocalError] = useState(null);
   const [notice, setNotice] = useState('');
   const [noticeFading, setNoticeFading] = useState(false);
+  const lastQuip = useRef();
 
   const parsing = isProcessing;
   const succeeded = !parsing && !error && !localError && summary?.total > 0;
@@ -221,7 +223,8 @@ const FileUpload = memo(function FileUpload() {
     setFileMeta(null);
     setLocalError(null);
     setNoticeFading(false);
-    setNotice('Started over.');
+    lastQuip.current = pickQuip(lastQuip.current);
+    setNotice(lastQuip.current);
   };
 
   const handleCancelSave = async () => {
