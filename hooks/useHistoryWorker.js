@@ -4,6 +4,7 @@ import db from '@/lib/db';
 import { indexFromRecords, indexRecords, mergeIndexes } from '@/lib/history-index';
 import { summarizeIndex } from '@/lib/history-index-query';
 import { createWriteQueue } from '@/lib/save-queue';
+import { describeFile, summaryFiles } from '@/lib/upload-summary';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const writeChunk = (items) => db.history.bulkAdd(items);
@@ -26,7 +27,7 @@ const joinNames = (first, second) => [first, second].filter(Boolean).join(' + ')
 
 export function useHistoryWorker() {
   const workerRef = useRef(null);
-  const fileNameRef = useRef('');
+  const fileRef = useRef({ name: '', size: null });
   const summaryRef = useRef(null);
   const indexRef = useRef(null);
   const appendRef = useRef(null);
@@ -47,6 +48,7 @@ export function useHistoryWorker() {
         ...summarizeIndex(merged),
         stamp: next.stamp,
         fileName: joinNames(baseSummary.fileName, next.fileName),
+        files: [...summaryFiles(baseSummary), ...next.files],
       };
       await db.summary.put({ id: 'current', ...combined });
       appendRef.current = null;
@@ -108,9 +110,12 @@ export function useHistoryWorker() {
             setIsProcessing(false);
             break;
           }
+          const parsed = payload.summary || { total: payload.totalProcessed || 0 };
+          const { name, size } = fileRef.current;
           const nextSummary = {
-            ...(payload.summary || { total: payload.totalProcessed || 0 }),
-            fileName: fileNameRef.current || null,
+            ...parsed,
+            fileName: name || null,
+            files: [describeFile({ name, size, summary: parsed })],
           };
           summaryRef.current = nextSummary;
           indexRef.current = payload.index || null;
@@ -153,7 +158,7 @@ export function useHistoryWorker() {
   const parseHistory = useCallback(async (file, { append = false } = {}) => {
     if (!workerRef.current) return;
 
-    fileNameRef.current = file?.name || '';
+    fileRef.current = { name: file?.name || '', size: file?.size ?? null };
     summaryRef.current = null;
     appendRef.current = null;
     setSummaryStored(false);
