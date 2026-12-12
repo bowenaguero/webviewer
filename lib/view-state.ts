@@ -1,17 +1,31 @@
-import { DEFAULT_RANGE_FILTERS } from '../config/filters';
-import { parseWindow, serializeWindow } from './timeline';
+import { DEFAULT_RANGE_FILTERS, type RangeFilters, type RangeValue } from '../config/filters';
+import { type TimelineWindow, parseWindow, serializeWindow } from './timeline';
+
+export interface ViewState {
+  q: string;
+  sort: 'asc' | 'desc';
+  seen: number | null;
+  ioc: boolean;
+  page: number;
+  per: number;
+  types: string[];
+  from: string | null;
+  to: string | null;
+  span: string | null;
+  win: TimelineWindow | null;
+  ranges: RangeFilters;
+}
 
 const PAGE_SIZES = new Set([15, 25, 50, 100]);
-const SORTS = new Set(['asc', 'desc']);
 const SPANS = new Set(['24h', '7d', '30d', 'custom']);
 
 function emptyRanges() {
   return Object.fromEntries(
     Object.keys(DEFAULT_RANGE_FILTERS).map((key) => [key, { min: null, max: null }]),
-  );
+  ) as RangeFilters;
 }
 
-function parseSeen(params) {
+function parseSeen(params: URLSearchParams) {
   const raw = params.get('seen');
   if (raw != null && raw !== '') {
     const number = Number(raw);
@@ -20,19 +34,19 @@ function parseSeen(params) {
   return params.get('once') === '1' ? 1 : null;
 }
 
-function numberOrNull(value) {
+function numberOrNull(value: unknown) {
   if (value == null || value === '') return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
 
-function parseRanges(raw) {
+function parseRanges(raw?: string | null) {
   const ranges = emptyRanges();
   if (!raw) return ranges;
   try {
     const parsed = JSON.parse(raw);
-    for (const key of Object.keys(ranges)) {
-      const value = parsed?.[key];
+    for (const key of Object.keys(ranges) as (keyof RangeFilters)[]) {
+      const value = parsed?.[key] as Partial<RangeValue> | undefined;
       if (!value || typeof value !== 'object') continue;
       ranges[key] = { min: numberOrNull(value.min), max: numberOrNull(value.max) };
     }
@@ -42,13 +56,13 @@ function parseRanges(raw) {
   return ranges;
 }
 
-export function parseViewState(params) {
+export function parseViewState(params: URLSearchParams): ViewState {
   const per = Number(params.get('per'));
   const page = Number(params.get('page'));
   const sort = params.get('sort');
   return {
     q: params.get('q') || '',
-    sort: SORTS.has(sort) ? sort : 'desc',
+    sort: sort === 'asc' ? 'asc' : 'desc',
     seen: parseSeen(params),
     ioc: params.get('ioc') === '1',
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 1,
@@ -56,19 +70,21 @@ export function parseViewState(params) {
     types: (params.get('types') || '').split(',').map((type) => type.trim()).filter(Boolean),
     from: params.get('from') || null,
     to: params.get('to') || null,
-    span: SPANS.has(params.get('span')) ? params.get('span') : null,
+    span: SPANS.has(params.get('span') as string) ? params.get('span') : null,
     win: parseWindow(params.get('win')),
     ranges: parseRanges(params.get('rf')),
   };
 }
 
-export function serializeViewState(state) {
+type LooseViewState = Partial<Omit<ViewState, 'sort'>> & { sort?: string };
+
+export function serializeViewState(state: LooseViewState) {
   const params = new URLSearchParams();
   if (state.q) params.set('q', state.q);
   if (state.sort && state.sort !== 'desc') params.set('sort', state.sort);
   if (state.seen != null) params.set('seen', String(state.seen));
   if (state.ioc) params.set('ioc', '1');
-  if (state.page > 1) params.set('page', String(state.page));
+  if (state.page && state.page > 1) params.set('page', String(state.page));
   if (state.per && state.per !== 15) params.set('per', String(state.per));
   if (state.types?.length) params.set('types', state.types.join(','));
   if (state.from) params.set('from', state.from);
@@ -82,6 +98,6 @@ export function serializeViewState(state) {
   return params;
 }
 
-export function viewStatesEqual(left, right) {
+export function viewStatesEqual(left: LooseViewState, right: LooseViewState) {
   return serializeViewState(left).toString() === serializeViewState(right).toString();
 }

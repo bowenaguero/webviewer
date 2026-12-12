@@ -1,4 +1,26 @@
-const FIELD_GROUPS = {
+import type { EventType, HistoryRow } from './types';
+
+interface ArtifactField {
+  key: string;
+  label: string;
+  mono?: boolean;
+  secondary?: boolean;
+  flag?: boolean;
+  list?: boolean;
+  onlyWhenSet?: boolean;
+}
+
+export interface ArtifactDetail {
+  label: string;
+  value: string;
+  mono: boolean;
+  secondary?: boolean;
+  flag?: boolean;
+}
+
+type Item = Partial<HistoryRow> | null | undefined;
+
+const FIELD_GROUPS: Record<string, ArtifactField[]> = {
   Login: [
     { key: 'signonRealm', label: 'Saved for' },
     { key: 'timesUsed', label: 'Times used' },
@@ -31,22 +53,22 @@ const FIELD_GROUPS = {
   ],
 };
 
-export const ARTIFACT_TYPES = Object.keys(FIELD_GROUPS);
+export const ARTIFACT_TYPES = Object.keys(FIELD_GROUPS) as EventType[];
 
-export function isArtifact(item) {
-  return ARTIFACT_TYPES.includes(item?.eventType);
+export function isArtifact(item: Item) {
+  return ARTIFACT_TYPES.includes(item?.eventType as EventType);
 }
 
-function formatValue(field, value) {
+function formatValue(field: ArtifactField, value: unknown) {
   if (field.flag) return value ? 'Yes' : 'No';
   if (field.list) return Array.isArray(value) ? value.join(', ') : '';
   return value == null ? '' : String(value);
 }
 
-export function artifactFields(item) {
+export function artifactFields(item: Item): ArtifactDetail[] {
   const extra = item?.additionalFields || {};
-  const fields = [];
-  for (const field of FIELD_GROUPS[item?.eventType] || []) {
+  const fields: ArtifactDetail[] = [];
+  for (const field of FIELD_GROUPS[item?.eventType as string] || []) {
     const raw = extra[field.key];
     if (raw == null || raw === '' || (field.onlyWhenSet && !raw)) continue;
     const value = formatValue(field, raw);
@@ -62,11 +84,11 @@ export function artifactFields(item) {
   return fields;
 }
 
-export function rowTarget(item) {
+export function rowTarget(item: Item) {
   return item?.url || item?.eventEntity || '';
 }
 
-export function rowTitle(item) {
+export function rowTitle(item: Item) {
   if (item?.fileName || item?.title) return item.fileName || item.title;
   if (item?.eventType === 'Login' && item.additionalFields?.neverSave) return 'Never save for this site';
   return 'Untitled';
