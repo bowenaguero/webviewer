@@ -5,6 +5,7 @@ import { CloseButton } from '@/components/ui/close-button';
 import TrackProgress from '@/components/fileupload/TrackProgress';
 import { cn } from '@/lib/utils';
 import db from '@/lib/db';
+import { clearAnnotations } from '@/lib/annotations-store';
 import { Trash2 } from 'lucide-react';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { useRouter } from 'next/navigation';
@@ -61,7 +62,7 @@ export default function WipeDataButton({
     setClearing(true);
     try {
       await paintFrame();
-      await Promise.all([db.history.clear(), db.summary.clear(), db.index.clear()]);
+      await Promise.all([db.history.clear(), db.summary.clear(), db.index.clear(), clearAnnotations()]);
     } catch (error) {
       console.error(error);
       clearingRef.current = false;
@@ -107,7 +108,7 @@ export default function WipeDataButton({
           Start over?
         </h2>
         <p id="wipe-description" className="mt-2 text-sm text-gray-400">
-          This removes the parsed history stored in this browser.
+          This removes the parsed history, pins, tags and notes stored in this browser. Export a findings report first to keep them.
         </p>
         {clearing && (
           <div ref={statusRef} tabIndex={-1} className="mt-4 outline-none">

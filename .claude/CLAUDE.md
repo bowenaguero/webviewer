@@ -49,6 +49,7 @@ public/                 # Static assets, compiled worker
 - `lib/history-index.ts` - Column index built during import (time-sorted typed arrays plus deduplicated text entries)
 - `lib/browser-parser/extensions.ts` - Chromium `Secure Preferences` and Firefox `extensions.json` rows
 - `lib/artifacts.ts` / `lib/send-to.ts` - detail fields for Login, Cookie, Form, Extension rows; Send to providers
+- `lib/annotations.ts` / `lib/annotations-store.ts` - Pins, tags and notes, keyed by event type + time + target so they survive re-imports; findings report. Dexie `annotations` table
 - `lib/history-index-query.ts` - Filters, paging, and summaries over the column index
 - `workers/history-query/index.ts` - Query worker. Loads the stored index once, reads only the visible rows by id
 
@@ -152,7 +153,7 @@ npm run build        # Production build (builds worker first)
 npm run build:worker # Build web worker only
 npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit
-npm run test:run     # Unit tests (251 tests)
+npm run test:run     # Unit tests (264 tests)
 npm run test:e2e     # E2E tests (Playwright)
 node scripts/generate-large-history.mjs --rows 3000000 --years 4 --out tmp/history-3m.db
 node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://localhost:3000

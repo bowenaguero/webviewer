@@ -1,4 +1,5 @@
 import { DEFAULT_RANGE_FILTERS, type RangeFilters, type RangeValue } from '../config/filters';
+import { parseMark } from './annotations';
 import { type TimelineWindow, parseWindow, serializeWindow } from './timeline';
 
 export interface ViewState {
@@ -6,6 +7,7 @@ export interface ViewState {
   sort: 'asc' | 'desc';
   seen: number | null;
   ioc: boolean;
+  mark: string;
   page: number;
   per: number;
   types: string[];
@@ -65,6 +67,7 @@ export function parseViewState(params: URLSearchParams): ViewState {
     sort: sort === 'asc' ? 'asc' : 'desc',
     seen: parseSeen(params),
     ioc: params.get('ioc') === '1',
+    mark: parseMark(params.get('mark')),
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 1,
     per: PAGE_SIZES.has(per) ? per : 15,
     types: (params.get('types') || '').split(',').map((type) => type.trim()).filter(Boolean),
@@ -84,6 +87,7 @@ export function serializeViewState(state: LooseViewState) {
   if (state.sort && state.sort !== 'desc') params.set('sort', state.sort);
   if (state.seen != null) params.set('seen', String(state.seen));
   if (state.ioc) params.set('ioc', '1');
+  if (state.mark) params.set('mark', state.mark);
   if (state.page && state.page > 1) params.set('page', String(state.page));
   if (state.per && state.per !== 15) params.set('per', String(state.per));
   if (state.types?.length) params.set('types', state.types.join(','));

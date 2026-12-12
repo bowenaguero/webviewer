@@ -402,6 +402,19 @@
     return { meta: { version, stamp, count, types, browsers }, columns, entries };
   }
 
+  // lib/annotations.ts
+  function annotationIdentity(row) {
+    return row.url || row.eventEntity || row.fileName || "";
+  }
+  function parseAnnotationKey(key) {
+    const first = key.indexOf("|");
+    const second = key.indexOf("|", first + 1);
+    if (first < 0 || second < 0) return null;
+    const time = Number(key.slice(first + 1, second));
+    if (!Number.isFinite(time)) return null;
+    return { type: key.slice(0, first), time, identity: key.slice(second + 1) };
+  }
+
   // lib/history-index-query.ts
   function lowerBound(values, target) {
     let low = 0;
@@ -455,6 +468,20 @@
     }
     return active;
   }
+  function markedPositions(index, keys) {
+    const { visitTime, type, entry } = index.columns;
+    const marked = /* @__PURE__ */ new Set();
+    for (const key of keys) {
+      const parsed = parseAnnotationKey(key);
+      if (!parsed) continue;
+      const end = upperBound(visitTime, parsed.time);
+      for (let i = lowerBound(visitTime, parsed.time); i < end; i += 1) {
+        if (index.meta.types[type[i]] !== parsed.type) continue;
+        if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) marked.add(i);
+      }
+    }
+    return marked;
+  }
   function matchPositions(index, criteria, flags) {
     const { visitTime, type, entry } = index.columns;
     let low = 0;
@@ -467,11 +494,13 @@
     const maxSeen = seenMax(criteria);
     const seenValues = index.columns.domain_count;
     const ranges = activeRanges(index, criteria.ranges);
+    const marked = criteria.marks ? markedPositions(index, criteria.marks) : null;
     const out = new Uint32Array(Math.max(high - low, 0));
     let size = 0;
     for (let i = low; i < high; i += 1) {
       if (mask && !mask[type[i]]) continue;
       if (flags && !flags[entry[i]]) continue;
+      if (marked && !marked.has(i)) continue;
       if (maxSeen != null && seenValues[i] > maxSeen) continue;
       let inRange = true;
       for (const range of ranges) {

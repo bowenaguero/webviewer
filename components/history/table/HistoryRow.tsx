@@ -7,8 +7,10 @@ import { formatTimestamp } from '@/lib/time';
 import { rowTarget, rowTitle } from '@/lib/artifacts';
 import { CELL_CHARS, TIP_CHARS, clip } from '@/lib/clip';
 import { useIocMatch } from '@/hooks/useIocs';
+import { useAnnotation } from '@/hooks/useAnnotations';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IocBadge } from '../ioc';
+import { NoteBadge } from '../notes';
 import { useDensity } from '../useDensity';
 import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
@@ -28,6 +30,7 @@ const HistoryRow = memo(function HistoryRow({
   const { search, timeZone } = useHistoryFilters();
   const { density } = useDensity();
   const iocHit = useIocMatch(item);
+  const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
   const pad = density === 'comfortable' ? 'py-2.5' : 'py-1.5';
@@ -94,6 +97,7 @@ const HistoryRow = memo(function HistoryRow({
               title={clip(target, TIP_CHARS)}
               className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
             />
+            <NoteBadge annotation={annotation} />
             <IocBadge hit={iocHit} />
           </div>
         </TableCell>

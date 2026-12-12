@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 
 import type { IndexRecord } from './history-index';
+import type { Annotation } from './annotations';
 import type { IocRecord } from './ioc/store';
 import type { SummaryRecord } from './upload-summary';
 import type { HistoryRow } from './types';
@@ -10,6 +11,7 @@ type HistoryDatabase = Dexie & {
   summary: Table<SummaryRecord, string>;
   iocs: Table<IocRecord, string>;
   index: Table<IndexRecord, string>;
+  annotations: Table<Annotation, string>;
 };
 
 const indexedDb = new Dexie('browserHistory') as HistoryDatabase;
@@ -73,6 +75,16 @@ indexedDb.version(8).stores({
   summary: 'id',
   iocs: 'id',
   index: 'id',
+});
+
+// Version 9 keeps the user's pins, tags and notes. They are keyed by the event,
+// not the row id, so they stay valid when a file is imported again.
+indexedDb.version(9).stores({
+  history: '++id, url, visitTime, visitId',
+  summary: 'id',
+  iocs: 'id',
+  index: 'id',
+  annotations: 'key',
 });
 
 if (typeof indexedDB !== 'undefined') {
