@@ -1,17 +1,14 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChartColumn, ChevronDown, ChevronUp } from 'lucide-react';
 import { GeistMono } from 'geist/font/mono';
 import { useTimeline } from '@/hooks';
 import {
   bucketLabel,
   bucketRange,
-  busiestBucket,
   formatMoment,
-  formatSpan,
   formatWindow,
-  longestGap,
 } from '@/lib/timeline';
 import { useHistoryFilters } from '../context/HistoryContext';
 
@@ -27,31 +24,6 @@ function countLabel(count) {
   return `${count.toLocaleString()} ${count === 1 ? 'event' : 'events'}`;
 }
 
-function Details({ timeline, zone, zoneLabel }) {
-  const busiest = useMemo(() => busiestBucket(timeline), [timeline]);
-  const gap = useMemo(() => longestGap(timeline), [timeline]);
-  const rows = [
-    ['Each bar', formatSpan(timeline.bucketMs)],
-    ['Times shown in', zoneLabel],
-  ];
-  if (busiest) {
-    rows.push(['Busiest', `${bucketLabel(timeline, busiest.index, zone)} (${countLabel(busiest.count)})`]);
-  }
-  if (gap) {
-    rows.push(['Longest quiet gap (shaded)', `${formatSpan(gap.length * timeline.bucketMs)}, from ${bucketLabel(timeline, gap.index, zone).split(' – ')[0]}`]);
-  }
-  return (
-    <dl id="timeline-details" data-timeline-details className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm leading-5">
-      {rows.map(([term, value]) => (
-        <div key={term} className="contents">
-          <dt className="text-gray-400">{term}</dt>
-          <dd className="text-gray-100">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 function Chart({ timeline, zone, onSelect }) {
   const chartRef = useRef(null);
   const [anchor, setAnchor] = useState(null);
@@ -63,7 +35,6 @@ function Chart({ timeline, zone, onSelect }) {
   const [focused, setFocused] = useState(false);
   const count = timeline.counts.length;
   const max = Math.max(...timeline.counts, 1);
-  const gap = useMemo(() => longestGap(timeline), [timeline]);
   const selecting = anchor != null && head != null;
   const lo = selecting ? Math.min(anchor, head) : null;
   const hi = selecting ? Math.max(anchor, head) : null;
@@ -153,7 +124,6 @@ function Chart({ timeline, zone, onSelect }) {
   };
 
   const inSelection = (index) => (selecting ? index >= lo && index <= hi : false);
-  const inGap = (index) => gap && index >= gap.index && index < gap.index + gap.length;
   const keyboardMark = focused && !selecting ? cursor : null;
 
   return (
@@ -189,7 +159,7 @@ function Chart({ timeline, zone, onSelect }) {
             <div
               key={index}
               aria-hidden="true"
-              className={`flex h-full min-w-0 flex-1 items-end ${inGap(index) ? 'bg-white/[0.06]' : ''} ${selected ? 'bg-white/15' : ''} ${marked ? 'outline outline-1 -outline-offset-1 outline-[#d4d4d8]/60' : ''}`}
+              className={`flex h-full min-w-0 flex-1 items-end ${selected ? 'bg-white/15' : ''} ${marked ? 'outline outline-1 -outline-offset-1 outline-[#d4d4d8]/60' : ''}`}
             >
               <div
                 className={`w-full rounded-t-[1px] ${value ? (dimmed ? 'bg-gray-500' : 'bg-gray-100') : 'bg-gray-500'}`}
@@ -219,10 +189,8 @@ function Chart({ timeline, zone, onSelect }) {
 
 export default function Timeline() {
   const [open, setOpen] = useState(true);
-  const [showDetails, setShowDetails] = useState(false);
   const { timeZone, setTimeWindow } = useHistoryFilters();
   const { timeline, loading } = useTimeline(open);
-  const zoneLabel = timeZone === 'local' ? 'your local time' : 'UTC';
   const hasChart = timeline.counts.length > 0;
   const Chevron = open ? ChevronUp : ChevronDown;
 
@@ -234,11 +202,6 @@ export default function Timeline() {
             <ChartColumn className="size-4 self-center text-gray-300" aria-hidden="true" />
             Activity over time
           </h2>
-          {hasChart && (
-            <span className="text-sm tabular-nums text-gray-400" data-timeline-total>
-              {countLabel(timeline.total)}
-            </span>
-          )}
         </div>
         <button
           type="button"
@@ -261,21 +224,6 @@ export default function Timeline() {
             </p>
           )}
         </div>
-        {hasChart && (
-          <>
-            <button
-              type="button"
-              aria-expanded={showDetails}
-              aria-controls="timeline-details"
-              onClick={() => setShowDetails((value) => !value)}
-              className="mt-1 inline-flex h-11 items-center gap-1 rounded-md pr-2 text-sm text-gray-300 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-8"
-            >
-              {showDetails ? <ChevronUp className="size-4" aria-hidden="true" /> : <ChevronDown className="size-4" aria-hidden="true" />}
-              Details
-            </button>
-            {showDetails && <Details timeline={timeline} zone={timeZone} zoneLabel={zoneLabel} />}
-          </>
-        )}
       </div>
     </section>
   );
