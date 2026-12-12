@@ -2,6 +2,7 @@
 
 import { memo, useCallback } from 'react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
+import type { ControlSize } from './Segmented';
 import { calendarDayKey, matchingPreset, presetRange } from '@/lib/time';
 
 const PRESETS = [
@@ -11,7 +12,7 @@ const PRESETS = [
   { id: 'all', label: 'All', title: 'Show every date in this file' },
 ];
 
-const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }) {
+const DateRangePicker = memo(function DateRangePicker({ size = 'touch' }: { size?: ControlSize }) {
   const { dateRange } = useHistoryData();
   const { startDate, endDate, setDateBounds } = useHistoryFilters();
   const fromKey = calendarDayKey(startDate) || '';

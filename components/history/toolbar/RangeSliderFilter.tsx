@@ -3,13 +3,25 @@
 import { memo, useCallback } from 'react';
 import { Slider } from '../../ui/slider';
 
-const RangeSliderFilter = memo(function RangeSliderFilter({ label, bounds, value, isActive, onChange }) {
+const RangeSliderFilter = memo(function RangeSliderFilter({
+  label,
+  bounds,
+  value,
+  isActive,
+  onChange,
+}: {
+  label: string;
+  bounds: { min: number; max: number };
+  value: [number, number];
+  isActive: boolean;
+  onChange: (value: [number, number]) => void;
+}) {
   const handleInputChange = useCallback(
-    (index, inputValue) => {
+    (index: number, inputValue: string) => {
       const num = parseInt(inputValue, 10);
       if (isNaN(num)) return;
       const clamped = Math.max(bounds.min, Math.min(bounds.max, num));
-      const newValue = [...value];
+      const newValue: [number, number] = [...value];
       newValue[index] = clamped;
       if (index === 0 && clamped > value[1]) newValue[1] = clamped;
       if (index === 1 && clamped < value[0]) newValue[0] = clamped;

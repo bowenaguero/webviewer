@@ -1,7 +1,7 @@
 'use client';
 
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useHistoryData,
   useHistoryFilters,
@@ -11,6 +11,7 @@ import { Button } from '../../ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { Eye, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import EventTypeFilter from './EventTypeFilter';
+import type { ControlSize } from './Segmented';
 import SeenOnceSwitch from './SeenOnceSwitch';
 
 const SHEET_ID = 'mobile-filters';
@@ -18,7 +19,7 @@ const SHEET_ID = 'mobile-filters';
 export const menuTriggerClass =
   'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[#d4d4d8] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-9';
 
-function Section({ title, children }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-sm font-medium text-[#f4f4f5]">{title}</h3>
@@ -27,7 +28,7 @@ function Section({ title, children }) {
   );
 }
 
-function FilterBadge({ count }) {
+function FilterBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
     <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f3f4a] px-1.5 text-xs tabular-nums text-white">
@@ -41,7 +42,7 @@ function useActiveFilterCount() {
   return (filteredEventTypes.value || []).length + (seen != null ? 1 : 0);
 }
 
-const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
+const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'desktop' | 'mobile' | 'sheet' }) {
   const { eventTypes, totalCount } = useHistoryData();
   const {
     filteredEventTypes,
@@ -133,7 +134,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
               </Button>
               <CloseButton
                 label="Close filters"
-                onClick={() => closeDialog(document.getElementById(SHEET_ID))}
+                onClick={() => closeDialog(document.getElementById(SHEET_ID) as HTMLDialogElement)}
               />
             </div>
           </div>
@@ -150,7 +151,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
           <Button
             type="button"
             className="h-11 w-full bg-[#f4f4f5] text-[#16161a] hover:bg-white"
-            onClick={() => closeDialog(document.getElementById(SHEET_ID))}
+            onClick={() => closeDialog(document.getElementById(SHEET_ID) as HTMLDialogElement)}
           >
             <Eye className="size-4" aria-hidden="true" />
             {`Show ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`}
@@ -194,7 +195,17 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }) {
   );
 });
 
-function FilterSections({ eventTypes, selectedTypes, onToggle, size }) {
+function FilterSections({
+  eventTypes,
+  selectedTypes,
+  onToggle,
+  size,
+}: {
+  eventTypes: string[];
+  selectedTypes: string[];
+  onToggle: (type: string) => void;
+  size: ControlSize;
+}) {
   return (
     <div className="flex flex-col gap-4">
       <Section title="Event type">

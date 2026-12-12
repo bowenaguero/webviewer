@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { SendToLink } from '@/lib/send-to';
 import { ExternalLink, Radar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
@@ -14,8 +15,8 @@ import {
 
 const BUTTON_CLASS = 'size-11 shrink-0 text-gray-100 md:size-8';
 
-export default function LookUp({ links, value }) {
-  const [container, setContainer] = useState(null);
+export default function LookUp({ links, value }: { links?: SendToLink[]; value: string }) {
+  const [container, setContainer] = useState<HTMLElement | null>(null);
   if (!links?.length) return null;
 
   if (links.length === 1) {

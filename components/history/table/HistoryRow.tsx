@@ -13,8 +13,17 @@ import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
+import type { HistoryRow as HistoryRowData } from '@/lib/types';
 
-const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
+const HistoryRow = memo(function HistoryRow({
+  item,
+  tabbable,
+  onRowFocus,
+}: {
+  item: HistoryRowData;
+  tabbable: boolean;
+  onRowFocus: () => void;
+}) {
   const { search, timeZone } = useHistoryFilters();
   const { density } = useDensity();
   const iocHit = useIocMatch(item);
@@ -57,7 +66,7 @@ const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
         aria-expanded={open}
         onFocus={onRowFocus}
         onClick={(event) => {
-          if (event.target.closest('button, a, input, [role="menuitem"]')) return;
+          if ((event.target as Element).closest('button, a, input, [role="menuitem"]')) return;
           toggle();
         }}
         onKeyDown={onKeyDown}

@@ -223,7 +223,7 @@ export default function HelpMenu({ appearance = 'button' }: { appearance?: 'butt
           </p>
           <h4 className="mt-6 text-base font-semibold text-gray-50">Where it is on your system</h4>
           <div className="mt-3">
-            <Segmented
+            <Segmented<string>
               label="Operating system"
               size="touch"
               value={os}
