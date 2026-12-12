@@ -109,7 +109,7 @@ describe('createMatcher', () => {
   });
 
   it('matches a URL at a path boundary, ignoring scheme and query', () => {
-    const row = (url, domain) => ({ url, domain });
+    const row = (url: string, domain: string) => ({ url, domain });
     expect(matcher.match(row('http://bad.example/drop', 'bad.example'))?.kind).toBe('url');
     expect(matcher.match(row('https://bad.example/drop/a.exe?x=1', 'bad.example'))?.kind).toBe('url');
     expect(matcher.match(row('https://bad.example/dropper', 'bad.example'))).toBeNull();

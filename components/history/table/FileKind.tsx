@@ -2,7 +2,7 @@ import { GeistMono } from 'geist/font/mono';
 import { fileKind } from '@/lib/file-types';
 import { Chip } from './DetailParts';
 
-export default function FileKind({ ext }) {
+export default function FileKind({ ext }: { ext?: string | null }) {
   const kind = fileKind(ext);
   if (!kind) return null;
   const tone = kind.runs ? 'border-amber-300/50 text-amber-100' : undefined;

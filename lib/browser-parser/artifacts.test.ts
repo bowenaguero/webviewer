@@ -30,23 +30,23 @@ describe('Chromium Login Data', () => {
     expect(rows).toHaveLength(4);
     expect(estimate).toBe(4);
     const portal = rows.find((row) => row.title === 'ap-clerk');
-    expect(portal.eventType).toBe('Login');
-    expect(portal.url).toBe('https://example.com/invoice-portal');
-    expect(portal.domain).toBe('example.com');
-    expect(portal.eventEntity).toBe('ap-clerk');
-    expect(portal.additionalFields.formAction).toBe('https://example.com/invoice-portal/sign-in');
-    expect(portal.additionalFields.created).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
-    expect(portal.additionalFields.timesUsed).toBe(2);
+    expect(portal!.eventType).toBe('Login');
+    expect(portal!.url).toBe('https://example.com/invoice-portal');
+    expect(portal!.domain).toBe('example.com');
+    expect(portal!.eventEntity).toBe('ap-clerk');
+    expect(portal!.additionalFields.formAction).toBe('https://example.com/invoice-portal/sign-in');
+    expect(portal!.additionalFields.created).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+    expect(portal!.additionalFields.timesUsed).toBe(2);
   });
 
   it('orders a login by when it was last used', () => {
     const portal = rows.find((row) => row.title === 'ap-clerk');
-    expect(new Date(portal.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
+    expect(new Date(portal!.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
   });
 
   it('marks a site the user chose never to save', () => {
     const never = rows.find((row) => row.url === 'https://www.bbc.com/');
-    expect(never.additionalFields.neverSave).toBe(1);
+    expect(never!.additionalFields.neverSave).toBe(1);
   });
 
   it('never carries a password', () => {
@@ -61,25 +61,25 @@ describe('Chromium Cookies', () => {
 
   it('builds a URL from the host, scheme, and path', () => {
     const sid = rows.find((row) => row.title === 'portal_sid');
-    expect(sid.eventType).toBe('Cookie');
-    expect(sid.url).toBe('https://example.com/');
-    expect(sid.domain).toBe('example.com');
+    expect(sid!.eventType).toBe('Cookie');
+    expect(sid!.url).toBe('https://example.com/');
+    expect(sid!.domain).toBe('example.com');
     const ref = rows.find((row) => row.title === 'invoice_ref');
-    expect(ref.url).toBe('https://example.com/invoice-portal');
+    expect(ref!.url).toBe('https://example.com/invoice-portal');
   });
 
   it('keeps flags and expiry, and drops the value', () => {
     const sid = rows.find((row) => row.title === 'portal_sid');
-    expect(sid.additionalFields).toMatchObject({ secure: 1, httpOnly: 1, sameSite: 'Lax', persistent: 1 });
-    expect(sid.additionalFields.expires).toMatch(/^\d{4}-/);
+    expect(sid!.additionalFields).toMatchObject({ secure: 1, httpOnly: 1, sameSite: 'Lax', persistent: 1 });
+    expect(sid!.additionalFields.expires).toMatch(/^\d{4}-/);
     const session = rows.find((row) => row.title === 'invoice_ref');
-    expect(session.additionalFields.expires).toBeNull();
+    expect(session!.additionalFields.expires).toBeNull();
     expect(rows.every((row) => !('value' in row.additionalFields) && !('encrypted_value' in row.additionalFields))).toBe(true);
   });
 
   it('uses the creation time', () => {
     const sid = rows.find((row) => row.title === 'portal_sid');
-    expect(new Date(sid.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
+    expect(new Date(sid!.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
   });
 });
 
@@ -89,11 +89,11 @@ describe('Chromium Web Data form history', () => {
   it('turns each remembered field into a Form row', () => {
     expect(rows).toHaveLength(4);
     const invoice = rows.find((row) => row.title === 'invoice_number');
-    expect(invoice.eventType).toBe('Form');
-    expect(invoice.eventEntity).toBe('INV-20418');
-    expect(invoice.additionalFields.timesUsed).toBe(3);
-    expect(invoice.url).toBeUndefined();
-    expect(new Date(invoice.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
+    expect(invoice!.eventType).toBe('Form');
+    expect(invoice!.eventEntity).toBe('INV-20418');
+    expect(invoice!.additionalFields.timesUsed).toBe(3);
+    expect(invoice!.url).toBeUndefined();
+    expect(new Date(invoice!.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
   });
 });
 
@@ -102,11 +102,11 @@ describe('Firefox cookies and form history', () => {
     const { rows } = rowsFrom('firefox-cookies.sqlite');
     expect(rows).toHaveLength(3);
     const sid = rows.find((row) => row.title === 'portal_sid');
-    expect(sid.browser).toBe('Firefox');
-    expect(sid.url).toBe('https://example.com/');
-    expect(sid.additionalFields.sameSite).toBe('Lax');
-    expect(new Date(sid.additionalFields.expires as string).getUTCFullYear()).toBeGreaterThanOrEqual(2026);
-    expect(sid.additionalFields).not.toHaveProperty('value');
+    expect(sid!.browser).toBe('Firefox');
+    expect(sid!.url).toBe('https://example.com/');
+    expect(sid!.additionalFields.sameSite).toBe('Lax');
+    expect(new Date(sid!.additionalFields.expires as string).getUTCFullYear()).toBeGreaterThanOrEqual(2026);
+    expect(sid!.additionalFields).not.toHaveProperty('value');
   });
 
   it('reads form history', () => {
@@ -114,8 +114,8 @@ describe('Firefox cookies and form history', () => {
     expect(rows).toHaveLength(3);
     const company = rows.find((row) => row.title === 'company');
     expect(company).toMatchObject({ eventType: 'Form', eventEntity: 'Example Supply Co', browser: 'Firefox' });
-    expect(company.additionalFields.timesUsed).toBe(2);
-    expect(new Date(company.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
+    expect(company!.additionalFields.timesUsed).toBe(2);
+    expect(new Date(company!.visitTime).toISOString().slice(0, 10)).toBe('2026-01-10');
   });
 });
 
@@ -134,16 +134,16 @@ describe('extension lists', () => {
     expect(rows.map((row) => row.title).sort()).toEqual(['Invoice Helper', 'Page Notes', 'Tab Saver']);
     const helper = rows.find((row) => row.title === 'Invoice Helper');
     expect(helper).toMatchObject({ eventType: 'Extension', browser: 'Chrome', eventEntity: 'cdefghijklmnopabcdefghijklmnopab' });
-    expect(helper.additionalFields).toMatchObject({
+    expect(helper!.additionalFields).toMatchObject({
       version: '0.3.0',
       status: 'Enabled',
       source: 'Unpacked (developer mode)',
       permissions: ['cookies', 'webRequest', 'storage'],
       hosts: ['https://example.com/*', 'https://www.example.com/*'],
     });
-    expect(helper.url).toBeUndefined();
-    expect(new Date(helper.visitTime).toISOString().slice(0, 10)).toBe('2026-01-11');
-    expect(rows.find((row) => row.title === 'Page Notes').additionalFields.source).toBe('Web Store');
+    expect(helper!.url).toBeUndefined();
+    expect(new Date(helper!.visitTime).toISOString().slice(0, 10)).toBe('2026-01-11');
+    expect(rows.find((row) => row.title === 'Page Notes')!.additionalFields!.source).toBe('Web Store');
   });
 
   it('labels an Edge profile from its update URL', () => {
@@ -162,7 +162,7 @@ describe('extension lists', () => {
     const data = { extensions: { settings: { abc: { manifest: { name: '__MSG_appName__' }, state: 0, location: 1 } } } };
     const [row] = extensionRows(data);
     expect(row.title).toBe('abc');
-    expect(row.additionalFields.status).toBe('Disabled');
+    expect(row.additionalFields!.status).toBe('Disabled');
     expect(row.visitTime).toBe(0);
   });
 
@@ -172,10 +172,10 @@ describe('extension lists', () => {
     const rows = extensionRows(data);
     expect(rows).toHaveLength(3);
     const temp = rows.find((row) => row.title === 'Invoice Helper');
-    expect(temp.browser).toBe('Firefox');
-    expect(temp.additionalFields.source).toBe('Loaded temporarily');
-    expect(temp.additionalFields.permissions).toEqual(['cookies', 'webRequest']);
-    expect(new Date(temp.visitTime).toISOString().slice(0, 10)).toBe('2026-01-11');
+    expect(temp!.browser).toBe('Firefox');
+    expect(temp!.additionalFields!.source).toBe('Loaded temporarily');
+    expect(temp!.additionalFields!.permissions).toEqual(['cookies', 'webRequest']);
+    expect(new Date(temp!.visitTime).toISOString().slice(0, 10)).toBe('2026-01-11');
   });
 
   it('returns nothing for other JSON', () => {

@@ -2,9 +2,10 @@
 
 import { IconTooltip } from '@/components/ui/close-button';
 import { FaChrome, FaEdge, FaFirefox, FaGlobe, FaOpera, FaSafari } from 'react-icons/fa';
+import type { IconType } from 'react-icons';
 import { SiBrave, SiVivaldi } from 'react-icons/si';
 
-const ICONS = {
+const ICONS: Record<string, IconType> = {
   chrome: FaChrome,
   edge: FaEdge,
   firefox: FaFirefox,

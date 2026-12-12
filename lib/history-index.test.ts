@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMatcher } from './ioc';
-import { createIndexBuilder, indexFromRecords, indexRecords, mergeIndexes } from './history-index';
+import { type HistoryIndex, createIndexBuilder, indexFromRecords, indexRecords, mergeIndexes } from './history-index';
 import {
   countFlagged,
   entryFlags,
@@ -10,11 +10,13 @@ import {
   summarizeIndex,
 } from './history-index-query';
 import { rowMatches } from './history-query';
+import type { Criteria } from './history-query';
+import type { LooseRow } from './types';
 import { buildIndexTimeline, buildTimeline } from './timeline';
 
 const HOUR = 3600000;
 
-function makeRows(count) {
+function makeRows(count: number) {
   return Array.from({ length: count }, (_, i) => {
     const download = i % 25 === 0;
     const page = i % 40;
@@ -40,20 +42,20 @@ function makeRows(count) {
   });
 }
 
-function buildIndex(rows) {
+function buildIndex(rows: LooseRow[]) {
   const builder = createIndexBuilder();
-  for (const row of rows) builder.add(row, row.id);
+  for (const row of rows) builder.add(row, row.id as number);
   return builder.finish('stamp');
 }
 
-function expectedIds(rows, criteria) {
+function expectedIds(rows: LooseRow[], criteria: Criteria) {
   return rows
     .filter((row) => rowMatches({ ...row }, { ...criteria }))
-    .map((row) => row.id)
+    .map((row) => row.id as number)
     .sort((a, b) => a - b);
 }
 
-function indexedIds(index, criteria) {
+function indexedIds(index: HistoryIndex, criteria: Criteria) {
   const positions = matchPositions(index, criteria, entryFlags(index, criteria));
   return [...positions].map((position) => index.columns.ids[position]).sort((a, b) => a - b);
 }
@@ -114,8 +116,8 @@ describe('column index', () => {
 
   it('survives a round trip through stored records', () => {
     const restored = indexFromRecords(indexRecords(index));
-    expect(restored.meta).toEqual(index.meta);
-    expect(indexedIds(restored, { q: 'invoice' })).toEqual(indexedIds(index, { q: 'invoice' }));
+    expect(restored!.meta).toEqual(index.meta);
+    expect(indexedIds(restored!, { q: 'invoice' })).toEqual(indexedIds(index, { q: 'invoice' }));
     expect(indexFromRecords([])).toBeNull();
   });
 
@@ -167,11 +169,11 @@ describe('merging an added file', () => {
   it('summarizes both files', () => {
     const summary = summarizeIndex(merged);
     expect(summary.total).toBe(390);
-    expect(summary.eventTypes.find((entry) => entry.type === 'Form').count).toBe(30);
+    expect(summary.eventTypes.find((entry) => entry.type === 'Form')!.count).toBe(30);
   });
 
   it('survives a round trip through stored records', () => {
     const restored = indexFromRecords(indexRecords(merged));
-    expect(indexedIds(restored, { types: ['Form'] })).toEqual(expectedIds(combined, { types: ['Form'] }));
+    expect(indexedIds(restored!, { types: ['Form'] })).toEqual(expectedIds(combined, { types: ['Form'] }));
   });
 });

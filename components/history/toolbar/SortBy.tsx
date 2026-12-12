@@ -4,7 +4,7 @@ import { memo } from 'react';
 import Segmented from './Segmented';
 import type { ControlSize } from './Segmented';
 
-const OPTIONS = [
+const OPTIONS: { id: 'desc' | 'asc'; label: string; title: string }[] = [
   { id: 'desc', label: 'Newest', title: 'Newest first' },
   { id: 'asc', label: 'Oldest', title: 'Oldest first' },
 ];

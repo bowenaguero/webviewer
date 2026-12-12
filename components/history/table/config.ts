@@ -1,3 +1,5 @@
+import type { HistoryRow } from '@/lib/types';
+
 // Time and type keep a fixed width so a full timestamp never runs under the
 // type badge. Title keeps a share and URL takes whatever is left.
 export const COL_WIDTHS = {
@@ -7,26 +9,32 @@ export const COL_WIDTHS = {
   title: 'w-[28%]',
 };
 
+interface CopyType {
+  label: string;
+  getValue: (event: HistoryRow) => string;
+  description: string;
+}
+
 // Copy action configurations for ActionsMenu
-export const COPY_TYPES = {
+export const COPY_TYPES: Record<string, CopyType> = {
   event: {
     label: 'event JSON',
-    getValue: (event) => JSON.stringify(event),
+    getValue: (event: HistoryRow) => JSON.stringify(event),
     description: 'Event copied to clipboard',
   },
   url: {
     label: 'URL',
-    getValue: (event) => event.url,
+    getValue: (event: HistoryRow) => event.url ?? '',
     description: 'URL copied to clipboard',
   },
   domain: {
     label: 'host',
-    getValue: (event) => event.domain,
+    getValue: (event: HistoryRow) => event.domain ?? '',
     description: 'Domain copied to clipboard',
   },
   path: {
     label: 'File path',
-    getValue: (event) => event.filePath || '',
+    getValue: (event: HistoryRow) => event.filePath || '',
     description: 'File path copied to clipboard',
   },
 };

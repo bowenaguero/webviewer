@@ -12,7 +12,7 @@ const PRESETS = [
   { id: 'all', label: 'All' },
 ];
 
-function rangeLabel(span, startDate, endDate, timeWindow) {
+function rangeLabel(span: string | null, startDate: Date | null, endDate: Date | null, timeWindow: unknown) {
   if (timeWindow) return 'Time range';
   if (span === '24h' || span === '7d' || span === '30d') return span;
   if (span === 'custom') {
@@ -31,7 +31,7 @@ export default function RangeMenu() {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
@@ -40,18 +40,18 @@ export default function RangeMenu() {
   const fromKey = calendarDayKey(startDate) || '';
   const toKey = calendarDayKey(endDate) || '';
 
-  const choose = (id) => {
+  const choose = (id: string) => {
     setSpan(id);
     if (id !== 'custom') setOpen(false);
   };
 
-  const commit = (from, to) => {
+  const commit = (from?: string | null, to?: string | null) => {
     if (!from && !to) {
       setDateBounds(null, null);
       return;
     }
-    let nextFrom = from || to;
-    let nextTo = to || from;
+    let nextFrom = (from || to) as string;
+    let nextTo = (to || from) as string;
     if (nextFrom > nextTo) [nextFrom, nextTo] = [nextTo, nextFrom];
     setDateBounds(nextFrom, nextTo);
   };

@@ -28,7 +28,7 @@ import ViewerShortcuts from '../ViewerShortcuts';
 import CommandPalette from '../CommandPalette';
 
 // Hoisted static component - avoids recreation on parent re-renders
-function ClearFiltersButton({ onClick }) {
+function ClearFiltersButton({ onClick }: { onClick: () => void }) {
   return (
     <Button
       type="button"
@@ -94,7 +94,7 @@ function HistoryGate() {
   return <HistoryTableContent />;
 }
 
-function EmptyMessage({ iocOnly }) {
+function EmptyMessage({ iocOnly }: { iocOnly: boolean }) {
   return (
     <>
       <p className="text-sm text-gray-200">{iocOnly ? 'Nothing here matches your IOC list' : 'No rows match'}</p>
@@ -113,7 +113,7 @@ function HistoryTableContent() {
   const { page, setPage, itemsPerPage } = useHistoryPagination();
   const [focused, setFocused] = useState({ page, index: 0 });
   const tabbableIndex = focused.page === page ? focused.index : 0;
-  const rowFocus = (index) => ({
+  const rowFocus = (index: number) => ({
     tabbable: index === tabbableIndex,
     onRowFocus: () => setFocused({ page, index }),
   });

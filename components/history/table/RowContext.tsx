@@ -8,12 +8,13 @@ import { formatTimestamp } from '@/lib/time';
 import Segmented from '../toolbar/Segmented';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { Disclosure, Section } from './DetailParts';
+import type { HistoryRow } from '@/lib/types';
 import PathSteps from './PathSteps';
 import TypeBadge from './TypeBadge';
 
 const MAX_AROUND_ROWS = 40;
 
-function AroundList({ item, minutes }) {
+function AroundList({ item, minutes }: { item: HistoryRow; minutes: number }) {
   const { timeZone } = useHistoryFilters();
   const { loading, value } = useAroundTime(item.visitTime, minutes);
   const rows = value || [];
@@ -60,7 +61,7 @@ function AroundList({ item, minutes }) {
   );
 }
 
-function DownloadPivot({ item }) {
+function DownloadPivot({ item }: { item: HistoryRow }) {
   const { timeZone } = useHistoryFilters();
   const [minutes, setMinutes] = useState<number>(DEFAULT_PIVOT_MINUTES);
   const { loading, value } = useDownloadOrigin(item);
@@ -99,7 +100,7 @@ function DownloadPivot({ item }) {
   );
 }
 
-function VisitPath({ item }) {
+function VisitPath({ item }: { item: HistoryRow }) {
   const { timeZone } = useHistoryFilters();
   const { value } = useVisitPath(item);
   if (!value || value.length < 2) return null;
@@ -111,7 +112,7 @@ function VisitPath({ item }) {
   );
 }
 
-export default function RowContext({ item }) {
+export default function RowContext({ item }: { item: HistoryRow }) {
   if (item.eventType === 'Download') return <DownloadPivot item={item} />;
   if (item.eventType === 'Visit') return <VisitPath item={item} />;
   return null;

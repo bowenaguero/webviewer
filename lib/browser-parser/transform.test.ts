@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { transformRow } from './processing';
 
-const parse = (columns, valueRow) => transformRow(valueRow, columns);
+const parse = (columns: string[], valueRow: unknown[]) => transformRow(valueRow, columns);
 
 describe('transformRow', () => {
   it('keeps a lowercase file hash and drops an empty one', () => {

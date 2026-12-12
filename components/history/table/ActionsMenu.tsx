@@ -54,19 +54,19 @@ const ActionsMenu = memo(function ActionsMenu({ event }: { event: HistoryRow }) 
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         {event.domain && (
-          <DropdownMenuItem onClick={() => showField('host', event.domain)}>
+          <DropdownMenuItem onClick={() => showField('host', event.domain as string)}>
             <Eye className="size-4" aria-hidden="true" />
             Filter to this host
           </DropdownMenuItem>
         )}
         {event.apexDomain && event.apexDomain !== event.domain && (
-          <DropdownMenuItem onClick={() => showField('apex', event.apexDomain)}>
+          <DropdownMenuItem onClick={() => showField('apex', event.apexDomain as string)}>
             <Eye className="size-4" aria-hidden="true" />
             Filter to this apex
           </DropdownMenuItem>
         )}
         {event.referrer && (
-          <DropdownMenuItem onClick={() => showField('referrer', event.referrer)}>
+          <DropdownMenuItem onClick={() => showField('referrer', event.referrer as string)}>
             <Eye className="size-4" aria-hidden="true" />
             Filter to this referrer
           </DropdownMenuItem>

@@ -11,8 +11,8 @@ import {
 } from './timeline';
 
 const HOUR = 60 * 60 * 1000;
-const at = (hour, minute = 0) => Date.UTC(2026, 0, 20, hour, minute);
-const row = (visitTime, extra = {}) => ({ visitTime, eventType: 'Visit', url: 'https://example.com', ...extra });
+const at = (hour: number, minute = 0) => Date.UTC(2026, 0, 20, hour, minute);
+const row = (visitTime: number, extra = {}) => ({ visitTime, eventType: 'Visit', url: 'https://example.com', ...extra });
 const summary = { earliest: at(0), latest: at(23, 59) };
 
 describe('chooseBucketMs', () => {

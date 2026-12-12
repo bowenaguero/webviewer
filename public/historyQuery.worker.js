@@ -1,3 +1,4 @@
+"use strict";
 (() => {
   // lib/ioc/classify.ts
   var SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -205,7 +206,7 @@
   }
   function withSpan(criteria, latest) {
     if (!criteria?.span || criteria.span === "custom") return criteria;
-    const bounds = spanBounds(criteria.span, latest);
+    const bounds = spanBounds(criteria.span, latest ?? 0);
     if (bounds.start == null) return criteria;
     return { ...criteria, start: bounds.start, end: bounds.end };
   }
@@ -342,7 +343,7 @@
           entries.push(entry);
         }
         ids.push(id);
-        times.push(Number.isFinite(row.visitTime) ? row.visitTime : 0);
+        times.push(typeof row.visitTime === "number" && Number.isFinite(row.visitTime) ? row.visitTime : 0);
         types.push(typeNames.code(row.eventType || "Visit"));
         browsers.push(browserNames.code(row.browser || ""));
         entryCodes.push(code);

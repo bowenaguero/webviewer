@@ -51,7 +51,7 @@ describe('filterBySearch', () => {
       url: 'https://google.com',
       title: 'Google Search',
       eventType: 'Visit',
-      eventEntity: null,
+      eventEntity: undefined,
     },
     {
       url: 'https://github.com',
@@ -117,7 +117,7 @@ describe('filterBySearch', () => {
 
   it('handles items with null title gracefully', () => {
     const itemsWithNull = [
-      { url: 'https://test.com', title: null, eventType: 'Visit', eventEntity: null },
+      { url: 'https://test.com', title: undefined, eventType: 'Visit', eventEntity: undefined },
     ];
     const result = filterBySearch(itemsWithNull, 'test');
     expect(result).toHaveLength(1);

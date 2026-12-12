@@ -1,13 +1,20 @@
 import { Crosshair } from 'lucide-react';
+import type { IocKind } from '@/lib/ioc/classify';
 
-export const IOC_KIND_LABELS = {
+export const IOC_KIND_LABELS: Record<IocKind, string> = {
   domain: 'Domain',
   ip: 'IP address',
   url: 'URL',
   hash: 'File hash',
 };
 
-export default function IocBadge({ hit, className = '' }) {
+export default function IocBadge({
+  hit,
+  className = '',
+}: {
+  hit: { kind: IocKind; value: string } | null | undefined;
+  className?: string;
+}) {
   if (!hit) return null;
   return (
     <span

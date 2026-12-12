@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createWriteQueue } from './save-queue';
+import { type SaveSnapshot, createWriteQueue } from './save-queue';
 
 function deferred() {
-  let resolve;
-  const promise = new Promise((done) => {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
     resolve = done;
   });
   return { promise, resolve };
@@ -13,7 +13,7 @@ describe('createWriteQueue', () => {
   it('stays active while a write is in flight and counts finished chunks', async () => {
     const gate = deferred();
     const queue = createWriteQueue(() => gate.promise);
-    const seen = [];
+    const seen: SaveSnapshot[] = [];
     queue.subscribe((snap) => seen.push({ ...snap }));
 
     const done = queue.enqueue([{ id: 1 }, { id: 2 }], 4);
