@@ -344,7 +344,8 @@ export default function HelpMenu({ appearance = 'button' }) {
             The chart above the results, <span className="font-semibold text-gray-50">Activity over time</span>,
             counts events in each slice of time. Tall bars are busy periods and flat stretches are
             quiet ones. It follows your search and filters, so you can chart just the downloads or
-            just one site.
+            just one site. Open Details under the chart for the busiest period, the longest quiet gap, and
+            the size of each bar.
           </p>
           <p className="mt-2 text-base leading-7 text-gray-100">
             Drag across the chart to show only that time. Keyboard users can focus the chart, hold

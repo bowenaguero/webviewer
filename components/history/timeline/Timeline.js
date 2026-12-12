@@ -27,18 +27,29 @@ function countLabel(count) {
   return `${count.toLocaleString()} ${count === 1 ? 'event' : 'events'}`;
 }
 
-function Summary({ timeline, zone }) {
+function Details({ timeline, zone, zoneLabel }) {
   const busiest = useMemo(() => busiestBucket(timeline), [timeline]);
   const gap = useMemo(() => longestGap(timeline), [timeline]);
-  if (!timeline.total) return 'No events match the current filters.';
-  const parts = [`${countLabel(timeline.total)}`];
+  const rows = [
+    ['Each bar', formatSpan(timeline.bucketMs)],
+    ['Times shown in', zoneLabel],
+  ];
   if (busiest) {
-    parts.push(`busiest ${bucketLabel(timeline, busiest.index, zone)} (${countLabel(busiest.count)})`);
+    rows.push(['Busiest', `${bucketLabel(timeline, busiest.index, zone)} (${countLabel(busiest.count)})`]);
   }
   if (gap) {
-    parts.push(`longest quiet gap (shaded) ${formatSpan(gap.length * timeline.bucketMs)}, from ${bucketLabel(timeline, gap.index, zone).split(' – ')[0]}`);
+    rows.push(['Longest quiet gap (shaded)', `${formatSpan(gap.length * timeline.bucketMs)}, from ${bucketLabel(timeline, gap.index, zone).split(' – ')[0]}`]);
   }
-  return parts.join(' · ');
+  return (
+    <dl id="timeline-details" data-timeline-details className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm leading-5">
+      {rows.map(([term, value]) => (
+        <div key={term} className="contents">
+          <dt className="text-gray-400">{term}</dt>
+          <dd className="text-gray-100">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 function Chart({ timeline, zone, onSelect }) {
@@ -75,7 +86,7 @@ function Chart({ timeline, zone, onSelect }) {
   let readout;
   if (selecting) readout = describe(anchor, head);
   else if (focusIndex != null) readout = `${bucketLabel(timeline, focusIndex, zone)} · ${countLabel(timeline.counts[focusIndex])}`;
-  else readout = <Summary timeline={timeline} zone={zone} />;
+  else readout = timeline.total ? 'Drag across the chart to show only that time' : 'No events match the current filters';
 
   const onPointerDown = (event) => {
     if (event.button != null && event.button !== 0) return;
@@ -146,7 +157,7 @@ function Chart({ timeline, zone, onSelect }) {
   const keyboardMark = focused && !selecting ? cursor : null;
 
   return (
-    <div className="mt-2">
+    <div className="mt-3">
       <div
         ref={chartRef}
         role="group"
@@ -188,11 +199,11 @@ function Chart({ timeline, zone, onSelect }) {
           );
         })}
       </div>
-      <div className={`mt-1 flex justify-between text-xs tabular-nums text-gray-300 ${GeistMono.className}`} aria-hidden="true">
+      <div className={`mt-1 flex justify-between text-xs tabular-nums text-gray-400 ${GeistMono.className}`} aria-hidden="true">
         <span>{formatMoment(timeline.start, zone)}</span>
         <span>{formatMoment(timeline.end, zone)}</span>
       </div>
-      <p className="mt-2 min-h-5 text-sm leading-5 text-gray-100" data-timeline-readout>
+      <p className={`mt-2 min-h-5 text-sm leading-5 ${focusIndex != null || selecting ? 'text-gray-100' : 'text-gray-400'}`} data-timeline-readout>
         {readout}
       </p>
       <p id="timeline-help" className="sr-only">
@@ -208,39 +219,41 @@ function Chart({ timeline, zone, onSelect }) {
 
 export default function Timeline() {
   const [open, setOpen] = useState(true);
+  const [showDetails, setShowDetails] = useState(false);
   const { timeZone, setTimeWindow } = useHistoryFilters();
   const { timeline, loading } = useTimeline(open);
   const zoneLabel = timeZone === 'local' ? 'your local time' : 'UTC';
+  const hasChart = timeline.counts.length > 0;
   const Chevron = open ? ChevronUp : ChevronDown;
 
   return (
     <section aria-labelledby="timeline-title" className="rounded-md border border-white/10 bg-[#121214] p-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="timeline-title" className="flex items-center gap-2 text-sm font-medium text-gray-50">
-          <ChartColumn className="size-4 text-gray-300" aria-hidden="true" />
-          Activity over time
-        </h2>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls="timeline-body"
-            onClick={() => setOpen((value) => !value)}
-            className="inline-flex h-11 items-center gap-1.5 rounded-md px-3 text-sm text-gray-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-8"
-          >
-            <Chevron className="size-4" aria-hidden="true" />
-            {open ? 'Hide chart' : 'Show chart'}
-          </button>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <h2 id="timeline-title" className="flex items-center gap-2 text-sm font-medium text-gray-50">
+            <ChartColumn className="size-4 self-center text-gray-300" aria-hidden="true" />
+            Activity over time
+          </h2>
+          {hasChart && (
+            <span className="text-sm tabular-nums text-gray-400" data-timeline-total>
+              {countLabel(timeline.total)}
+            </span>
+          )}
         </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="timeline-body"
+          aria-label={open ? 'Hide chart' : 'Show chart'}
+          onClick={() => setOpen((value) => !value)}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-gray-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-8"
+        >
+          <Chevron className="size-4" aria-hidden="true" />
+        </button>
       </div>
       <div id="timeline-body" hidden={!open}>
-        <p className="mt-1 text-sm leading-5 text-gray-300">
-          {timeline.counts.length > 0
-            ? `Each bar counts events over ${formatSpan(timeline.bucketMs)}. Times are in ${zoneLabel}. Drag across the chart to show only that time.`
-            : `Drag across the chart to show only that time. Times are in ${zoneLabel}.`}
-        </p>
         <div aria-busy={loading} className={loading ? 'opacity-60' : undefined}>
-          {timeline.counts.length > 0 ? (
+          {hasChart ? (
             <Chart key={`${timeline.start}-${timeline.bucketMs}-${timeline.counts.length}`} timeline={timeline} zone={timeZone} onSelect={setTimeWindow} />
           ) : (
             <p className="mt-3 text-sm text-gray-300">
@@ -248,6 +261,21 @@ export default function Timeline() {
             </p>
           )}
         </div>
+        {hasChart && (
+          <>
+            <button
+              type="button"
+              aria-expanded={showDetails}
+              aria-controls="timeline-details"
+              onClick={() => setShowDetails((value) => !value)}
+              className="mt-1 inline-flex h-11 items-center gap-1 rounded-md pr-2 text-sm text-gray-300 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-8"
+            >
+              {showDetails ? <ChevronUp className="size-4" aria-hidden="true" /> : <ChevronDown className="size-4" aria-hidden="true" />}
+              Details
+            </button>
+            {showDetails && <Details timeline={timeline} zone={timeZone} zoneLabel={zoneLabel} />}
+          </>
+        )}
       </div>
     </section>
   );

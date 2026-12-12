@@ -24,10 +24,17 @@ test.describe('Activity timeline', () => {
     await loadViewer(page);
   });
 
-  test('explains itself and summarises the file', async ({ page }) => {
+  test('shows a short hint and total, with the rest behind Details', async ({ page }) => {
     const section = page.getByRole('region', { name: 'Activity over time' });
-    await expect(section).toContainText('Drag across the chart to show only that time');
-    await expect(section.locator('[data-timeline-readout]')).toContainText(/\d+ events?/);
+    await expect(section.locator('[data-timeline-total]')).toContainText(/\d+ events?/);
+    await expect(section.locator('[data-timeline-readout]')).toHaveText('Drag across the chart to show only that time');
+    await expect(section.locator('[data-timeline-details]')).toHaveCount(0);
+
+    await section.getByRole('button', { name: 'Details' }).click();
+    const details = section.locator('[data-timeline-details]');
+    await expect(details).toContainText('Each bar');
+    await expect(details).toContainText('Times shown in');
+    await expect(details).toContainText('Busiest');
   });
 
   test('dragging narrows the results to a time range and the chip clears it', async ({ page }) => {
