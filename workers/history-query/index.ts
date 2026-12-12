@@ -71,7 +71,7 @@ async function readRows(db: IDBDatabase, ids: number[]) {
   return Promise.all(ids.map((id) => requestResult(store.get(id))));
 }
 
-async function scanIndex(db: IDBDatabase) {
+async function scanIndex(db: IDBDatabase, stamp: string) {
   const builder = createIndexBuilder();
   let after: number | null = null;
   for (;;) {
@@ -81,7 +81,7 @@ async function scanIndex(db: IDBDatabase) {
     if (rows.length < SCAN_BATCH) break;
     after = rows[rows.length - 1].id;
   }
-  return builder.finish(`scan-${Date.now()}`);
+  return builder.finish(stamp);
 }
 
 async function readStoredIndex(db: IDBDatabase) {
@@ -115,7 +115,7 @@ function isCurrent(index: HistoryIndex | null, summary: Summary | null): index i
 async function loadIndex(db: IDBDatabase, summary: Summary | null) {
   let index = await readStoredIndex(db);
   if (!isCurrent(index, summary)) {
-    index = await scanIndex(db);
+    index = await scanIndex(db, summary?.stamp || `scan-${Date.now()}`);
     await storeIndex(db, index).catch(() => {});
   }
   return index;

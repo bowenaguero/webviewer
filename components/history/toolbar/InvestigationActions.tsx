@@ -1,73 +1,57 @@
 'use client';
 
-import { useRef } from 'react';
-import { FolderOpen, Save } from 'lucide-react';
-import { toast } from 'sonner';
-import { describeOpened, openInvestigation, saveInvestigation } from '@/lib/investigation-io';
-import { useHistoryFilters } from '../context/HistoryContext';
+import { useRef, useState } from 'react';
+import { ChevronDown, FolderOpen, Save, Search } from 'lucide-react';
+import { requestOpenInvestigation, requestSaveInvestigation } from './InvestigationDialogs';
 
-const itemClass =
+const rowClass =
   'flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10';
 
-export async function saveAndAnnounce() {
-  try {
-    const { notes, iocs } = await saveInvestigation();
-    const parts = [`${notes} ${notes === 1 ? 'note' : 'notes'}`, `${iocs} ${iocs === 1 ? 'indicator' : 'indicators'}`];
-    toast.success('Investigation saved', { description: `${parts.join(', ')} and your current filters.` });
-  } catch (error) {
-    console.error(error);
-    toast.error('Could not save the investigation');
-  }
-}
-
 export default function InvestigationActions({ onDone }: { onDone: () => void }) {
-  const { restoreSearch } = useHistoryFilters();
+  const [expanded, setExpanded] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const result = await openInvestigation(file);
-      if (!result.ok) {
-        toast.error('Could not open the investigation', { description: result.error });
-        return;
-      }
-      if (result.view) restoreSearch(`?${result.view}`);
-      toast.success('Investigation opened', { description: describeOpened(result) });
-    } catch (error) {
-      console.error(error);
-      toast.error('Could not open the investigation');
-    }
-  };
 
   return (
     <>
       <button
         type="button"
-        className={itemClass}
-        onClick={() => {
-          onDone();
-          saveAndAnnounce();
-        }}
+        aria-expanded={expanded}
+        aria-controls="investigation-actions"
+        onClick={() => setExpanded((value) => !value)}
+        className={rowClass}
       >
-        <Save className="size-4" aria-hidden="true" />
-        Save investigation
+        <Search className="size-4" aria-hidden="true" />
+        <span className="flex-1">Investigation</span>
+        <ChevronDown className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      <button type="button" className={itemClass} onClick={() => input.current?.click()}>
-        <FolderOpen className="size-4" aria-hidden="true" />
-        Open investigation
-      </button>
+      <div id="investigation-actions" role="group" aria-label="Investigation" className={expanded ? 'pl-4' : 'hidden'}>
+        <button
+          type="button"
+          className={rowClass}
+          onClick={() => {
+            onDone();
+            requestSaveInvestigation();
+          }}
+        >
+          <Save className="size-4" aria-hidden="true" />
+          Save to a file
+        </button>
+        <button type="button" className={rowClass} onClick={() => input.current?.click()}>
+          <FolderOpen className="size-4" aria-hidden="true" />
+          Open from a file
+        </button>
+      </div>
       <input
         ref={input}
         type="file"
-        accept=".json,application/json"
+        accept=".wvi,.json,application/json,application/gzip"
         aria-label="Open investigation file"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
           onDone();
-          onFile(file);
+          if (file) requestOpenInvestigation(file);
         }}
       />
     </>

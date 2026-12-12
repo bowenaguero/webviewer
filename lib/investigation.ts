@@ -180,3 +180,13 @@ export function mergeAnnotations(current: Annotation[], loaded: Annotation[]) {
 export function investigationFileName(now = new Date()) {
   return `investigation-${now.toISOString().slice(0, 10)}.json`;
 }
+
+export function sessionFileName(now = new Date()) {
+  return `investigation-${now.toISOString().slice(0, 10)}.wvi`;
+}
+
+// A quick look at the start of a file, before choosing between the history parser
+// and the investigation reader.
+export function looksLikeInvestigation(head: string) {
+  return new RegExp(`"format"\\s*:\\s*"${INVESTIGATION_FORMAT}"`).test(head);
+}

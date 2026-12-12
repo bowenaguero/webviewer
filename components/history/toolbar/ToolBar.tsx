@@ -15,6 +15,7 @@ import { IocMenu, openIocSheet } from '../ioc';
 import { useIocMatchCount } from '@/hooks/useIocs';
 import FilterBy from './FilterBy';
 import InvestigationActions from './InvestigationActions';
+import InvestigationDialogs from './InvestigationDialogs';
 import FilterChips from './FilterChips';
 import ItemsPerPage from './ItemsPerPage';
 import RangeMenu from './RangeMenu';
@@ -58,6 +59,7 @@ const ToolBar = memo(function ToolBar() {
         </div>
       </div>
       <FilterChips />
+      <InvestigationDialogs />
       <Timeline />
       <FilterBy variant="sheet" />
     </div>

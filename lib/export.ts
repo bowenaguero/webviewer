@@ -37,7 +37,10 @@ export function historyToJson(rows: HistoryRow[], zone: TimeZoneMode = 'utc') {
 }
 
 export function downloadTextFile(filename: string, contents: string, type: string) {
-  const blob = new Blob([contents], { type });
+  downloadBlob(filename, new Blob([contents], { type }));
+}
+
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -45,5 +48,5 @@ export function downloadTextFile(filename: string, contents: string, type: strin
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

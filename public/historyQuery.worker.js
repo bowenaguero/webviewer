@@ -678,7 +678,7 @@
     const store = historyStore(db);
     return Promise.all(ids.map((id) => requestResult(store.get(id))));
   }
-  async function scanIndex(db) {
+  async function scanIndex(db, stamp) {
     const builder = createIndexBuilder();
     let after = null;
     for (; ; ) {
@@ -688,7 +688,7 @@
       if (rows.length < SCAN_BATCH) break;
       after = rows[rows.length - 1].id;
     }
-    return builder.finish(`scan-${Date.now()}`);
+    return builder.finish(stamp);
   }
   async function readStoredIndex(db) {
     if (!db.objectStoreNames.contains("index")) return null;
@@ -715,7 +715,7 @@
   async function loadIndex(db, summary) {
     let index = await readStoredIndex(db);
     if (!isCurrent(index, summary)) {
-      index = await scanIndex(db);
+      index = await scanIndex(db, summary?.stamp || `scan-${Date.now()}`);
       await storeIndex(db, index).catch(() => {
       });
     }

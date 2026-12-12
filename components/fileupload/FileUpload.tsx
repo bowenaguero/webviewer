@@ -6,11 +6,15 @@ import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import FileSummary from '@/components/fileupload/FileSummary';
 import TrackProgress from '@/components/fileupload/TrackProgress';
 import HelpMenu from '@/components/fileupload/HelpMenu';
+import InvestigationDialogs from '@/components/history/toolbar/InvestigationDialogs';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
 import db from '@/lib/db';
 import { isJsonHeader, isSqliteHeader } from '@/lib/sqlite';
+import { describeOpened, openLightInvestigation, restoreSession } from '@/lib/investigation-io';
+import { looksLikeInvestigation } from '@/lib/investigation';
+import { isGzipHeader } from '@/lib/session-file';
 import { pickQuip } from '@/lib/start-over-quips';
 import { getUploadStatus } from '@/lib/upload-status';
 import { cn } from '@/lib/utils';
@@ -92,15 +96,18 @@ const FileUpload = memo(function FileUpload() {
   const addingRef = useRef(false);
   const [fileMeta, setFileMeta] = useState<{ name: string; size: number; browser: string | null } | null>(null);
   const [localError, setLocalError] = useState<{ title: string; detail: string } | null>(null);
+  const [restore, setRestore] = useState<{ name: string; percent: number } | null>(null);
   const [notice, setNotice] = useState('');
   const [noticeFading, setNoticeFading] = useState(false);
   const lastQuip = useRef<string>(undefined);
 
-  const parsing = isProcessing;
+  const restoring = restore !== null;
+  const parsing = isProcessing || restoring;
+  const shownProgress = restore ? { stage: 'restoring', percent: restore.percent } : progress;
   const succeeded = !parsing && !error && !localError && (summary?.total ?? 0) > 0;
   const empty = !parsing && !error && !localError && summary?.total === 0;
   const failed = !parsing && (localError || error);
-  const shownPercent = useDisplayedPercent(stagePercent(progress), parsing);
+  const shownPercent = useDisplayedPercent(stagePercent(shownProgress), parsing);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -125,6 +132,26 @@ const FileUpload = memo(function FileUpload() {
     return () => window.clearTimeout(hide);
   }, [noticeFading]);
 
+  const openSaved = useCallback(async (file: File, session: boolean) => {
+    setFileMeta(null);
+    if (session) setRestore({ name: file.name, percent: 2 });
+    const result = session
+      ? await restoreSession(file, (rows, total) =>
+          setRestore({ name: file.name, percent: Math.min(98, 2 + (rows / Math.max(total, 1)) * 96) }),
+        )
+      : await openLightInvestigation(file);
+    setRestore(null);
+    if (!result.ok) {
+      setLocalError({ title: 'This investigation could not be opened', detail: result.error });
+      return;
+    }
+    setNotice(
+      result.restored
+        ? `${describeOpened(result)}.`
+        : `${describeOpened(result)}. Add a history file to see them in context.`,
+    );
+  }, []);
+
   const readFile = useCallback(
     async (file: File, options?: { append?: boolean }) => {
       setNotice('');
@@ -137,6 +164,10 @@ const FileUpload = memo(function FileUpload() {
       });
 
       const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (isGzipHeader(header) || (isJsonHeader(header) && looksLikeInvestigation(await file.slice(0, 512).text()))) {
+        await openSaved(file, isGzipHeader(header));
+        return;
+      }
       if (!isSqliteHeader(header) && !isJsonHeader(header)) {
         setLocalError({
           title: 'This file is not a SQLite database',
@@ -146,7 +177,7 @@ const FileUpload = memo(function FileUpload() {
       }
       await parseHistory(file, options);
     },
-    [parseHistory],
+    [parseHistory, openSaved],
   );
 
   const onDrop = useCallback(
@@ -287,13 +318,13 @@ const FileUpload = memo(function FileUpload() {
             />
           ) : parsing ? (
             <div className="w-full max-w-sm">
-              <p className="truncate text-sm text-gray-200" translate="no">{fileMeta?.name}</p>
+              <p className="truncate text-sm text-gray-200" translate="no">{restore?.name ?? fileMeta?.name}</p>
               <div
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(shownPercent)}
-                aria-valuetext={stageLabel(progress?.stage ?? '')}
+                aria-valuetext={stageLabel(shownProgress?.stage ?? '')}
                 className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
               >
                 <div
@@ -301,7 +332,7 @@ const FileUpload = memo(function FileUpload() {
                   style={{ transform: `scaleX(${Math.max(shownPercent, 2) / 100})` }}
                 />
               </div>
-              <p className="mt-2 text-sm text-gray-400">{stageLabel(progress?.stage ?? '')}</p>
+              <p className="mt-2 text-sm text-gray-400">{stageLabel(shownProgress?.stage ?? '')}</p>
             </div>
           ) : failed || empty ? (
             <>
@@ -313,6 +344,7 @@ const FileUpload = memo(function FileUpload() {
               <Upload className="size-10 text-gray-300" aria-hidden="true" />
               <p className="text-sm text-gray-400">
                 {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
+                <span className="mt-1 block text-xs text-gray-500">or a saved investigation</span>
               </p>
             </>
           )}
@@ -398,6 +430,8 @@ const FileUpload = memo(function FileUpload() {
           <WipeDataButton onWiped={handleWiped} className="h-11 md:h-11" />
         </div>
       )}
+
+      <InvestigationDialogs />
 
       <div aria-live="polite" className="min-h-6 text-center">
         {notice && (
