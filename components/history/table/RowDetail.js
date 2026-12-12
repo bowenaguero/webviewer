@@ -6,13 +6,13 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
 import { formatTimestamp } from '@/lib/time';
-import { sendToLinks } from '@/lib/send-to';
+import { lookupsByGroup, sendToLinks } from '@/lib/send-to';
 import { artifactFields, isArtifact } from '@/lib/artifacts';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IOC_KIND_LABELS } from '../ioc';
 import AroundEvent from './AroundEvent';
-import LookUpMenu from './LookUpMenu';
+import LookUp from './LookUp';
 import RowContext from './RowContext';
 
 async function copyValue(value, label) {
@@ -55,7 +55,7 @@ function shareLabel(count) {
   return `${count.toLocaleString()} in this file`;
 }
 
-function Field({ label, value, count, mono = false, copyLabel, copyable = true }) {
+function Field({ label, value, count, mono = false, copyLabel, copyable = true, lookup }) {
   if (!value) return null;
   const shared = shareLabel(count);
   return (
@@ -69,6 +69,7 @@ function Field({ label, value, count, mono = false, copyLabel, copyable = true }
           )}
         </p>
         {copyable && <CopyControl value={value} label={label} copyLabel={copyLabel} />}
+        {lookup && <LookUp links={lookup} value={value} />}
       </div>
     </div>
   );
@@ -80,7 +81,7 @@ export default function RowDetail({ item }) {
   const first = item.domain_first_visit ? formatTimestamp(item.domain_first_visit, timeZone) : '';
   const last = item.domain_last_visit ? formatTimestamp(item.domain_last_visit, timeZone) : '';
   const host = item.domain && item.domain !== 'Unknown' ? item.domain : '';
-  const links = useMemo(() => sendToLinks(item), [item]);
+  const lookups = useMemo(() => lookupsByGroup(sendToLinks(item)), [item]);
   const artifact = isArtifact(item);
   const fields = useMemo(() => artifactFields(item), [item]);
   const apex = item.apexDomain && item.apexDomain !== item.domain && item.apexDomain !== 'Unknown' ? item.apexDomain : '';
@@ -104,6 +105,7 @@ export default function RowDetail({ item }) {
         value={host}
         count={item.domain_count}
         mono
+        lookup={lookups.host}
         copyLabel={host ? `Copy host ${host}` : undefined}
       />
       <Field
@@ -120,15 +122,14 @@ export default function RowDetail({ item }) {
         mono
         copyLabel={item.referrer ? `Copy referrer ${item.referrer}` : undefined}
       />
-      <Field label="File hash" value={item.fileHash || ''} mono copyLabel="Copy file hash" />
+      <Field label="File hash" value={item.fileHash || ''} mono copyLabel="Copy file hash" lookup={lookups.file} />
       <Field label="Arrived by" value={item.transition || ''} copyable={false} />
       <Field label="Path" value={item.filePath || ''} mono copyLabel="Copy file path" />
-      <Field label="URL" value={item.url || ''} count={item.url_count} mono copyLabel="Copy URL" />
+      <Field label="URL" value={item.url || ''} count={item.url_count} mono copyLabel="Copy URL" lookup={lookups.url} />
       <RowContext item={item} />
       <AroundEvent item={item} />
       <Field label="First seen" value={first} mono copyLabel="Copy first seen time" />
       <Field label="Last seen" value={last} mono copyLabel="Copy last seen time" />
-      <LookUpMenu links={links} />
     </div>
   );
 }

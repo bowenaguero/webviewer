@@ -41,7 +41,7 @@ test.describe('browser artifacts', () => {
     const detail = page.locator('table tbody tr[aria-level="2"]');
     await expect(detail).toContainText('Saved for');
     await expect(detail).toContainText('https://example.com/');
-    await detail.getByRole('button', { name: 'Look up' }).click();
+    await detail.getByRole('button', { name: /^Look up / }).click();
     await expect(page.getByRole('menuitem', { name: 'urlquery' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'AbuseIPDB' })).toHaveCount(0);
   });

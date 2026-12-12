@@ -166,6 +166,6 @@ node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://local
 
 ## External Integrations
 
-Row detail has one Look up menu, grouped by Host or IP, Full URL, File hash. ActionsMenu also lists them:
+Row detail puts lookups beside the value they check: a Look up menu on Host, a direct link on URL (Browserling) and File hash (Hybrid Analysis). ActionsMenu also lists them:
 - VirusTotal, URLScan, Browserling, urlquery, Hybrid Analysis, Shodan
 - AbuseIPDB (IP hosts only)

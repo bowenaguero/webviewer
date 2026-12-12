@@ -17,7 +17,7 @@ test.describe('Viewer presentation', () => {
     await expect(table.getByRole('button', { name: 'Filter to host github.com' })).toHaveCount(0);
     await expect(table.getByText(/\d+ in this file/).first()).toBeVisible();
     await expect(table.getByRole('button', { name: 'Copy host github.com' })).toBeVisible();
-    await table.getByRole('button', { name: 'Look up' }).click();
+    await table.getByRole('button', { name: /^Look up / }).click();
     await expect(page.getByRole('menuitem', { name: 'VirusTotal' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(table.locator('tbody').getByText('URL', { exact: true })).toBeVisible();
@@ -31,7 +31,7 @@ test.describe('Viewer presentation', () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Host', { exact: true })).toBeVisible();
     await expect(sheet.getByText(/\d+ in this file/).first()).toBeVisible();
-    await sheet.getByRole('button', { name: 'Look up' }).click();
+    await sheet.getByRole('button', { name: /^Look up / }).click();
     await expect(page.getByRole('menuitem', { name: 'VirusTotal' })).toBeVisible();
     await page.keyboard.press('Escape');
     const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
