@@ -31,7 +31,7 @@ async function buildWorker() {
     const result = await build({
       entryPoints: {
         historyParser: join(rootDir, 'workers/history-parser/index.ts'),
-        historyQuery: join(rootDir, 'workers/history-query/index.js'),
+        historyQuery: join(rootDir, 'workers/history-query/index.ts'),
       },
       bundle: true,
       outdir: join(rootDir, 'public'),

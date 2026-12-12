@@ -1,3 +1,5 @@
+import type { EventType, HistoryRow } from './types';
+
 export const STAT_FIELDS = [
   'url_count',
   'domain_count',
@@ -5,7 +7,49 @@ export const STAT_FIELDS = [
   'apex_domain_count',
   'apex_domain_unique_urls',
   'apex_domain_unique_subdomains',
-];
+] as const;
+
+export type StatField = (typeof STAT_FIELDS)[number];
+
+export interface IndexMeta {
+  version: number;
+  stamp: string;
+  count: number;
+  types: string[];
+  browsers: string[];
+}
+
+export interface IndexEntry {
+  url?: string;
+  title?: string;
+  domain?: string;
+  apexDomain?: string;
+  referrer?: string;
+  fileName?: string;
+  filePath?: string;
+  eventType?: EventType;
+  eventEntity?: string;
+  fileHash?: string;
+  additionalFields?: Record<string, unknown>;
+}
+
+export type IndexColumns = {
+  ids: Uint32Array;
+  visitTime: Float64Array;
+  type: Uint8Array;
+  browser: Uint8Array;
+  entry: Uint32Array;
+} & Record<StatField, Uint32Array>;
+
+export interface HistoryIndex {
+  meta: IndexMeta;
+  columns: IndexColumns;
+  entries: IndexEntry[];
+}
+
+export type IndexRecord = { id: string } & Record<string, unknown>;
+
+type TypedArrayConstructor<T extends ArrayBufferView> = new (length: number) => T;
 
 const INDEX_VERSION = 1;
 const ENTRY_CHUNK = 20000;
@@ -20,31 +64,33 @@ const ENTRY_FIELDS = [
   'eventType',
   'eventEntity',
   'fileHash',
-];
+] as const;
 
-function growable(Type) {
+type NumericArray = Uint8Array | Uint32Array | Float64Array;
+
+function growable<T extends NumericArray>(Type: TypedArrayConstructor<T>) {
   let data = new Type(1 << 16);
   let length = 0;
   return {
-    push(value) {
+    push(value: number) {
       if (length === data.length) {
         const next = new Type(length * 2);
-        next.set(data);
+        next.set(data as unknown as ArrayLike<number>);
         data = next;
       }
       data[length] = value;
       length += 1;
     },
-    finish: () => data.slice(0, length),
+    finish: () => data.slice(0, length) as T,
   };
 }
 
 function interner() {
-  const codes = new Map();
-  const names = [];
+  const codes = new Map<string, number>();
+  const names: string[] = [];
   return {
     names,
-    code(name) {
+    code(name: string) {
       let code = codes.get(name);
       if (code === undefined) {
         code = names.length;
@@ -56,21 +102,21 @@ function interner() {
   };
 }
 
-function entryOf(row) {
-  const entry = {};
-  for (const field of ENTRY_FIELDS) if (row[field]) entry[field] = row[field];
+function entryOf(row: Partial<HistoryRow>): IndexEntry {
+  const entry: IndexEntry = {};
+  for (const field of ENTRY_FIELDS) if (row[field]) (entry as Record<string, unknown>)[field] = row[field];
   if (entry.eventEntity === entry.url) delete entry.eventEntity;
   if (row.additionalFields?.referrer) entry.additionalFields = { referrer: row.additionalFields.referrer };
   return entry;
 }
 
-function entryKey(entry) {
+function entryKey(entry: IndexEntry) {
   let key = '';
   for (const field of ENTRY_FIELDS) key += `${entry[field] || ''}\u0001`;
   return key + (entry.additionalFields?.referrer || '');
 }
 
-function sortedOrder(times) {
+function sortedOrder(times: Float64Array) {
   let sorted = true;
   for (let i = 1; i < times.length; i += 1) {
     if (times[i] < times[i - 1]) {
@@ -84,9 +130,9 @@ function sortedOrder(times) {
   return order.sort((a, b) => times[a] - times[b] || a - b);
 }
 
-function reorder(column, order) {
+function reorder<T extends NumericArray>(column: T, order: Uint32Array | null): T {
   if (!order) return column;
-  const next = new column.constructor(column.length);
+  const next = new (column.constructor as TypedArrayConstructor<T>)(column.length);
   for (let i = 0; i < order.length; i += 1) next[i] = column[order[i]];
   return next;
 }
@@ -97,14 +143,16 @@ export function createIndexBuilder() {
   const types = growable(Uint8Array);
   const browsers = growable(Uint8Array);
   const entryCodes = growable(Uint32Array);
-  const stats = Object.fromEntries(STAT_FIELDS.map((field) => [field, growable(Uint32Array)]));
+  const stats = Object.fromEntries(
+    STAT_FIELDS.map((field) => [field, growable(Uint32Array)]),
+  ) as Record<StatField, ReturnType<typeof growable<Uint32Array>>>;
   const typeNames = interner();
   const browserNames = interner();
   const entryCodesByKey = new Map();
-  const entries = [];
+  const entries: IndexEntry[] = [];
 
   return {
-    add(row, id) {
+    add(row: Partial<HistoryRow>, id: number) {
       const entry = entryOf(row);
       const key = entryKey(entry);
       let code = entryCodesByKey.get(key);
@@ -120,10 +168,10 @@ export function createIndexBuilder() {
       entryCodes.push(code);
       for (const field of STAT_FIELDS) stats[field].push(row[field] || 0);
     },
-    finish(stamp) {
+    finish(stamp: string): HistoryIndex {
       const time = times.finish();
       const order = sortedOrder(time);
-      const columns = {
+      const columns: Partial<IndexColumns> & Record<string, NumericArray> = {
         ids: reorder(ids.finish(), order),
         visitTime: reorder(time, order),
         type: reorder(types.finish(), order),
@@ -139,19 +187,19 @@ export function createIndexBuilder() {
           types: typeNames.names,
           browsers: browserNames.names,
         },
-        columns,
+        columns: columns as IndexColumns,
         entries,
       };
     },
   };
 }
 
-function remap(names, target) {
+function remap(names: string[], target: ReturnType<typeof interner>) {
   return Uint32Array.from(names, (name) => target.code(name));
 }
 
 // Both indexes are already sorted by time, so one pass merges them.
-export function mergeIndexes(base, extra, stamp) {
+export function mergeIndexes(base: HistoryIndex, extra: HistoryIndex, stamp: string): HistoryIndex {
   const typeNames = interner();
   const browserNames = interner();
   const baseTypes = remap(base.meta.types, typeNames);
@@ -161,9 +209,10 @@ export function mergeIndexes(base, extra, stamp) {
   const entryOffset = base.entries.length;
   const count = base.meta.count + extra.meta.count;
 
-  const columns = {};
-  for (const name of Object.keys(base.columns)) {
-    columns[name] = new base.columns[name].constructor(count);
+  const columns = {} as Record<keyof IndexColumns, NumericArray>;
+  const names = Object.keys(base.columns) as (keyof IndexColumns)[];
+  for (const name of names) {
+    columns[name] = new (base.columns[name].constructor as TypedArrayConstructor<NumericArray>)(count);
   }
 
   let a = 0;
@@ -174,7 +223,7 @@ export function mergeIndexes(base, extra, stamp) {
       (a < base.meta.count && base.columns.visitTime[a] <= extra.columns.visitTime[b]);
     const side = fromBase ? base : extra;
     const at = fromBase ? a : b;
-    for (const name of Object.keys(columns)) columns[name][out] = side.columns[name][at];
+    for (const name of names) columns[name][out] = side.columns[name][at];
     if (fromBase) {
       columns.type[out] = baseTypes[base.columns.type[at]];
       columns.browser[out] = baseBrowsers[base.columns.browser[at]];
@@ -189,13 +238,13 @@ export function mergeIndexes(base, extra, stamp) {
 
   return {
     meta: { version: INDEX_VERSION, stamp, count, types: typeNames.names, browsers: browserNames.names },
-    columns,
+    columns: columns as IndexColumns,
     entries: base.entries.concat(extra.entries),
   };
 }
 
-export function indexRecords(index) {
-  const records = [{ id: 'meta', ...index.meta, entryChunks: Math.ceil(index.entries.length / ENTRY_CHUNK) }];
+export function indexRecords(index: HistoryIndex): IndexRecord[] {
+  const records: IndexRecord[] = [{ id: 'meta', ...index.meta, entryChunks: Math.ceil(index.entries.length / ENTRY_CHUNK) }];
   for (const [name, data] of Object.entries(index.columns)) records.push({ id: `col:${name}`, data });
   for (let chunk = 0; chunk * ENTRY_CHUNK < index.entries.length; chunk += 1) {
     records.push({ id: `entries:${chunk}`, list: index.entries.slice(chunk * ENTRY_CHUNK, (chunk + 1) * ENTRY_CHUNK) });
@@ -203,26 +252,26 @@ export function indexRecords(index) {
   return records;
 }
 
-export function indexFromRecords(records) {
+export function indexFromRecords(records: IndexRecord[]): HistoryIndex | null {
   const byId = new Map(records.map((record) => [record.id, record]));
-  const meta = byId.get('meta');
+  const meta = byId.get('meta') as unknown as (IndexMeta & { entryChunks: number }) | undefined;
   if (!meta || meta.version !== INDEX_VERSION) return null;
-  const columns = {};
+  const columns: Record<string, unknown> = {};
   for (const name of ['ids', 'visitTime', 'type', 'browser', 'entry', ...STAT_FIELDS]) {
     const record = byId.get(`col:${name}`);
     if (!record) return null;
     columns[name] = record.data;
   }
-  const entries = [];
+  const entries: IndexEntry[] = [];
   for (let chunk = 0; chunk < meta.entryChunks; chunk += 1) {
     const record = byId.get(`entries:${chunk}`);
     if (!record) return null;
-    for (const entry of record.list) entries.push(entry);
+    for (const entry of record.list as IndexEntry[]) entries.push(entry);
   }
   const { version, stamp, count, types, browsers } = meta;
-  return { meta: { version, stamp, count, types, browsers }, columns, entries };
+  return { meta: { version, stamp, count, types, browsers }, columns: columns as IndexColumns, entries };
 }
 
-export function indexTransferables(index) {
-  return Object.values(index.columns).map((column) => column.buffer);
+export function indexTransferables(index: HistoryIndex): ArrayBuffer[] {
+  return Object.values(index.columns).map((column) => column.buffer as ArrayBuffer);
 }

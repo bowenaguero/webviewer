@@ -1,7 +1,9 @@
-import { seenMax, textMatches } from './history-query';
-import { STAT_FIELDS } from './history-index';
+import { type HistoryIndex, STAT_FIELDS } from './history-index';
+import { type Criteria, seenMax, textMatches } from './history-query';
 
-function lowerBound(values, target) {
+type Sortable = ArrayLike<number>;
+
+function lowerBound(values: Sortable, target: number) {
   let low = 0;
   let high = values.length;
   while (low < high) {
@@ -12,7 +14,7 @@ function lowerBound(values, target) {
   return low;
 }
 
-function upperBound(values, target) {
+function upperBound(values: Sortable, target: number) {
   let low = 0;
   let high = values.length;
   while (low < high) {
@@ -23,7 +25,10 @@ function upperBound(values, target) {
   return low;
 }
 
-export function entryFlags(index, criteria) {
+export function entryFlags(
+  index: HistoryIndex,
+  criteria: Pick<Criteria, 'q' | 'iocMatcher'>,
+): Uint8Array | null {
   const needsText = criteria.q || criteria.iocMatcher;
   if (!needsText) return null;
   const flags = new Uint8Array(index.entries.length);
@@ -34,7 +39,7 @@ export function entryFlags(index, criteria) {
   return flags;
 }
 
-function typeMask(index, types) {
+function typeMask(index: HistoryIndex, types?: string[]) {
   if (!types?.length) return null;
   const mask = new Uint8Array(index.meta.types.length);
   for (const type of types) {
@@ -44,8 +49,8 @@ function typeMask(index, types) {
   return mask;
 }
 
-function activeRanges(index, ranges) {
-  const active = [];
+function activeRanges(index: HistoryIndex, ranges?: Criteria['ranges']) {
+  const active: { values: Uint32Array; min: number; max: number }[] = [];
   for (const field of STAT_FIELDS) {
     const range = ranges?.[field];
     if (!range || (range.min == null && range.max == null)) continue;
@@ -58,7 +63,7 @@ function activeRanges(index, ranges) {
   return active;
 }
 
-export function matchPositions(index, criteria, flags) {
+export function matchPositions(index: HistoryIndex, criteria: Criteria, flags: Uint8Array | null) {
   const { visitTime, type, entry } = index.columns;
   let low = 0;
   let high = index.meta.count;
@@ -93,10 +98,13 @@ export function matchPositions(index, criteria, flags) {
   return out.subarray(0, size);
 }
 
-export function pagePositions(positions, { sort, page = 1, per = 15 }) {
+export function pagePositions(
+  positions: Uint32Array,
+  { sort, page = 1, per = 15 }: Pick<Criteria, 'sort' | 'page' | 'per'>,
+) {
   const offset = (page - 1) * per;
   const last = Math.min(positions.length, offset + per);
-  const picked = [];
+  const picked: number[] = [];
   if (sort === 'asc') {
     for (let i = offset; i < last; i += 1) picked.push(positions[i]);
   } else {
@@ -105,16 +113,16 @@ export function pagePositions(positions, { sort, page = 1, per = 15 }) {
   return picked;
 }
 
-export function pickPositions(positions, { sort }, limit) {
+export function pickPositions(positions: Uint32Array, { sort }: Pick<Criteria, 'sort'>, limit: number) {
   const take = Math.min(positions.length, limit);
-  const picked = new Array(take);
+  const picked: number[] = new Array(take);
   for (let i = 0; i < take; i += 1) {
     picked[i] = sort === 'asc' ? positions[i] : positions[positions.length - 1 - i];
   }
   return picked;
 }
 
-export function countFlagged(index, flags) {
+export function countFlagged(index: HistoryIndex, flags: Uint8Array | null) {
   if (!flags) return 0;
   const { entry } = index.columns;
   let count = 0;
@@ -122,7 +130,7 @@ export function countFlagged(index, flags) {
   return count;
 }
 
-export function summarizeIndex(index) {
+export function summarizeIndex(index: HistoryIndex) {
   const { type, browser, visitTime } = index.columns;
   const typeCounts = new Array(index.meta.types.length).fill(0);
   const browserCounts = new Array(index.meta.browsers.length).fill(0);
@@ -130,7 +138,7 @@ export function summarizeIndex(index) {
     typeCounts[type[i]] += 1;
     browserCounts[browser[i]] += 1;
   }
-  let browserName = null;
+  let browserName: string | null = null;
   let best = 0;
   browserCounts.forEach((count, code) => {
     if (index.meta.browsers[code] && count > best) {

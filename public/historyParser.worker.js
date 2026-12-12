@@ -10709,7 +10709,7 @@
     return header === SQLITE_MAGIC;
   }
 
-  // lib/history-index.js
+  // lib/history-index.ts
   var STAT_FIELDS = [
     "url_count",
     "domain_count",
@@ -10800,7 +10800,9 @@
     const types = growable(Uint8Array);
     const browsers = growable(Uint8Array);
     const entryCodes = growable(Uint32Array);
-    const stats = Object.fromEntries(STAT_FIELDS.map((field) => [field, growable(Uint32Array)]));
+    const stats = Object.fromEntries(
+      STAT_FIELDS.map((field) => [field, growable(Uint32Array)])
+    );
     const typeNames = interner();
     const browserNames = interner();
     const entryCodesByKey = /* @__PURE__ */ new Map();
@@ -10851,7 +10853,7 @@
     return Object.values(index.columns).map((column) => column.buffer);
   }
 
-  // lib/history-index-query.js
+  // lib/history-index-query.ts
   function summarizeIndex(index) {
     const { type, browser, visitTime } = index.columns;
     const typeCounts = new Array(index.meta.types.length).fill(0);
