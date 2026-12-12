@@ -19,6 +19,11 @@ test.describe('IOC matching', () => {
     await waitForTableLoad(page);
   });
 
+  test('focuses the paste box when the dialog opens with no list loaded', async ({ page }) => {
+    await page.getByRole('button', { name: /Match IOCs/ }).click();
+    await expect(page.getByRole('textbox', { name: 'Paste your list' })).toBeFocused();
+  });
+
   test('marks matching rows and narrows to them from the chip', async ({ page }) => {
     await loadList(page, 'hxxps://github[.]com\n198.51.100.7');
     await expect(page.getByText('2 indicators loaded')).toBeVisible();

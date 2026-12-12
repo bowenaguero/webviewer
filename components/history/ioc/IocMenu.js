@@ -14,7 +14,10 @@ import { menuTriggerClass } from '../toolbar/FilterBy';
 export const IOC_SHEET_ID = 'ioc-sheet';
 
 export function openIocSheet() {
-  document.getElementById(IOC_SHEET_ID)?.showModal();
+  const sheet = document.getElementById(IOC_SHEET_ID);
+  sheet?.showModal();
+  // Skip touch devices so the keyboard doesn't cover the sheet
+  if (window.matchMedia('(pointer: fine)').matches) sheet?.querySelector('[data-initial-focus]')?.focus();
 }
 
 const COUNT_LABELS = [
@@ -127,6 +130,7 @@ function Draft({ state }) {
       </label>
       <textarea
         id="ioc-paste"
+        data-initial-focus={hasList ? undefined : ''}
         rows={5}
         spellCheck={false}
         autoCapitalize="off"
