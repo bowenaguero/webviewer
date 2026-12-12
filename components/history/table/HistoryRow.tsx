@@ -5,6 +5,7 @@ import { GeistMono } from 'geist/font/mono';
 import { TableCell, TableRow } from '../../ui/table';
 import { formatTimestamp } from '@/lib/time';
 import { rowTarget, rowTitle } from '@/lib/artifacts';
+import { CELL_CHARS, TIP_CHARS, clip } from '@/lib/clip';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IocBadge } from '../ioc';
@@ -31,6 +32,7 @@ const HistoryRow = memo(function HistoryRow({
   const when = formatTimestamp(item.visitTime, timeZone);
   const pad = density === 'comfortable' ? 'py-2.5' : 'py-1.5';
   const title = rowTitle(item);
+  const target = rowTarget(item);
 
   const toggle = () => setOpen((value) => !value);
 
@@ -87,16 +89,17 @@ const HistoryRow = memo(function HistoryRow({
         <TableCell className={`${COL_WIDTHS.url} px-3 ${pad}`}>
           <div className="flex items-center gap-2">
             <HighlightedText
-              text={rowTarget(item)}
+              text={clip(target, CELL_CHARS)}
               query={search}
+              title={clip(target, TIP_CHARS)}
               className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
             />
             <IocBadge hit={iocHit} />
           </div>
         </TableCell>
         <TableCell className={`${COL_WIDTHS.title} px-3 ${pad}`}>
-          <span className="block truncate text-sm text-gray-400" title={title}>
-            <HighlightedText text={title} query={search} />
+          <span className="block truncate text-sm text-gray-400" title={clip(title, TIP_CHARS)}>
+            <HighlightedText text={clip(title, CELL_CHARS)} query={search} />
           </span>
         </TableCell>
       </TableRow>

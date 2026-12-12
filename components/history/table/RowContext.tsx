@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { useAroundTime, useDownloadOrigin, useVisitPath } from '@/hooks';
 import { DEFAULT_PIVOT_MINUTES, PIVOT_WINDOW_MINUTES } from '@/lib/constants/browser';
+import { CELL_CHARS, clip } from '@/lib/clip';
 import { formatTimestamp } from '@/lib/time';
 import Segmented from '../toolbar/Segmented';
 import { useHistoryFilters } from '../context/HistoryContext';
@@ -46,7 +47,7 @@ function AroundList({ item, minutes }: { item: HistoryRow; minutes: number }) {
               <span
                 className={`min-w-0 basis-full break-all text-xs text-gray-100 sm:flex-1 sm:basis-0 ${GeistMono.className}`}
               >
-                {row.fileName || row.url}
+                {clip(row.fileName || row.url, CELL_CHARS)}
               </span>
             </li>
           );

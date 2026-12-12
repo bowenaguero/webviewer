@@ -1,4 +1,5 @@
 import { Crosshair } from 'lucide-react';
+import { TIP_CHARS, clip } from '@/lib/clip';
 import type { IocKind } from '@/lib/ioc/classify';
 
 export const IOC_KIND_LABELS: Record<IocKind, string> = {
@@ -18,7 +19,7 @@ export default function IocBadge({
   if (!hit) return null;
   return (
     <span
-      title={`IOC match: ${IOC_KIND_LABELS[hit.kind]} ${hit.value}`}
+      title={`IOC match: ${IOC_KIND_LABELS[hit.kind]} ${clip(hit.value, TIP_CHARS)}`}
       className={`inline-flex shrink-0 items-center gap-1 rounded-sm border border-fuchsia-300/45 bg-fuchsia-400/10 px-1.5 py-0.5 text-xs font-medium text-fuchsia-100 ${className}`}
     >
       <Crosshair className="size-3" aria-hidden="true" />

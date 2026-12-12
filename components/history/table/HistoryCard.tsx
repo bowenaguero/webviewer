@@ -13,6 +13,7 @@ import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
 import { rowTarget, rowTitle } from '@/lib/artifacts';
+import { CELL_CHARS, clip } from '@/lib/clip';
 
 const HistoryCard = memo(function HistoryCard({
   item,
@@ -29,7 +30,8 @@ const HistoryCard = memo(function HistoryCard({
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
-  const title = rowTitle(item);
+  const title = clip(rowTitle(item), CELL_CHARS);
+  const target = clip(rowTarget(item), CELL_CHARS);
 
   const openSheet = () => {
     const dialog = dialogRef.current;
@@ -74,7 +76,7 @@ const HistoryCard = memo(function HistoryCard({
       </div>
       <p className="mt-1 truncate text-sm text-gray-100">{title}</p>
       <HighlightedText
-        text={rowTarget(item)}
+        text={target}
         query={search}
         className={`mt-0.5 block truncate text-xs text-gray-300 ${GeistMono.className}`}
       />
