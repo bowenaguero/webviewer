@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Copy, ExternalLink } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
@@ -12,6 +12,7 @@ import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IOC_KIND_LABELS } from '../ioc';
 import AroundEvent from './AroundEvent';
+import LookUpMenu from './LookUpMenu';
 import RowContext from './RowContext';
 
 async function copyValue(value, label) {
@@ -127,21 +128,7 @@ export default function RowDetail({ item }) {
       <AroundEvent item={item} />
       <Field label="First seen" value={first} mono copyLabel="Copy first seen time" />
       <Field label="Last seen" value={last} mono copyLabel="Copy last seen time" />
-      <div className="flex flex-wrap gap-2 pt-3">
-        {links.map(({ key, label, href }) => (
-          <Button
-            key={key}
-            asChild
-            variant="outline"
-            className="h-11 border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8"
-          >
-            <a href={href} target="_blank" rel="noreferrer">
-              <ExternalLink className="size-4" aria-hidden="true" />
-              {`Open in ${label}`}
-            </a>
-          </Button>
-        ))}
-      </div>
+      <LookUpMenu links={links} />
     </div>
   );
 }

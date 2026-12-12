@@ -166,6 +166,6 @@ node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://local
 
 ## External Integrations
 
-ActionsMenu provides "Send to" options:
+Row detail has one Look up menu, grouped by Host or IP, Full URL, File hash. ActionsMenu also lists them:
 - VirusTotal, URLScan, Browserling, urlquery, Hybrid Analysis, Shodan
 - AbuseIPDB (IP hosts only)

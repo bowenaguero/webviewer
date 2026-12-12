@@ -41,9 +41,9 @@ export const HELP_ADD_WHERE =
   'They sit in the same profile folder as your history file. Newer Chrome keeps Cookies in a Network folder inside it.';
 
 export const HELP_LOOKUP =
-  'Open a row and use the Open in buttons to look its site up in VirusTotal, URLScan, urlquery, Hybrid Analysis, Shodan, or Browserling. IP addresses also get AbuseIPDB, and a download opens Hybrid Analysis on its file hash.';
+  'Open a row and choose Look up. The menu groups services by what you are checking: the host or IP (VirusTotal, URLScan, urlquery, Hybrid Analysis, Shodan, and AbuseIPDB for IP addresses), the full URL (Browserling), or a download\'s file hash (Hybrid Analysis).';
 
-export const HELP_LOOKUP_PRIVACY = 'Nothing is sent until you click. Each button opens that service in a new tab.';
+export const HELP_LOOKUP_PRIVACY = 'Nothing is sent until you click. Each choice opens that service in a new tab.';
 
 export const HELP_CLOSED =
   'Close your browser before copying the file. If it is open, the copy can be locked or incomplete.';
