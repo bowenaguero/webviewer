@@ -1,4 +1,5 @@
 import { type HistoryIndex, STAT_FIELDS } from './history-index';
+import { annotationIdentity, parseAnnotationKey } from './annotations';
 import { type Criteria, seenMax, textMatches } from './history-query';
 
 type Sortable = ArrayLike<number>;
@@ -63,6 +64,23 @@ function activeRanges(index: HistoryIndex, ranges?: Criteria['ranges']) {
   return active;
 }
 
+// Pinned and tagged rows are few, so each key finds its rows by time instead of
+// building a key for every row in the index.
+export function markedPositions(index: HistoryIndex, keys: string[]) {
+  const { visitTime, type, entry } = index.columns;
+  const marked = new Set<number>();
+  for (const key of keys) {
+    const parsed = parseAnnotationKey(key);
+    if (!parsed) continue;
+    const end = upperBound(visitTime, parsed.time);
+    for (let i = lowerBound(visitTime, parsed.time); i < end; i += 1) {
+      if (index.meta.types[type[i]] !== parsed.type) continue;
+      if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) marked.add(i);
+    }
+  }
+  return marked;
+}
+
 export function matchPositions(index: HistoryIndex, criteria: Criteria, flags: Uint8Array | null) {
   const { visitTime, type, entry } = index.columns;
   let low = 0;
@@ -75,12 +93,14 @@ export function matchPositions(index: HistoryIndex, criteria: Criteria, flags: U
   const maxSeen = seenMax(criteria);
   const seenValues = index.columns.domain_count;
   const ranges = activeRanges(index, criteria.ranges);
+  const marked = criteria.marks ? markedPositions(index, criteria.marks) : null;
 
   const out = new Uint32Array(Math.max(high - low, 0));
   let size = 0;
   for (let i = low; i < high; i += 1) {
     if (mask && !mask[type[i]]) continue;
     if (flags && !flags[entry[i]]) continue;
+    if (marked && !marked.has(i)) continue;
     if (maxSeen != null && seenValues[i] > maxSeen) continue;
     let inRange = true;
     for (const range of ranges) {

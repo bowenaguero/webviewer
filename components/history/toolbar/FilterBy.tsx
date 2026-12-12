@@ -12,6 +12,7 @@ import { CloseButton } from '@/components/ui/close-button';
 import { Eye, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import EventTypeFilter from './EventTypeFilter';
 import type { ControlSize } from './Segmented';
+import NotesFilter from './NotesFilter';
 import SeenOnceSwitch from './SeenOnceSwitch';
 
 const SHEET_ID = 'mobile-filters';
@@ -38,8 +39,8 @@ function FilterBadge({ count }: { count: number }) {
 }
 
 function useActiveFilterCount() {
-  const { filteredEventTypes, seen } = useHistoryFilters();
-  return (filteredEventTypes.value || []).length + (seen != null ? 1 : 0);
+  const { filteredEventTypes, seen, mark } = useHistoryFilters();
+  return (filteredEventTypes.value || []).length + (seen != null ? 1 : 0) + (mark ? 1 : 0);
 }
 
 const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'desktop' | 'mobile' | 'sheet' }) {
@@ -218,6 +219,9 @@ function FilterSections({
       </Section>
       <Section title="Hosts">
         <SeenOnceSwitch />
+      </Section>
+      <Section title="Notes">
+        <NotesFilter size={size} />
       </Section>
     </div>
   );

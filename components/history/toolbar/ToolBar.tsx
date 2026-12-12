@@ -6,7 +6,9 @@ import { IconTooltip } from '@/components/ui/close-button';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import type { HistoryRow } from '@/lib/types';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
-import { ChevronDown, Crosshair, Download, FileBraces, FileText, MoreHorizontal } from 'lucide-react';
+import { downloadFindings } from '@/lib/annotations-store';
+import { useAnnotations } from '@/hooks/useAnnotations';
+import { ChevronDown, Crosshair, Download, FileBraces, FileText, MoreHorizontal, NotebookText } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import Timeline from '../timeline/Timeline';
 import { IocMenu, openIocSheet } from '../ioc';
@@ -67,6 +69,7 @@ function MoreMenu() {
   const { totalCount } = useHistoryData();
   const { timeZone } = useHistoryFilters();
   const iocMatches = useIocMatchCount();
+  const { items: notes } = useAnnotations();
   const countLabel = `Export ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`;
 
   useEffect(() => {
@@ -137,6 +140,18 @@ function MoreMenu() {
           >
             <FileBraces className="size-4" aria-hidden="true" />
             JSON
+          </button>
+          <button
+            type="button"
+            disabled={!notes.length}
+            onClick={() => {
+              downloadFindings(timeZone);
+              setOpen(false);
+            }}
+            className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10 disabled:text-gray-500 disabled:hover:bg-transparent"
+          >
+            <NotebookText className="size-4" aria-hidden="true" />
+            {`Findings report (${notes.length})`}
           </button>
         </div>
         <button

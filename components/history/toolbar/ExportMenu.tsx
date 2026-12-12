@@ -12,11 +12,14 @@ import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
 import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
 import type { HistoryRow } from '@/lib/types';
-import { Download, FileBraces, FileText } from 'lucide-react';
+import { downloadFindings } from '@/lib/annotations-store';
+import { useAnnotations } from '@/hooks/useAnnotations';
+import { Download, FileBraces, FileText, NotebookText } from 'lucide-react';
 
 const ExportMenu = memo(function ExportMenu() {
   const { totalCount } = useHistoryData();
   const { timeZone } = useHistoryFilters();
+  const { items } = useAnnotations();
 
   const exportAs = useCallback(
     async (kind: 'csv' | 'json') => {
@@ -54,6 +57,10 @@ const ExportMenu = memo(function ExportMenu() {
         <DropdownMenuItem onClick={() => exportAs('json')}>
           <FileBraces className="size-4" aria-hidden="true" />
           Download JSON
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={!items.length} onClick={() => downloadFindings(timeZone)}>
+          <NotebookText className="size-4" aria-hidden="true" />
+          {`Findings report (${items.length})`}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

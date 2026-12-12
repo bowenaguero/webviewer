@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { CELL_CHARS, clip } from '@/lib/clip';
 import { clauseLabel, parseQuery, removeClause } from '@/lib/query';
 import { formatWindow } from '@/lib/timeline';
+import { markLabel } from '@/lib/annotations';
 import { useIocs } from '@/hooks/useIocs';
 import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
 
@@ -26,13 +27,13 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
 }
 
 export default function FilterChips() {
-  const { search, setSearch, iocOnly, setIocOnly, timeWindow, setDateBounds, timeZone } = useHistoryFilters();
+  const { search, setSearch, iocOnly, setIocOnly, mark, setMark, timeWindow, setDateBounds, timeZone } = useHistoryFilters();
   const { setPage } = useHistoryPagination();
   const { total: iocTotal } = useIocs();
   const [parent] = useAutoAnimate({ duration: 180, easing: 'ease-out' });
   const clauses = parseQuery(search).clauses;
   const showIoc = iocOnly && iocTotal > 0;
-  if (!clauses.length && !showIoc && !timeWindow) return null;
+  if (!clauses.length && !showIoc && !timeWindow && !mark) return null;
 
   return (
     <div ref={parent} className="flex flex-wrap gap-2" aria-label="Active query filters">
@@ -43,6 +44,7 @@ export default function FilterChips() {
         />
       )}
       {showIoc && <Chip label="IOC matches only" onRemove={() => setIocOnly(false)} />}
+      {mark && <Chip label={markLabel(mark)} onRemove={() => setMark('')} />}
       {clauses.map((clause, index) => (
         <Chip
           key={`${clause.field}-${clause.value}-${index}`}

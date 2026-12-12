@@ -25,6 +25,7 @@ export interface Criteria {
   end?: number | null;
   ranges?: Record<string, RangeBounds | null | undefined>;
   ioc?: { version: number } | null;
+  marks?: string[] | null;
   iocMatcher?: IocMatcher | null;
   parsed?: ParsedQuery;
   _regex?: RegExp | null;
