@@ -6,7 +6,8 @@ import TrackProgress from '@/components/fileupload/TrackProgress';
 import { cn } from '@/lib/utils';
 import db from '@/lib/db';
 import { clearAnnotations } from '@/lib/annotations-store';
-import { Trash2 } from 'lucide-react';
+import { requestSaveInvestigation } from './InvestigationDialogs';
+import { Save, Trash2 } from 'lucide-react';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -108,7 +109,7 @@ export default function WipeDataButton({
           Start over?
         </h2>
         <p id="wipe-description" className="mt-2 text-sm text-gray-400">
-          This removes the parsed history, pins, tags and notes stored in this browser. Export a findings report first to keep them.
+          This removes the history, pins, tags and notes stored in this browser.
         </p>
         {clearing && (
           <div ref={statusRef} tabIndex={-1} className="mt-4 outline-none">
@@ -120,7 +121,19 @@ export default function WipeDataButton({
             Couldn’t clear the saved history. Try again.
           </p>
         )}
-        <div className="mt-5 flex justify-end gap-2">
+        <Button
+          variant="outline"
+          className="mt-4 h-11 w-full justify-start border-white/20 text-gray-100 md:h-9"
+          onClick={() => {
+            close();
+            requestSaveInvestigation();
+          }}
+          disabled={clearing}
+        >
+          <Save className="size-4" aria-hidden="true" />
+          Save investigation first
+        </Button>
+        <div className="mt-3 flex justify-end gap-2">
           <Button
             variant="outline"
             className="h-11 border-white/20 text-gray-100 md:h-9"

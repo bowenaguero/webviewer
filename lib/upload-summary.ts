@@ -68,6 +68,8 @@ export function stageLabel(stage: string) {
   switch (stage) {
     case 'reading':
       return 'Reading the file…';
+    case 'restoring':
+      return 'Restoring the saved history…';
     case 'init':
       return 'Starting the database…';
     case 'counting':
