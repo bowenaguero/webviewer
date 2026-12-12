@@ -7,8 +7,10 @@ import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
 import type { HistoryRow as HistoryRowData } from '@/lib/types';
 import { useIocMatch } from '@/hooks/useIocs';
+import { useAnnotation } from '@/hooks/useAnnotations';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IocBadge } from '../ioc';
+import { NoteBadge } from '../notes';
 import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
@@ -27,6 +29,7 @@ const HistoryCard = memo(function HistoryCard({
   const { search, timeZone } = useHistoryFilters();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const iocHit = useIocMatch(item);
+  const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
@@ -72,6 +75,7 @@ const HistoryCard = memo(function HistoryCard({
           <TypeBadge eventType={item.eventType} />
           <span className={`truncate text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>{when}</span>
         </div>
+        <NoteBadge annotation={annotation} />
         <IocBadge hit={iocHit} />
       </div>
       <p className="mt-1 truncate text-sm text-gray-100">{title}</p>

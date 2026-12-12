@@ -23,6 +23,8 @@ import { type QueryField, appendClause } from '@/lib/query';
 import { pivotBounds } from '@/lib/chains';
 import { zoneDayKey } from '@/lib/timeline';
 import { useIocs, useLoadIocs } from '@/hooks/useIocs';
+import { useAnnotations, useLoadAnnotations } from '@/hooks/useAnnotations';
+import { parseMark } from '@/lib/annotations';
 import type { RangeFilters } from '@/config/filters';
 import type { HistoryRow, TimeZoneMode } from '@/lib/types';
 import type { TimelineWindow } from '@/lib/timeline';
@@ -66,6 +68,8 @@ interface HistoryFilters {
   setSeen: (value?: number | boolean | null) => void;
   iocOnly: boolean;
   setIocOnly: (value: boolean) => void;
+  mark: string;
+  setMark: (value: string) => void;
   resetListing: () => void;
   filteredEventTypes: { value: string[] };
   setFilteredEventTypes: (value?: { value: string[] }) => void;
@@ -129,6 +133,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
   const timeZone = useSyncExternalStore<TimeZoneMode>(subscribeTimeZone, readStoredTimeZone, () => 'utc');
   const { version: storedIocVersion } = useIocs();
   useLoadIocs();
+  const { version: storedAnnotationVersion } = useAnnotations();
+  useLoadAnnotations();
   const view = useMemo(
     () => parseViewState(new URLSearchParams(locationSearch)),
     [locationSearch],
@@ -143,6 +149,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(true);
   const iocVersion = view.ioc ? storedIocVersion : 0;
+  const markVersion = view.mark ? storedAnnotationVersion : 0;
   const queryKey = `${locationSearch}|${timeZone}`;
   const [seenQueryKey, setSeenQueryKey] = useState(queryKey);
   if (queryKey !== seenQueryKey) {
@@ -182,7 +189,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [locationSearch, timeZone, iocVersion]);
+  }, [locationSearch, timeZone, iocVersion, markVersion]);
 
   const dateRange = useMemo(() => {
     if (summary?.earliest == null || summary?.latest == null) {
@@ -246,6 +253,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
         types: [],
         seen: null,
         ioc: false,
+        mark: '',
         ranges: empty.ranges,
       });
       return previous;
@@ -284,6 +292,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       win: null,
       seen: null,
       ioc: false,
+      mark: '',
       once: false,
       sort: 'desc',
       per: 15,
@@ -301,6 +310,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     writeView({ ranges, page: 1 });
   }, []);
   const setIocOnly = useCallback((value: boolean) => writeView({ ioc: Boolean(value), page: 1 }), []);
+  const setMark = useCallback((value: string) => writeView({ mark: parseMark(value), page: 1 }), []);
   const setOnce = useCallback((value: boolean) => writeView({ seen: value ? 1 : null, page: 1 }), []);
   const showField = useCallback((field: QueryField, value: string) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
@@ -317,6 +327,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       win: null,
       seen: null,
       ioc: false,
+      mark: '',
       ranges: empty.ranges,
       sort: 'desc',
       per: 15,
@@ -362,6 +373,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setSeen,
       iocOnly: view.ioc,
       setIocOnly,
+      mark: view.mark,
+      setMark,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
@@ -394,6 +407,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setSeen,
       view.ioc,
       setIocOnly,
+      view.mark,
+      setMark,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,

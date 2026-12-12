@@ -1,5 +1,7 @@
 import type { Criteria } from './history-query';
 import { boundsForZoneRange, dateFromDayKey, readStoredTimeZone } from './time';
+import { getAnnotationState } from './annotations-store';
+import { markKeys } from './annotations';
 import { getIocState } from './ioc/store';
 import { parseViewState } from './view-state';
 
@@ -60,6 +62,7 @@ export function criteriaFromLocation(mode = 'page'): Criteria {
     types: view.types,
     seen: view.seen,
     ioc: view.ioc && version ? { version } : null,
+    marks: view.mark ? markKeys(getAnnotationState().items, view.mark) : null,
     ranges: view.ranges,
     span: view.span,
     start,

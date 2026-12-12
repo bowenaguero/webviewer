@@ -18,6 +18,7 @@ import type { HistoryRow } from '@/lib/types';
 type Lookups = Record<string, SendToLink[]>;
 import FileKind from './FileKind';
 import RowContext from './RowContext';
+import { RowNotes } from '../notes';
 
 function primaryFact(item: HistoryRow, lookups: Lookups): FactProps {
   if (isArtifact(item)) {
@@ -119,6 +120,7 @@ export default function RowDetail({ item }: { item: HistoryRow }) {
           <FlagChips fields={flags} />
         </Facts>
       </div>
+      <RowNotes item={item} />
       <RowContext item={item} />
       {more.length > 0 && (
         <Disclosure title="More details" hint={more.map((fact) => fact.label).join(', ')}>

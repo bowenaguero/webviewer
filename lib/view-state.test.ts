@@ -8,6 +8,7 @@ describe('view state', () => {
       sort: 'asc',
       seen: 2,
       ioc: true,
+      mark: 'tag:suspect',
       page: 3,
       per: 50,
       types: ['Download', 'Visit'],
