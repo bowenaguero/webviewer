@@ -11,6 +11,7 @@ import { IocBadge } from '../ioc';
 import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
+import { rowTarget, rowTitle } from '@/lib/artifacts';
 
 const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
   const { search, timeZone } = useHistoryFilters();
@@ -19,7 +20,7 @@ const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
-  const title = item.fileName || item.title || 'Untitled';
+  const title = rowTitle(item);
 
   const openSheet = () => {
     const dialog = dialogRef.current;
@@ -64,7 +65,7 @@ const HistoryCard = memo(function HistoryCard({ item, tabbable, onRowFocus }) {
       </div>
       <p className="mt-1 truncate text-sm text-gray-100">{title}</p>
       <HighlightedText
-        text={item.url}
+        text={rowTarget(item)}
         query={search}
         className={`mt-0.5 block truncate text-xs text-gray-300 ${GeistMono.className}`}
       />

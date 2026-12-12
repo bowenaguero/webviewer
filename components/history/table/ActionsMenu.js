@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,8 @@ import {
 } from '../../ui/dropdown-menu';
 import { Button } from '../../ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
-import { COPY_TYPES, SEND_TO_PROVIDERS } from './config';
+import { COPY_TYPES } from './config';
+import { sendToLinks } from '@/lib/send-to';
 import { Copy, EllipsisVertical, ExternalLink, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { capitalizeFirstLetter } from '@/lib';
@@ -33,16 +34,7 @@ const ActionsMenu = memo(function ActionsMenu({ event }) {
     [event],
   );
 
-  const handleSendTo = useCallback(
-    (provider) => {
-      const config = SEND_TO_PROVIDERS[provider];
-      if (!config) return;
-
-      const urlParam = provider === 'browserling' ? event.url : event.domain;
-      window.open(config.getUrl(urlParam), '_blank');
-    },
-    [event.url, event.domain],
-  );
+  const links = useMemo(() => sendToLinks(event), [event]);
 
   return (
     <DropdownMenu>
@@ -94,20 +86,22 @@ const ActionsMenu = memo(function ActionsMenu({ event }) {
               ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <ExternalLink className="size-4" aria-hidden="true" />
-            Open in another tool
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            {Object.entries(SEND_TO_PROVIDERS).map(([key, config]) => (
-              <DropdownMenuItem key={key} onClick={() => handleSendTo(key)}>
-                <ExternalLink className="size-4" aria-hidden="true" />
-                {`Open in ${config.label}`}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        {links.length > 0 && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <ExternalLink className="size-4" aria-hidden="true" />
+              Open in another tool
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              {links.map(({ key, label, href }) => (
+                <DropdownMenuItem key={key} onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}>
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                  {`Open in ${label}`}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -4,6 +4,7 @@ import { memo, useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { TableCell, TableRow } from '../../ui/table';
 import { formatTimestamp } from '@/lib/time';
+import { rowTarget, rowTitle } from '@/lib/artifacts';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IocBadge } from '../ioc';
@@ -20,7 +21,7 @@ const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
   const pad = density === 'comfortable' ? 'py-2.5' : 'py-1.5';
-  const title = item.fileName || item.title || 'Untitled';
+  const title = rowTitle(item);
 
   const toggle = () => setOpen((value) => !value);
 
@@ -77,7 +78,7 @@ const HistoryRow = memo(function HistoryRow({ item, tabbable, onRowFocus }) {
         <TableCell className={`${COL_WIDTHS.url} px-3 ${pad}`}>
           <div className="flex items-center gap-2">
             <HighlightedText
-              text={item.url}
+              text={rowTarget(item)}
               query={search}
               className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
             />

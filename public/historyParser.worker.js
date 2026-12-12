@@ -7,6 +7,12 @@
   var SAFARI_EPOCH_OFFSET = 978307200;
 
   // lib/browser-parser/queries.js
+  var chromeTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column} / 1000000 - 11644473600, 'unixepoch') END`;
+  var unixTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column}, 'unixepoch') END`;
+  var firefoxTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column} / 1000000, 'unixepoch') END`;
+  var CHROMIUM_SAMESITE = `CASE samesite WHEN 0 THEN 'None' WHEN 1 THEN 'Lax' WHEN 2 THEN 'Strict' ELSE 'Unspecified' END`;
+  var FIREFOX_SAMESITE = `CASE sameSite WHEN 1 THEN 'Lax' WHEN 2 THEN 'Strict' ELSE 'None' END`;
+  var FIREFOX_EXPIRY = "CASE WHEN expiry > 100000000000 THEN expiry / 1000 ELSE expiry END";
   var BROWSER_QUERIES = {
     firefox: {
       downloads: `
@@ -87,9 +93,99 @@
         moz_bookmarks.fk IS NOT NULL
       ORDER BY moz_places.last_visit_date DESC
       LIMIT ${QUERY_ROW_LIMIT}
+    `,
+      cookies: `
+      SELECT
+        creationTime AS lastVisitTime,
+        (CASE WHEN isSecure THEN 'https://' ELSE 'http://' END) || ltrim(host, '.') || path AS url,
+        name AS title,
+        name AS eventEntity,
+        'Cookie name' AS eventEntityType,
+        'Cookie' AS eventType,
+        'Firefox' AS browser,
+        ${firefoxTime("lastAccessed")} AS lastAccessed,
+        CASE WHEN expiry > 0 THEN datetime(${FIREFOX_EXPIRY}, 'unixepoch') END AS expires,
+        isSecure AS secure,
+        isHttpOnly AS httpOnly,
+        ${FIREFOX_SAMESITE} AS sameSite
+      FROM
+        moz_cookies
+      ORDER BY creationTime DESC
+      LIMIT ${QUERY_ROW_LIMIT}
+    `,
+      formHistory: `
+      SELECT
+        COALESCE(NULLIF(lastUsed, 0), firstUsed) AS lastVisitTime,
+        fieldname AS title,
+        value AS eventEntity,
+        'Value' AS eventEntityType,
+        'Form' AS eventType,
+        'Firefox' AS browser,
+        timesUsed,
+        ${firefoxTime("firstUsed")} AS firstUsed
+      FROM
+        moz_formhistory
+      ORDER BY lastVisitTime DESC
+      LIMIT ${QUERY_ROW_LIMIT}
     `
     },
     chrome: {
+      logins: `
+      SELECT
+        CASE WHEN date_last_used > 0 THEN date_last_used ELSE date_created END AS lastVisitTime,
+        origin_url AS url,
+        username_value AS title,
+        username_value AS eventEntity,
+        'Username' AS eventEntityType,
+        'Login' AS eventType,
+        'Chromium' AS browser,
+        signon_realm AS signonRealm,
+        action_url AS formAction,
+        ${chromeTime("date_created")} AS created,
+        ${chromeTime("date_last_used")} AS lastUsed,
+        ${chromeTime("date_password_modified")} AS passwordChanged,
+        times_used AS timesUsed,
+        blacklisted_by_user AS neverSave
+      FROM
+        logins
+      ORDER BY lastVisitTime DESC
+      LIMIT ${QUERY_ROW_LIMIT}
+    `,
+      cookies: `
+      SELECT
+        creation_utc AS lastVisitTime,
+        (CASE WHEN is_secure THEN 'https://' ELSE 'http://' END) || ltrim(host_key, '.') || path AS url,
+        name AS title,
+        name AS eventEntity,
+        'Cookie name' AS eventEntityType,
+        'Cookie' AS eventType,
+        'Chromium' AS browser,
+        ${chromeTime("last_access_utc")} AS lastAccessed,
+        CASE WHEN has_expires THEN ${chromeTime("expires_utc")} END AS expires,
+        is_secure AS secure,
+        is_httponly AS httpOnly,
+        ${CHROMIUM_SAMESITE} AS sameSite,
+        is_persistent AS persistent
+      FROM
+        cookies
+      ORDER BY creation_utc DESC
+      LIMIT ${QUERY_ROW_LIMIT}
+    `,
+      formHistory: `
+      SELECT
+        COALESCE(NULLIF(date_last_used, 0), date_created) * 1000000 AS lastVisitTime,
+        name AS title,
+        value AS eventEntity,
+        'Value' AS eventEntityType,
+        'Form' AS eventType,
+        'Chromium' AS browser,
+        count AS timesUsed,
+        ${unixTime("date_created")} AS firstUsed
+      FROM
+        autofill
+      ORDER BY lastVisitTime DESC
+      LIMIT ${QUERY_ROW_LIMIT}
+    `,
       downloads: `
       SELECT
         downloads.start_time as lastVisitTime,
@@ -10431,8 +10527,9 @@
       statement.free();
     }
   }
-  function* historyRows(sqlDb) {
-    const chromiumBrowser = detectChromiumBrowserFromDatabase(sqlDb);
+  function* historyRows(sqlDb, options = {}) {
+    const detected = detectChromiumBrowserFromDatabase(sqlDb);
+    const chromiumBrowser2 = detected === "Chromium" && options.browser ? options.browser : detected;
     const cache = createTransformCache();
     for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
       for (const query of Object.values(queries)) {
@@ -10440,7 +10537,7 @@
           for (const { values, columns } of stepRows(sqlDb, query)) {
             const transformed = transformRow(values, columns, { psl: na, cache });
             if (browserKey === "chrome") {
-              transformed.browser = chromiumBrowser;
+              transformed.browser = chromiumBrowser2;
             }
             yield transformed;
           }
@@ -10448,6 +10545,124 @@
         }
       }
     }
+  }
+
+  // lib/browser-parser/extensions.js
+  var COLUMNS = [
+    "lastVisitTime",
+    "title",
+    "eventEntity",
+    "eventEntityType",
+    "eventType",
+    "browser",
+    "extensionId",
+    "version",
+    "status",
+    "source",
+    "permissions",
+    "hosts",
+    "updateUrl",
+    "location"
+  ];
+  var CHROMIUM_LOCATIONS = {
+    1: "Installed by the browser",
+    2: "External preference",
+    3: "External registry",
+    4: "Unpacked (developer mode)",
+    6: "External preference download",
+    7: "External policy download",
+    8: "Command line",
+    9: "External policy"
+  };
+  var CHROMIUM_COMPONENT = 5;
+  var CHROMIUM_EXTERNAL_COMPONENT = 10;
+  var FIREFOX_LOCATIONS = {
+    "app-profile": "Installed in profile",
+    "app-temporary": "Loaded temporarily"
+  };
+  function isExtensionJson(data) {
+    return Array.isArray(data?.addons) || Boolean(data?.extensions?.settings);
+  }
+  function list(value) {
+    return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+  }
+  function unique(values) {
+    return [...new Set(values)];
+  }
+  function chromiumBrowser(entries) {
+    const urls = entries.map((entry) => String(entry.manifest?.update_url || ""));
+    if (urls.some((url) => url.includes("edge.microsoft.com"))) return "Edge";
+    if (urls.some((url) => url.includes("clients2.google.com"))) return "Chrome";
+    return "Chromium";
+  }
+  function chromiumName(id, entry) {
+    const name = entry.manifest?.name;
+    return name && !name.startsWith("__MSG_") ? name : id;
+  }
+  function chromiumRow([id, entry], browser) {
+    const manifest = entry.manifest || {};
+    const installTime = Number(entry.first_install_time || entry.install_time);
+    return [
+      installTime > 0 ? installTime : 0,
+      chromiumName(id, entry),
+      id,
+      "Extension ID",
+      "Extension",
+      browser,
+      id,
+      manifest.version || "",
+      entry.state === 1 ? "Enabled" : "Disabled",
+      entry.from_webstore ? "Web Store" : CHROMIUM_LOCATIONS[entry.location] || `Location ${entry.location}`,
+      unique([...list(manifest.permissions), ...list(entry.active_permissions?.api)]),
+      unique([
+        ...list(manifest.host_permissions),
+        ...list(entry.active_permissions?.explicit_host),
+        ...list(entry.active_permissions?.scriptable_host)
+      ]),
+      manifest.update_url || "",
+      entry.path || ""
+    ];
+  }
+  function firefoxRow(addon) {
+    const permissions = addon.userPermissions || addon.optionalPermissions || {};
+    return [
+      Number(addon.installDate) > 0 ? Number(addon.installDate) * 1e3 : 0,
+      addon.defaultLocale?.name || addon.id,
+      addon.id,
+      "Extension ID",
+      "Extension",
+      "Firefox",
+      addon.id,
+      addon.version || "",
+      addon.active && !addon.userDisabled && !addon.appDisabled ? "Enabled" : "Disabled",
+      FIREFOX_LOCATIONS[addon.location] || addon.location || "",
+      list(permissions.permissions),
+      list(permissions.origins),
+      addon.sourceURI || "",
+      addon.path || ""
+    ];
+  }
+  function chromiumEntries(data) {
+    return Object.entries(data.extensions.settings).filter(
+      ([, entry]) => entry && typeof entry === "object" && entry.location !== CHROMIUM_COMPONENT && entry.location !== CHROMIUM_EXTERNAL_COMPONENT
+    );
+  }
+  function isFirefoxUserAddon(addon) {
+    return addon && typeof addon === "object" && addon.id && !/^app-(builtin|system)/.test(addon.location || "");
+  }
+  function valueRows(data, browser) {
+    if (Array.isArray(data?.addons)) return data.addons.filter(isFirefoxUserAddon).map(firefoxRow);
+    if (!data?.extensions?.settings) return [];
+    const entries = chromiumEntries(data);
+    const label = browser || chromiumBrowser(entries.map(([, entry]) => entry));
+    return entries.map((entry) => chromiumRow(entry, label));
+  }
+  function extensionRows(data, options = {}) {
+    return valueRows(data, options.browser).map((values) => {
+      const row = transformRow(values, COLUMNS, options);
+      if (!values[0]) row.visitTime = 0;
+      return row;
+    });
   }
 
   // lib/browser-parser/estimate.js
@@ -10462,7 +10677,12 @@
     "SELECT COUNT(*) FROM visits",
     "SELECT COUNT(*) FROM downloads",
     `SELECT COUNT(*) FROM content_annotations WHERE search_terms IS NOT ''`,
-    "SELECT COUNT(*) FROM history_visits"
+    "SELECT COUNT(*) FROM history_visits",
+    "SELECT COUNT(*) FROM logins",
+    "SELECT COUNT(*) FROM cookies",
+    "SELECT COUNT(*) FROM autofill",
+    "SELECT COUNT(*) FROM moz_cookies",
+    "SELECT COUNT(*) FROM moz_formhistory"
   ];
   function estimateTotalRows(db) {
     let total = 0;
@@ -10475,6 +10695,14 @@
       }
     }
     return Math.max(total, 1);
+  }
+
+  // lib/sqlite.js
+  var SQLITE_MAGIC = "SQLite format 3";
+  function isSqliteHeader(bytes) {
+    const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const header = new TextDecoder().decode(view.slice(0, SQLITE_MAGIC.length));
+    return header === SQLITE_MAGIC;
   }
 
   // lib/history-index.js
@@ -10655,6 +10883,7 @@
   });
   var addRowStats = ({ urlStats, domainStats, apexDomainStats, referrerStats }, row) => {
     const { url, domain, apexDomain, visitTime, referrer } = row;
+    if (!url) return;
     if (!urlStats.has(url)) {
       urlStats.set(url, { count: 0, first_visit: Infinity, last_visit: 0 });
     }
@@ -10728,25 +10957,32 @@
     }
   };
   var SQL = null;
-  var parseHistory = async (data, wasmUrl) => {
+  var loadSql = async (wasmUrl) => {
+    if (SQL) return;
+    importScripts(new URL("/sql-wasm.js", self.location.origin).href);
+    SQL = await initSqlJs({ locateFile: () => wasmUrl });
+  };
+  var readJsonRows = (bytes, options) => {
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    return isExtensionJson(data) ? extensionRows(data, options) : [];
+  };
+  var parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
     const uint8Array = data instanceof Uint8Array ? data : new Uint8Array(data);
     try {
       self.postMessage({
         type: "PROGRESS",
         payload: { stage: "init", message: "Initializing database engine...", percent: 0 }
       });
-      if (!SQL) {
-        importScripts(new URL("/sql-wasm.js", self.location.origin).href);
-        SQL = await initSqlJs({
-          locateFile: () => wasmUrl
-        });
-      }
-      const db = new SQL.Database(uint8Array);
+      const isDatabase = isSqliteHeader(uint8Array);
+      if (isDatabase) await loadSql(wasmUrl);
+      const db = isDatabase ? new SQL.Database(uint8Array) : null;
+      const jsonRows = isDatabase ? null : readJsonRows(uint8Array, { browser });
+      const rowSource = () => db ? historyRows(db, { browser }) : jsonRows;
       self.postMessage({
         type: "PROGRESS",
         payload: { stage: "counting", message: "Analyzing database...", percent: 2 }
       });
-      const totalRows = estimateTotalRows(db);
+      const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows.length, 1);
       self.postMessage({
         type: "PROGRESS",
         payload: {
@@ -10758,7 +10994,7 @@
       });
       const stats = createStats();
       let collected = 0;
-      for (const row of historyRows(db)) {
+      for (const row of rowSource()) {
         addRowStats(stats, row);
         collected += 1;
         if (collected % PASS_YIELD_ROWS === 0) {
@@ -10794,10 +11030,10 @@
         chunk = [];
         await waitForRoom();
       };
-      for (const row of historyRows(db)) {
+      for (const row of rowSource()) {
         attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
         streamedRows += 1;
-        row.id = streamedRows;
+        row.id = idOffset + streamedRows;
         builder.add(row, row.id);
         chunk.push(row);
         if (chunk.length >= WORKER_CHUNK_SIZE) {
@@ -10807,7 +11043,7 @@
       }
       if (chunk.length > 0) await flush();
       if (cancelRequested) return;
-      db.close();
+      db?.close();
       const index = builder.finish(stamp);
       const summary = summarizeIndex(index);
       self.postMessage(
@@ -10819,7 +11055,9 @@
       );
     } catch (error) {
       let message = error.message;
-      if (message.includes("not a database") || message.includes("file is not a database")) {
+      if (error instanceof SyntaxError) {
+        message = "This file is not a browser database or extension list.";
+      } else if (message.includes("not a database") || message.includes("file is not a database")) {
         message = "Invalid database file. Please upload a valid browser history file.";
       } else if (message.includes("WASM")) {
         message = "Failed to load database engine. Please refresh and try again.";
@@ -10840,7 +11078,7 @@
       cancelRequested = false;
       inflight = 0;
       roomWaiter = null;
-      parseHistory(payload.data, payload.wasmUrl).catch((err) => {
+      parseHistory(payload.data, payload.wasmUrl, payload.options).catch((err) => {
         if (cancelRequested) return;
         self.postMessage({
           type: "ERROR",

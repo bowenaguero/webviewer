@@ -199,7 +199,7 @@
   }
   function searchHaystack(row) {
     if (row.searchText) return row.searchText;
-    row.searchText = [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventType].filter(Boolean).join(" ").toLowerCase();
+    row.searchText = [row.url, row.title, row.domain, row.apexDomain, row.referrer, row.fileName, row.filePath, row.eventEntity, row.eventType].filter(Boolean).join(" ").toLowerCase();
     return row.searchText;
   }
   function withSpan(criteria, latest) {

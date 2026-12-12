@@ -7,6 +7,10 @@ const TONES = {
   Keyword: 'border-violet-400/35 text-violet-100',
   Bookmark: 'border-amber-300/40 text-amber-100',
   Autofill: 'border-rose-300/40 text-rose-100',
+  Login: 'border-orange-300/40 text-orange-100',
+  Cookie: 'border-lime-300/40 text-lime-100',
+  Form: 'border-indigo-300/40 text-indigo-100',
+  Extension: 'border-green-300/40 text-green-100',
 };
 
 export default function TypeBadge({ eventType }) {

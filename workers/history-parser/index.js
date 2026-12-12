@@ -2,7 +2,8 @@
 // This is the source file that gets bundled to public/historyParser.worker.js
 
 import { WORKER_CHUNK_SIZE } from '../../lib/constants/browser';
-import { estimateTotalRows, historyRows } from '../../lib/browser-parser';
+import { estimateTotalRows, extensionRows, historyRows, isExtensionJson } from '../../lib/browser-parser';
+import { isSqliteHeader } from '../../lib/sqlite';
 import { createIndexBuilder, indexTransferables } from '../../lib/history-index';
 import { summarizeIndex } from '../../lib/history-index-query';
 import { addRowStats, attachStats, createStats } from './stats';
@@ -34,8 +35,19 @@ const releaseRoom = () => {
 // into public/ by scripts/build-worker.mjs so parsing never contacts a CDN.
 let SQL = null;
 
+const loadSql = async (wasmUrl) => {
+  if (SQL) return;
+  importScripts(new URL('/sql-wasm.js', self.location.origin).href);
+  SQL = await initSqlJs({ locateFile: () => wasmUrl });
+};
+
+const readJsonRows = (bytes, options) => {
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  return isExtensionJson(data) ? extensionRows(data, options) : [];
+};
+
 // Main parsing function
-const parseHistory = async (data, wasmUrl) => {
+const parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
   const uint8Array = data instanceof Uint8Array ? data : new Uint8Array(data);
 
   try {
@@ -44,21 +56,18 @@ const parseHistory = async (data, wasmUrl) => {
       payload: { stage: 'init', message: 'Initializing database engine...', percent: 0 },
     });
 
-    if (!SQL) {
-      importScripts(new URL('/sql-wasm.js', self.location.origin).href);
-      SQL = await initSqlJs({
-        locateFile: () => wasmUrl,
-      });
-    }
-
-    const db = new SQL.Database(uint8Array);
+    const isDatabase = isSqliteHeader(uint8Array);
+    if (isDatabase) await loadSql(wasmUrl);
+    const db = isDatabase ? new SQL.Database(uint8Array) : null;
+    const jsonRows = isDatabase ? null : readJsonRows(uint8Array, { browser });
+    const rowSource = () => (db ? historyRows(db, { browser }) : jsonRows);
 
     self.postMessage({
       type: 'PROGRESS',
       payload: { stage: 'counting', message: 'Analyzing database...', percent: 2 },
     });
 
-    const totalRows = estimateTotalRows(db);
+    const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows.length, 1);
 
     self.postMessage({
       type: 'PROGRESS',
@@ -73,7 +82,7 @@ const parseHistory = async (data, wasmUrl) => {
     // Pass 1 only counts. Rows are never held, so memory stays flat on huge files.
     const stats = createStats();
     let collected = 0;
-    for (const row of historyRows(db)) {
+    for (const row of rowSource()) {
       addRowStats(stats, row);
       collected += 1;
       if (collected % PASS_YIELD_ROWS === 0) {
@@ -113,10 +122,10 @@ const parseHistory = async (data, wasmUrl) => {
       await waitForRoom();
     };
 
-    for (const row of historyRows(db)) {
+    for (const row of rowSource()) {
       attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
       streamedRows += 1;
-      row.id = streamedRows;
+      row.id = idOffset + streamedRows;
       builder.add(row, row.id);
       chunk.push(row);
       if (chunk.length >= WORKER_CHUNK_SIZE) {
@@ -127,7 +136,7 @@ const parseHistory = async (data, wasmUrl) => {
     if (chunk.length > 0) await flush();
     if (cancelRequested) return;
 
-    db.close();
+    db?.close();
 
     const index = builder.finish(stamp);
     const summary = summarizeIndex(index);
@@ -141,7 +150,9 @@ const parseHistory = async (data, wasmUrl) => {
   } catch (error) {
     let message = error.message;
 
-    if (message.includes('not a database') || message.includes('file is not a database')) {
+    if (error instanceof SyntaxError) {
+      message = 'This file is not a browser database or extension list.';
+    } else if (message.includes('not a database') || message.includes('file is not a database')) {
       message = 'Invalid database file. Please upload a valid browser history file.';
     } else if (message.includes('WASM')) {
       message = 'Failed to load database engine. Please refresh and try again.';
@@ -167,7 +178,7 @@ self.onmessage = function(event) {
     cancelRequested = false;
     inflight = 0;
     roomWaiter = null;
-    parseHistory(payload.data, payload.wasmUrl)
+    parseHistory(payload.data, payload.wasmUrl, payload.options)
       .catch(err => {
         if (cancelRequested) return;
         self.postMessage({

@@ -9,6 +9,7 @@ export const createStats = () => ({
 
 export const addRowStats = ({ urlStats, domainStats, apexDomainStats, referrerStats }, row) => {
   const { url, domain, apexDomain, visitTime, referrer } = row;
+  if (!url) return;
 
   if (!urlStats.has(url)) {
     urlStats.set(url, { count: 0, first_visit: Infinity, last_visit: 0 });
