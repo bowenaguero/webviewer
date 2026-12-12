@@ -19,10 +19,13 @@ test.describe('browser artifacts', () => {
   test('adds logins, cookies, form history, and extensions to the loaded history', async ({ page }) => {
     const summary = page.locator('main');
     await expect(summary).toContainText('records');
-    const before = Number((await summary.locator('p.text-5xl').innerText()).replace(/,/g, ''));
+    const before = Number((await summary.locator('p.tabular-nums.font-semibold').innerText()).replace(/,/g, ''));
 
     await addFile(page, fixtures.chromeLogins, before + 4);
-    await expect(summary).toContainText('chrome-history.db + chrome-login-data');
+    const files = summary.getByRole('list', { name: 'Files' });
+    await expect(files.getByRole('listitem')).toHaveCount(2);
+    await expect(files).toContainText('chrome-login-data');
+    await expect(files).toContainText('Saved logins');
     await addFile(page, fixtures.chromeCookies, before + 9);
     await addFile(page, fixtures.chromeFormHistory, before + 13);
     await addFile(page, fixtures.chromeExtensions, before + 16);

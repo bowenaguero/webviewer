@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { m } from '@/components/motion/m';
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
-import BrowserMark from '@/components/fileupload/BrowserMark';
+import FileSummary from '@/components/fileupload/FileSummary';
 import TrackProgress from '@/components/fileupload/TrackProgress';
 import HelpMenu from '@/components/fileupload/HelpMenu';
 import { Button } from '@/components/ui/button';
@@ -13,13 +13,7 @@ import db from '@/lib/db';
 import { isJsonHeader, isSqliteHeader } from '@/lib/sqlite';
 import { getUploadStatus } from '@/lib/upload-status';
 import { cn } from '@/lib/utils';
-import {
-  formatFileSize,
-  formatVisitRange,
-  guessBrowserLabel,
-  stageLabel,
-  typeNoun,
-} from '@/lib/upload-summary';
+import { formatFileSize, guessBrowserLabel, stageLabel } from '@/lib/upload-summary';
 import { useDropzone } from 'react-dropzone';
 import { ArrowRight, FilePlus2, FileWarning, FlaskConical, FolderOpen, Upload } from 'lucide-react';
 import Link from 'next/link';
@@ -251,11 +245,11 @@ const FileUpload = memo(function FileUpload() {
     }
   }, [showSaved, succeeded]);
   const dropzoneHeight = showingFile
-    ? 'min-h-[220px] px-5 py-8'
+    ? 'min-h-[220px] px-3 py-6 sm:px-5'
     : 'h-[200px] sm:h-[250px] md:h-[300px]';
 
   return (
-    <div className="flex w-full max-w-[300px] flex-col items-center gap-4 sm:max-w-[400px] md:max-w-[720px]">
+    <div className="flex w-full max-w-[340px] flex-col items-center gap-4 sm:max-w-[400px] md:max-w-[720px]">
       <m.div
         {...getRootProps({ 'aria-label': 'Upload browser history file' })}
         data-drag-active={isDragActive ? 'true' : 'false'}
@@ -284,7 +278,6 @@ const FileUpload = memo(function FileUpload() {
         >
           {showingFile && displaySummary ? (
             <FileSummary
-              fileMeta={fileMeta}
               summary={displaySummary}
               browserLabel={browserLabel}
               canReplace={!locked}
@@ -326,7 +319,7 @@ const FileUpload = memo(function FileUpload() {
       <div
         className={cn(
           'flex w-full flex-wrap items-start justify-center gap-x-1 gap-y-2 text-sm md:flex-nowrap',
-          (saving || showSaved) && 'min-h-[4.75rem]',
+          (saving || showSaved) && 'min-h-[7rem] sm:min-h-11',
         )}
       >
         {!hideIntro && (
@@ -354,36 +347,31 @@ const FileUpload = memo(function FileUpload() {
           </TrackProgress>
         )}
         {showSaved && (
-          <div className="flex w-full flex-col items-center gap-1">
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:flex sm:max-w-none sm:justify-center">
             {succeeded ? (
-              <Button asChild className="h-11">
+              <Button asChild className="col-span-2 h-11 sm:col-auto">
                 <Link ref={viewRef} href="/viewer">
                   <ArrowRight className="size-4" aria-hidden="true" />
                   View history
                 </Link>
               </Button>
             ) : (
-              <Button variant="secondary" asChild className="h-11">
+              <Button variant="secondary" asChild className="col-span-2 h-11 sm:col-auto">
                 <Link href="/viewer">
                   <ArrowRight className="size-4" aria-hidden="true" />
                   View saved history
                 </Link>
               </Button>
             )}
-            <WipeDataButton
-              onWiped={handleWiped}
-              className="h-11 md:h-11"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => addInputRef.current?.click()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors"
-          >
-            <FilePlus2 className="size-4" aria-hidden="true" />
-            Add another file
-          </button>
+            <Button
+              variant="outline"
+              onClick={() => addInputRef.current?.click()}
+              className="h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/[0.06] md:h-11"
+            >
+              <FilePlus2 className="size-4" aria-hidden="true" />
+              Add another file
+            </Button>
+            <WipeDataButton onWiped={handleWiped} className="h-11 justify-center md:h-11" />
           </div>
         )}
         {showSaved && (
@@ -459,45 +447,5 @@ const FileUpload = memo(function FileUpload() {
     </div>
   );
 });
-
-function FileSummary({ fileMeta, summary, browserLabel, canReplace = true }) {
-  const name = summary.browser || browserLabel;
-  const range = formatVisitRange(summary.earliest, summary.latest);
-  const types = summary.eventTypes || [];
-  return (
-    <div className="flex w-full flex-col items-center">
-      <BrowserMark name={name} />
-      <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight text-gray-50">
-        {summary.total.toLocaleString()}
-      </p>
-      <p className="text-sm text-gray-300">records</p>
-      {(summary.fileName || fileMeta?.name) && (
-        <p
-          className="mt-3 max-w-full truncate font-mono text-sm text-gray-100"
-          title={summary.fileName || fileMeta?.name}
-          translate="no"
-        >
-          {summary.fileName || fileMeta?.name}
-        </p>
-      )}
-      {range && <p className="mt-1 font-mono text-xs text-gray-300">{range}</p>}
-      {types.length > 0 && (
-        <ul className="mt-3 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1">
-          {types.map(({ type, count }) => (
-            <li key={type} className="text-sm text-gray-200">
-              <span className="font-medium tabular-nums text-gray-50">
-                {count.toLocaleString()}
-              </span>{' '}
-              {typeNoun(type, count)}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className={cn('mt-3 text-sm text-gray-400', !canReplace && 'invisible')}>
-        Drop another file to replace this one
-      </p>
-    </div>
-  );
-}
 
 export default FileUpload;
