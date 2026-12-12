@@ -1,0 +1,123 @@
+'use client';
+
+import { useState } from 'react';
+import { Check, ChevronRight, Copy } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { IconTooltip } from '@/components/ui/close-button';
+import LookUp from './LookUp';
+
+async function copyValue(value, label) {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast.success(`${label} copied`);
+  } catch {
+    toast.error(`Could not copy ${label.toLowerCase()}`);
+  }
+}
+
+const REVEAL_ON_HOVER =
+  '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/fact:opacity-100 focus-visible:opacity-100 data-[state=delayed-open]:opacity-100 data-[state=instant-open]:opacity-100';
+
+function CopyControl({ value, label, copyLabel }) {
+  const [copied, setCopied] = useState(false);
+  const name = copied ? `Copied ${label.toLowerCase()}` : copyLabel;
+  const Icon = copied ? Check : Copy;
+
+  return (
+    <IconTooltip label={name}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={name}
+        title={name}
+        className={`size-11 shrink-0 text-gray-300 md:size-8 ${REVEAL_ON_HOVER} ${copied ? '[@media(hover:hover)]:opacity-100' : ''}`}
+        onClick={async () => {
+          await copyValue(value, label);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        }}
+      >
+        <Icon className="size-4" aria-hidden="true" />
+      </Button>
+    </IconTooltip>
+  );
+}
+
+function shareLabel(count) {
+  if (typeof count !== 'number' || count < 1) return null;
+  return `${count.toLocaleString()} in this file`;
+}
+
+export function Fact({
+  label,
+  value,
+  count,
+  mono = false,
+  primary = false,
+  wide = false,
+  copyLabel,
+  copyable = true,
+  lookup,
+  children,
+}) {
+  if (!value) return null;
+  const shared = shareLabel(count);
+  const size = primary ? 'text-[15px] leading-snug text-gray-50' : 'text-sm text-gray-100';
+
+  return (
+    <div className={`group/fact min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
+      <dt className="text-xs text-gray-400">
+        <span>{label}</span>
+        {shared && <span className="ml-2 tabular-nums text-gray-500">{shared}</span>}
+      </dt>
+      <dd className="flex min-w-0 items-start gap-1">
+        <div className={`min-w-0 flex-1 py-1 sm:flex-initial md:py-0.5 ${size}`}>
+          {children ?? <span className={`break-all ${mono ? 'font-mono' : ''}`}>{value}</span>}
+        </div>
+        <div className="-my-1 flex shrink-0 items-center md:-my-0.5">
+          {lookup && <LookUp links={lookup} value={value} />}
+          {copyable && <CopyControl value={value} label={label} copyLabel={copyLabel} />}
+        </div>
+      </dd>
+    </div>
+  );
+}
+
+export function Facts({ children }) {
+  return <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 md:gap-y-3">{children}</dl>;
+}
+
+export function Chip({ children, tone = 'border-white/20 text-gray-100' }) {
+  return <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs ${tone}`}>{children}</span>;
+}
+
+export function Section({ title, children }) {
+  return (
+    <section className="mt-4 border-t border-white/10 pt-3">
+      <h3 className="mb-2 text-xs font-medium text-gray-300">{title}</h3>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+export function Disclosure({ title, hint, children }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="mt-4 border-t border-white/10">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="flex min-h-11 w-full items-center gap-1.5 text-left text-xs text-gray-300 hover:text-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200 md:min-h-9"
+      >
+        <ChevronRight className={`size-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+        <span className="font-medium">{title}</span>
+        {hint && <span className="min-w-0 truncate text-gray-500">{hint}</span>}
+      </button>
+      {open && <div className="pb-1 pt-1">{children}</div>}
+    </div>
+  );
+}

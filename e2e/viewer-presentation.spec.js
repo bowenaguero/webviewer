@@ -21,7 +21,8 @@ test.describe('Viewer presentation', () => {
     await expect(page.getByRole('menuitem', { name: 'VirusTotal' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(table.locator('tbody').getByText('URL', { exact: true })).toBeVisible();
-    await expect(table.locator('tbody').getByText('First seen', { exact: true })).toBeVisible();
+    await table.getByRole('button', { name: /More details/ }).click();
+    await expect(table.locator('tbody').getByText('Host first seen', { exact: true })).toBeVisible();
   });
 
   test('mobile detail sheet is opaque and shows its fields', async ({ page }) => {

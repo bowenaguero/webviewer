@@ -73,7 +73,8 @@ test.describe('Activity timeline', () => {
     await page.getByRole('textbox', { name: 'Search history' }).fill('host:github.com');
     await expect(page.getByRole('button', { name: 'Remove Host: github.com' })).toBeVisible();
     await page.locator('table tbody tr[data-history-row]').first().click();
-    await page.getByRole('button', { name: /Show everything within ±5 min/ }).click();
+    await page.getByRole('button', { name: /Around this time/ }).click();
+    await page.getByRole('menuitem', { name: '±5 min' }).click();
 
     await expect(page).toHaveURL(/win=\d+-\d+/);
     await expect(page).not.toHaveURL(/github\.com/);
