@@ -41,8 +41,9 @@ test.describe('browser artifacts', () => {
     const detail = page.locator('table tbody tr[aria-level="2"]');
     await expect(detail).toContainText('Saved for');
     await expect(detail).toContainText('https://example.com/');
-    await expect(detail.getByRole('link', { name: 'Open in urlquery' })).toBeVisible();
-    await expect(detail.getByRole('link', { name: 'Open in AbuseIPDB' })).toHaveCount(0);
+    await detail.getByRole('button', { name: /^Look up / }).click();
+    await expect(page.getByRole('menuitem', { name: 'urlquery' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'AbuseIPDB' })).toHaveCount(0);
   });
 
   test('keeps the saved history when an added file has nothing to read', async ({ page }) => {
