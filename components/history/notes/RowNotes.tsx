@@ -15,7 +15,17 @@ const control = `inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-
 const quiet = `${control} border-white/15 text-gray-300 hover:border-white/30 hover:text-gray-50`;
 const on = `${control} border-amber-300/50 bg-amber-300/10 text-amber-100`;
 
-export default function RowNotes({ item }: { item: HistoryRow }) {
+// bare drops the heading and the divider so the controls can sit inside another
+// layout. alwaysNote keeps the note box open instead of behind a Note button.
+export default function RowNotes({
+  item,
+  bare = false,
+  alwaysNote = false,
+}: {
+  item: HistoryRow;
+  bare?: boolean;
+  alwaysNote?: boolean;
+}) {
   const annotation = useAnnotation(item);
   const [draft, setDraft] = useState<string | null>(null);
   const [tagging, setTagging] = useState(false);
@@ -29,7 +39,7 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
   const pinned = annotation?.pinned ?? false;
   const tags = annotation?.tags ?? [];
   const note = draft ?? annotation?.note ?? '';
-  const showNote = noting || note !== '';
+  const showNote = alwaysNote || noting || note !== '';
 
   useEffect(() => {
     itemRef.current = item;
@@ -65,9 +75,9 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
   const suggestions = SUGGESTED_TAGS.filter((tag) => !tags.includes(tag));
 
   return (
-    <section aria-label="Notes" className="mt-4 border-t border-white/10 pt-3">
+    <section aria-label="Notes" className={bare ? '' : 'mt-4 border-t border-white/10 pt-3'}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-1 text-xs font-medium text-gray-300">Notes</h3>
+        {!bare && <h3 className="mr-1 text-xs font-medium text-gray-300">Notes</h3>}
         <button
           type="button"
           aria-pressed={pinned}
@@ -148,7 +158,7 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
           </label>
           <textarea
             id={noteId}
-            autoFocus={noting && note === ''}
+            autoFocus={noting && !alwaysNote && note === ''}
             value={note}
             maxLength={MAX_NOTE_CHARS}
             rows={2}

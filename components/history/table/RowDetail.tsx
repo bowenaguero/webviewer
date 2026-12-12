@@ -1,17 +1,20 @@
 'use client';
 
 import { type ReactNode, useMemo } from 'react';
-import { DETAIL_CHARS, clip } from '@/lib/clip';
 import { formatTimestamp } from '@/lib/time';
 import { lookupsByGroup, sendToLinks } from '@/lib/send-to';
 import { artifactFields, isArtifact } from '@/lib/artifacts';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useHistoryFilters } from '../context/HistoryContext';
-import { IOC_KIND_LABELS } from '../ioc';
+import IocBanner from './detail/IocBanner';
+import ColumnsDetail from './detail/ColumnsDetail';
+import LedgerDetail from './detail/LedgerDetail';
+import SummaryDetail from './detail/SummaryDetail';
+import { buildDetail } from './detail/model';
+import { useDetailStyle } from '../useDetailStyle';
 import AroundEvent from './AroundEvent';
 import { Chip, Disclosure, Fact, type FactProps, Facts } from './DetailParts';
 import type { ArtifactDetail } from '@/lib/artifacts';
-import type { IocKind } from '@/lib/ioc/classify';
 import type { SendToLink } from '@/lib/send-to';
 import type { HistoryRow } from '@/lib/types';
 
@@ -54,16 +57,6 @@ function moreFacts(item: HistoryRow, apex: string, first: string, last: string):
   ].map((fact) => ({ mono: true, ...fact }));
 }
 
-function IocBanner({ hit }: { hit: { kind: IocKind; value: string } | null | undefined }) {
-  if (!hit) return null;
-  return (
-    <p className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-sm border border-fuchsia-300/40 bg-fuchsia-300/[0.06] px-3 py-2 text-sm text-fuchsia-50">
-      <span className="text-xs font-medium text-fuchsia-200">IOC match</span>
-      <span className="break-all font-mono">{`${IOC_KIND_LABELS[hit.kind]}: ${clip(hit.value, DETAIL_CHARS)}`}</span>
-    </p>
-  );
-}
-
 function FlagChips({ fields }: { fields: ArtifactDetail[] }) {
   if (!fields.length) return null;
   return (
@@ -77,7 +70,7 @@ function FlagChips({ fields }: { fields: ArtifactDetail[] }) {
   );
 }
 
-export default function RowDetail({ item }: { item: HistoryRow }) {
+function ClassicDetail({ item }: { item: HistoryRow }) {
   const { timeZone } = useHistoryFilters();
   const iocHit = useIocMatch(item);
   const lookups = useMemo(() => lookupsByGroup(sendToLinks(item)), [item]);
@@ -133,6 +126,17 @@ export default function RowDetail({ item }: { item: HistoryRow }) {
       )}
     </div>
   );
+}
+
+export default function RowDetail({ item }: { item: HistoryRow }) {
+  const { style } = useDetailStyle();
+  const { timeZone } = useHistoryFilters();
+  const model = useMemo(() => buildDetail(item, timeZone), [item, timeZone]);
+
+  if (style === 'ledger') return <LedgerDetail item={item} model={model} />;
+  if (style === 'columns') return <ColumnsDetail item={item} model={model} />;
+  if (style === 'summary') return <SummaryDetail item={item} model={model} />;
+  return <ClassicDetail item={item} />;
 }
 
 export function moveHistoryRow(current: Element | null, direction: number) {

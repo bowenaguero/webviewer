@@ -16,12 +16,27 @@ import {
 
 const BUTTON_CLASS = 'size-11 shrink-0 text-gray-100 md:size-8';
 
-export default function LookUp({ links, value }: { links?: SendToLink[]; value: string }) {
+const LABELED_CLASS =
+  'h-11 w-full justify-center border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8';
+
+// With `name`, the control is a labelled button for an action bar ("Look up host").
+// Without it, it is the small icon that sits beside a value.
+export default function LookUp({ links, value, name }: { links?: SendToLink[]; value: string; name?: string }) {
   const [container, setContainer] = useState<HTMLElement | null>(null);
   if (!links?.length) return null;
 
   if (links.length === 1) {
     const [{ label, href }] = links;
+    if (name) {
+      return (
+        <Button asChild variant="outline" className={LABELED_CLASS}>
+          <a href={href} target="_blank" rel="noreferrer">
+            <ExternalLink className="size-4" aria-hidden="true" />
+            {`Open in ${label}`}
+          </a>
+        </Button>
+      );
+    }
     return (
       <IconTooltip label={`Open in ${label}`}>
         <Button asChild variant="ghost" size="icon" className={BUTTON_CLASS}>
@@ -36,13 +51,22 @@ export default function LookUp({ links, value }: { links?: SendToLink[]; value: 
   return (
     <span ref={(node) => setContainer(node?.closest('dialog') ?? null)}>
       <DropdownMenu>
-        <IconTooltip label="Look up">
+        {name ? (
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className={BUTTON_CLASS} aria-label={`Look up ${clip(value, TIP_CHARS)}`}>
+            <Button variant="outline" className={LABELED_CLASS} aria-label={`Look up ${name} ${clip(value, TIP_CHARS)}`}>
               <Radar className="size-4" aria-hidden="true" />
+              {`Look up ${name}`}
             </Button>
           </DropdownMenuTrigger>
-        </IconTooltip>
+        ) : (
+          <IconTooltip label="Look up">
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className={BUTTON_CLASS} aria-label={`Look up ${clip(value, TIP_CHARS)}`}>
+                <Radar className="size-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+          </IconTooltip>
+        )}
         <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]" container={container}>
           <DropdownMenuLabel className="truncate font-mono text-xs font-normal text-gray-300">{clip(value, TIP_CHARS)}</DropdownMenuLabel>
           {links.map(({ key, label, hint, href }) => (

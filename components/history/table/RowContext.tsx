@@ -62,22 +62,31 @@ function AroundList({ item, minutes }: { item: HistoryRow; minutes: number }) {
   );
 }
 
-function DownloadPivot({ item }: { item: HistoryRow }) {
+// Compact mode leaves out the row itself and the referrer step, which the detail
+// already lists, and keeps only the pages before them.
+function earlier(rows: HistoryRow[], item: HistoryRow) {
+  const before = rows.filter((row) => row.id !== item.id && row.visitTime < item.visitTime);
+  const last = before[before.length - 1];
+  return last && item.referrer && last.url === item.referrer ? before.slice(0, -1) : before;
+}
+
+function DownloadPivot({ item, compact }: { item: HistoryRow; compact: boolean }) {
   const { timeZone } = useHistoryFilters();
   const [minutes, setMinutes] = useState<number>(DEFAULT_PIVOT_MINUTES);
   const { loading, value } = useDownloadOrigin(item);
   const path = value?.path || [];
-  const steps = [...path, { ...item, transition: 'Download' }];
+  const steps = compact ? earlier(path, item) : [...path, { ...item, transition: 'Download' }];
   const options = PIVOT_WINDOW_MINUTES.map((size) => ({ id: size, label: `±${size} min` }));
 
   return (
     <>
-      <Section title="How we got here">
+      {(!compact || steps.length > 0 || (!loading && !path.length && value?.referrer)) && (
+      <Section title={compact ? 'Before the referrer' : 'How we got here'}>
         {loading && <p className="text-xs text-gray-400">Tracing the path…</p>}
-        {!loading && path.length > 0 && (
-          <PathSteps rows={steps} timeZone={timeZone} label="Path to this download" currentLabel="" />
+        {!loading && steps.length > 0 && (
+          <PathSteps rows={steps} timeZone={timeZone} label="Path to this download" currentLabel={compact ? undefined : ''} />
         )}
-        {!loading && !path.length && (
+        {!loading && !path.length && (!compact || value?.referrer) && (
           <p className="text-xs text-gray-400">
             {value?.referrer
               ? 'None of the visits in this file match the referrer.'
@@ -85,6 +94,7 @@ function DownloadPivot({ item }: { item: HistoryRow }) {
           </p>
         )}
       </Section>
+      )}
       <Disclosure title="Nearby history" hint="What else happened around this download">
         <div className="mb-3 md:max-w-xs">
           <Segmented<number>
@@ -101,10 +111,19 @@ function DownloadPivot({ item }: { item: HistoryRow }) {
   );
 }
 
-function VisitPath({ item }: { item: HistoryRow }) {
+function VisitPath({ item, compact }: { item: HistoryRow; compact: boolean }) {
   const { timeZone } = useHistoryFilters();
   const { value } = useVisitPath(item);
   if (!value || value.length < 2) return null;
+  if (compact) {
+    const rows = earlier(value, item);
+    if (!rows.length) return null;
+    return (
+      <Section title="Before the referrer">
+        <PathSteps rows={rows} timeZone={timeZone} label="Path before the referrer" />
+      </Section>
+    );
+  }
 
   return (
     <Section title="How we got here">
@@ -113,8 +132,8 @@ function VisitPath({ item }: { item: HistoryRow }) {
   );
 }
 
-export default function RowContext({ item }: { item: HistoryRow }) {
-  if (item.eventType === 'Download') return <DownloadPivot item={item} />;
-  if (item.eventType === 'Visit') return <VisitPath item={item} />;
+export default function RowContext({ item, compact = false }: { item: HistoryRow; compact?: boolean }) {
+  if (item.eventType === 'Download') return <DownloadPivot item={item} compact={compact} />;
+  if (item.eventType === 'Visit') return <VisitPath item={item} compact={compact} />;
   return null;
 }

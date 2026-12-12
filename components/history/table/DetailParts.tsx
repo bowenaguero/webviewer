@@ -21,7 +21,7 @@ async function copyValue(value: string, label: string) {
 const REVEAL_ON_HOVER =
   '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/fact:opacity-100 focus-visible:opacity-100 data-[state=delayed-open]:opacity-100 data-[state=instant-open]:opacity-100';
 
-function LongValue({ value, mono }: { value: string; mono: boolean }) {
+export function LongValue({ value, mono }: { value: string; mono: boolean }) {
   const [all, setAll] = useState(false);
   const long = value.length > DETAIL_CHARS;
 
@@ -48,7 +48,7 @@ function LongValue({ value, mono }: { value: string; mono: boolean }) {
   );
 }
 
-function CopyControl({ value, label, copyLabel }: { value: string; label: string; copyLabel?: string }) {
+export function CopyControl({ value, label, copyLabel }: { value: string; label: string; copyLabel?: string }) {
   const [copied, setCopied] = useState(false);
   const name = copied ? `Copied ${label.toLowerCase()}` : clip(copyLabel, TIP_CHARS) || undefined;
   const Icon = copied ? Check : Copy;
@@ -74,7 +74,7 @@ function CopyControl({ value, label, copyLabel }: { value: string; label: string
   );
 }
 
-function shareLabel(count?: number) {
+export function shareLabel(count?: number) {
   if (typeof count !== 'number' || count < 1) return null;
   return `${count.toLocaleString()} in this file`;
 }

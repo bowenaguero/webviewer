@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Settings } from 'lucide-react';
 import { useHistoryFilters } from '../context/HistoryContext';
 import DensityToggle from './DensityToggle';
+import DetailStyleToggle from './DetailStyleToggle';
 import SortBy from './SortBy';
 import TimeZoneToggle from './TimeZoneToggle';
 
@@ -46,6 +47,10 @@ export default function SettingsMenu() {
             <section className={sectionClass}>
               <h3 className={labelClass}>Rows</h3>
               <DensityToggle size="touch" />
+            </section>
+            <section className={sectionClass}>
+              <h3 className={labelClass}>Expanded row design</h3>
+              <DetailStyleToggle size="touch" />
             </section>
             <section className={`${sectionClass} md:hidden`}>
               <h3 className={labelClass}>Sort</h3>

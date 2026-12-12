@@ -20,7 +20,7 @@ function windowName(minutes: number) {
   return minutes >= 60 ? `±${minutes / 60} h` : `±${minutes} min`;
 }
 
-export default function AroundEvent({ item }: { item: HistoryRow }) {
+export default function AroundEvent({ item, stretch = false }: { item: HistoryRow; stretch?: boolean }) {
   const { showAround, restoreSearch, timeZone } = useHistoryFilters();
   const [container, setContainer] = useState<HTMLDialogElement | null>(null);
 
@@ -34,13 +34,13 @@ export default function AroundEvent({ item }: { item: HistoryRow }) {
   };
 
   return (
-    <span ref={(node) => setContainer(node?.closest('dialog') ?? null)} className="block w-full sm:w-auto">
+    <span ref={(node) => setContainer(node?.closest('dialog') ?? null)} className={`block w-full ${stretch ? '' : 'sm:w-auto'}`}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             variant="outline"
-            className="h-11 w-full border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 sm:w-auto md:h-8"
+            className={`h-11 w-full border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8 ${stretch ? '' : 'sm:w-auto'}`}
           >
             <Clock className="size-4" aria-hidden="true" />
             Around this time
