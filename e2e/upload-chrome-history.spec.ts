@@ -2,7 +2,7 @@ import { readFileSync, rmSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import Database from 'better-sqlite3';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { START_OVER_QUIPS } from '../lib/start-over-quips';
 import {
   fixtures,
@@ -12,9 +12,9 @@ import {
   waitForProcessingComplete,
   waitForTableLoad,
   getVisibleRowCount,
-} from './helpers/fixtures.js';
+} from './helpers/fixtures';
 
-const startOverMessage = (page) =>
+const startOverMessage = (page: Page) =>
   page.getByText(new RegExp(`^(${START_OVER_QUIPS.map((quip) => quip.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`));
 
 test.describe('Chrome History Upload', () => {
@@ -142,7 +142,7 @@ test.describe('Chrome History Upload', () => {
                           firstRowText?.includes('.com') ||
                           firstRowText?.includes('.org') ||
                           firstRowText?.includes('.dev') ||
-                          firstRowText?.length > 10; // Has substantial content
+                          (firstRowText?.length ?? 0) > 10; // Has substantial content
     expect(hasUrlContent).toBeTruthy();
   });
 
@@ -191,7 +191,7 @@ test.describe('Chrome History Upload', () => {
     const wipe = page.getByRole('button', { name: 'Start over', exact: true });
     const viewBox = await view.boundingBox();
     const wipeBox = await wipe.boundingBox();
-    expect(Math.abs(viewBox.y - wipeBox.y)).toBeLessThan(8);
+    expect(Math.abs(viewBox!.y - wipeBox!.y)).toBeLessThan(8);
     await expect(page).not.toHaveURL(/\/viewer/);
   });
 
@@ -220,7 +220,7 @@ test.describe('Chrome History Upload', () => {
     const startOver = page.getByRole('button', { name: 'Start over', exact: true });
     await expect(view).toBeVisible();
     const [viewBox, startBox] = await Promise.all([view.boundingBox(), startOver.boundingBox()]);
-    expect(Math.abs(viewBox.y - startBox.y)).toBeLessThan(8);
+    expect(Math.abs(viewBox!.y - startBox!.y)).toBeLessThan(8);
   });
 
   test('explains an empty database and offers another file', async ({ page }) => {
@@ -261,7 +261,7 @@ test.describe('Chrome History Upload', () => {
 
   test.describe('large history', () => {
     test.setTimeout(120000);
-    let largeFile;
+    let largeFile: string;
 
     test.beforeAll(() => {
       largeFile = buildLargeChromeHistory(60000);
@@ -279,7 +279,7 @@ test.describe('Chrome History Upload', () => {
       await expect(saving).toBeVisible({ timeout: 60000 });
       await expect(page.getByText(/[\d,]+ of 60,026/)).toBeVisible();
       const box = await saving.boundingBox();
-      expect(box.width).toBeGreaterThan(250);
+      expect(box!.width).toBeGreaterThan(250);
       await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible({ timeout: 90000 });
       await expect(saving).toBeHidden();
     });
@@ -306,7 +306,7 @@ test.describe('Chrome History Upload', () => {
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor();
     await page.evaluate(
       () =>
-        new Promise((resolve) => {
+        new Promise<void>((resolve) => {
           const request = indexedDB.open('browserHistory');
           request.onsuccess = () => {
             const transaction = request.result.transaction('summary', 'readwrite');

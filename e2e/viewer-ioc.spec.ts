@@ -1,10 +1,10 @@
 import { createHash } from 'crypto';
-import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { test, expect, type Page } from '@playwright/test';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
 const invoiceHash = createHash('sha256').update('invoice-attachment.zip').digest('hex');
 
-async function loadList(page, text) {
+async function loadList(page: Page, text: string) {
   await page.getByRole('button', { name: /Match IOCs/ }).click();
   await page.getByRole('textbox', { name: /Paste your list|Replace your list/ }).fill(text);
   await page.getByRole('button', { name: /Match this history|Replace list and match/ }).click();
@@ -75,7 +75,7 @@ test.describe('IOC matching', () => {
   });
 
   test('never sends the list over the network', async ({ page }) => {
-    const external = [];
+    const external: string[] = [];
     page.on('request', (request) => {
       const url = new URL(request.url());
       if (!['localhost', '127.0.0.1'].includes(url.hostname) && !url.protocol.startsWith('data')) external.push(request.url());

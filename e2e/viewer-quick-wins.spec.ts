@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
 test.describe('Viewer quick wins', () => {
   test.beforeEach(async ({ page }) => {
@@ -56,13 +56,13 @@ test.describe('Viewer quick wins', () => {
     await expect(menu).toBeVisible();
     await expect(menu).toHaveCSS('position', 'absolute');
     const after = await row.boundingBox();
-    expect(Math.abs(after.height - before.height)).toBeLessThan(2);
+    expect(Math.abs(after!.height - before!.height)).toBeLessThan(2);
 
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '15 per page' }).click();
     await expect(page.getByRole('menu', { name: 'Rows per page' })).toBeVisible();
     const withMenu = await row.boundingBox();
-    expect(Math.abs(withMenu.height - before.height)).toBeLessThan(2);
+    expect(Math.abs(withMenu!.height - before!.height)).toBeLessThan(2);
   });
 
   test('shows the download file name and the chain URL', async ({ page }) => {

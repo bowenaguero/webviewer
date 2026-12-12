@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -18,7 +18,7 @@ test.describe('Mobile filters sheet', () => {
   });
 
   test('every control changes the results, and reset restores them', async ({ page }) => {
-    const newestDay = (await page.locator('article').first().innerText()).match(/\d{4}-\d{2}-\d{2}/)[0];
+    const newestDay = (await page.locator('article').first().innerText()).match(/\d{4}-\d{2}-\d{2}/)![0];
 
     await page.getByRole('button', { name: 'View settings' }).tap();
     await page.getByRole('button', { name: 'Local' }).tap();
@@ -102,12 +102,12 @@ test.describe('Mobile filters sheet', () => {
     await page.getByRole('button', { name: 'Filters' }).tap();
     await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
     const after = await row.boundingBox();
-    expect(Math.abs(after.height - before.height)).toBeLessThan(2);
-    expect(Math.abs(after.width - before.width)).toBeLessThan(2);
+    expect(Math.abs(after!.height - before!.height)).toBeLessThan(2);
+    expect(Math.abs(after!.width - before!.width)).toBeLessThan(2);
   });
 });
 
-async function openFilters(page) {
+async function openFilters(page: Page) {
   const sheet = page.getByRole('dialog', { name: 'Filters' });
   if (await sheet.isVisible()) await expect(sheet).toBeHidden();
   await page.getByRole('button', { name: 'Filters' }).tap();
@@ -115,16 +115,16 @@ async function openFilters(page) {
   return sheet;
 }
 
-function showButton(sheet) {
+function showButton(sheet: Locator) {
   return sheet.getByRole('button', { name: /^Show [\d,]+ results?$/ });
 }
 
-async function resultCount(sheet) {
+async function resultCount(sheet: Locator) {
   const label = await showButton(sheet).innerText();
-  return Number(label.match(/Show ([\d,]+)/)[1].replace(/,/g, ''));
+  return Number(label.match(/Show ([\d,]+)/)![1].replace(/,/g, ''));
 }
 
-async function listedCount(page) {
+async function listedCount(page: Page) {
   const text = await page.getByRole('status').innerText();
-  return Number(text.match(/([\d,]+)/)[1].replace(/,/g, ''));
+  return Number(text.match(/([\d,]+)/)![1].replace(/,/g, ''));
 }

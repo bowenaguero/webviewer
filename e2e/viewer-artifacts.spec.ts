@@ -1,9 +1,9 @@
-import { test, expect } from '@playwright/test';
-import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures.js';
+import { test, expect, type Page } from '@playwright/test';
+import { fixtures, clearIndexedDB, waitForProcessingComplete, waitForTableLoad } from './helpers/fixtures';
 
-const rows = (page) => page.locator('table tbody tr[data-history-row]');
+const rows = (page: Page) => page.locator('table tbody tr[data-history-row]');
 
-async function addFile(page, file, expectedTotal) {
+async function addFile(page: Page, file: string, expectedTotal: number) {
   await page.locator('input[aria-label="Add another browser file"]').setInputFiles(file);
   await expect(page.getByText(`${expectedTotal}`, { exact: true }).first()).toBeVisible({ timeout: 30000 });
 }
