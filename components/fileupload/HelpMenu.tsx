@@ -35,8 +35,8 @@ function useInitialOs() {
   return useSyncExternalStore(noSubscription, detectedOs, defaultOs);
 }
 
-function slashPieces(path) {
-  const pieces = [];
+function slashPieces(path: string) {
+  const pieces: string[] = [];
   let current = '';
   for (const char of path) {
     current += char;
@@ -49,7 +49,7 @@ function slashPieces(path) {
   return pieces;
 }
 
-function PathText({ path }) {
+function PathText({ path }: { path: string }) {
   const pieces = slashPieces(path);
   return (
     <span className="mt-0.5 block min-w-0 font-mono text-sm leading-7 text-gray-100" translate="no">
@@ -63,7 +63,7 @@ function PathText({ path }) {
   );
 }
 
-function CopyPathButton({ path, name }) {
+function CopyPathButton({ path, name }: { path: string; name: string }) {
   const [copied, setCopied] = useState(false);
   const label = copied ? `Copied ${name} path` : `Copy ${name} path`;
   const Icon = copied ? Check : Copy;
@@ -94,10 +94,10 @@ function CopyPathButton({ path, name }) {
   );
 }
 
-export default function HelpMenu({ appearance = 'button' }) {
-  const dialogRef = useRef(null);
+export default function HelpMenu({ appearance = 'button' }: { appearance?: 'button' | 'soft' }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const initialOs = useInitialOs();
-  const [chosenOs, setChosenOs] = useState(null);
+  const [chosenOs, setChosenOs] = useState<string | null>(null);
   const os = chosenOs ?? initialOs;
   const browsers = HELP_LOCATIONS.filter((browser) => browser.paths[os]);
 
@@ -110,7 +110,7 @@ export default function HelpMenu({ appearance = 'button' }) {
   useDialogMotion(dialogRef);
 
   useEffect(() => {
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       const question = event.key === '?' || (event.key === '/' && event.shiftKey);
       if (!question || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;

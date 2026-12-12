@@ -1,17 +1,25 @@
 'use client';
 
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 // Same track as the upload bar. A known fraction fills from the left. Until
 // the first chunk commits, or when the work is one indivisible step, the bar
 // sweeps across the track. Reduced motion keeps a pulse instead of the sweep.
+interface TrackProgressProps {
+  label: string;
+  saved?: number;
+  total?: number;
+  align?: 'center' | 'start';
+  children?: ReactNode;
+}
+
 export default function TrackProgress({
   label,
   saved = 0,
   total = 0,
   align = 'center',
   children,
-}) {
+}: TrackProgressProps) {
   const labelId = useId();
   const measured = total > 0 && saved > 0;
   const percent = measured ? Math.min(100, Math.max((saved / total) * 100, 0.5)) : 0;

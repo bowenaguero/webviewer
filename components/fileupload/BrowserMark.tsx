@@ -14,7 +14,7 @@ const ICONS = {
   vivaldi: SiVivaldi,
 };
 
-export default function BrowserMark({ name }) {
+export default function BrowserMark({ name }: { name?: string | null }) {
   const key = String(name || '').toLowerCase();
   const Icon = ICONS[key] || FaGlobe;
   const label = name || 'Unknown browser';

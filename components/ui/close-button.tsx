@@ -4,8 +4,17 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
+import type { ComponentProps, MouseEventHandler, ReactElement, ReactNode } from 'react';
 
-export function IconTooltip({ label, side = 'bottom', children }) {
+export function IconTooltip({
+  label,
+  side = 'bottom',
+  children,
+}: {
+  label: ReactNode;
+  side?: ComponentProps<typeof TooltipContent>['side'];
+  children: ReactElement;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
@@ -14,7 +23,17 @@ export function IconTooltip({ label, side = 'bottom', children }) {
   );
 }
 
-export function CloseButton({ label = 'Close', onClick, className, disabled = false }) {
+export function CloseButton({
+  label = 'Close',
+  onClick,
+  className,
+  disabled = false,
+}: {
+  label?: string;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+  className?: string;
+  disabled?: boolean;
+}) {
   return (
     <Button
       type="button"
