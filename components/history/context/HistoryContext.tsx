@@ -96,8 +96,8 @@ const HistoryDataContext = createContext<HistoryData | null>(null);
 const HistoryFiltersContext = createContext<HistoryFilters | null>(null);
 const HistoryPaginationContext = createContext<HistoryPagination | null>(null);
 
-const LOCATION_EVENT = 'webviewer:location';
-const TIME_ZONE_EVENT = 'webviewer:time-zone';
+const LOCATION_EVENT = 'backtrack:location';
+const TIME_ZONE_EVENT = 'backtrack:time-zone';
 
 function subscribeLocation(callback: () => void) {
   window.addEventListener('popstate', callback);

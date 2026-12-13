@@ -9,7 +9,7 @@ import { GeistSans } from 'geist/font/sans';
 import { ThemeProvider } from 'next-themes';
 
 export const metadata: Metadata = {
-  title: 'Viewer',
+  title: 'Backtrack',
   description: 'Analyze browser history',
 };
 

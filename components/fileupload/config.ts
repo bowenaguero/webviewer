@@ -1,7 +1,7 @@
 import { HELP_BROWSER_LIST } from '@/lib/constants/index';
 
 export const HELP_INTRO =
-  'Viewer opens a browser history file and lists the pages you visited, files you downloaded, and searches you made.';
+  'Backtrack opens a browser history file and lists the pages you visited, files you downloaded, and searches you made.';
 
 export const HELP_PRIVACY = 'Everything stays in this browser. The file is not uploaded.';
 
@@ -25,7 +25,7 @@ export const HELP_FILES = [
 ];
 
 export const HELP_ADD_PRIVACY =
-  'Passwords and cookie values are never read. Viewer shows the site, the name, and the dates.';
+  'Passwords and cookie values are never read. Backtrack shows the site, the name, and the dates.';
 
 export const HELP_ADD_FILES = [
   { what: 'Saved logins', browsers: 'Chrome, Edge', file: 'Login Data' },

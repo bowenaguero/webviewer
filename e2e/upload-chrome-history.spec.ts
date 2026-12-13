@@ -224,7 +224,7 @@ test.describe('Chrome History Upload', () => {
   });
 
   test('explains an empty database and offers another file', async ({ page }) => {
-    const emptyPath = path.join(os.tmpdir(), 'webviewer-empty-history.sqlite');
+    const emptyPath = path.join(os.tmpdir(), 'backtrack-empty-history.sqlite');
     rmSync(emptyPath, { force: true });
     const database = new Database(emptyPath);
     database.exec('CREATE TABLE meta (id INTEGER)');

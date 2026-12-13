@@ -1,10 +1,10 @@
-# WebViewer - Browser History Analyzer
+# Backtrack - Browser History Analyzer
 
 ## Overview
 
 Client-side browser history analysis tool. All data processing happens in-browser using WebAssembly - user data never leaves their browser.
 
-**Live:** https://viewer.websec.tools
+**Live:** https://backtrack.websec.tools (old viewer.websec.tools stays as an alias)
 
 ## Tech Stack
 

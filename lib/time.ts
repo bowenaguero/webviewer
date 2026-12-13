@@ -14,6 +14,7 @@ export interface DayRange {
 
 type DateInput = Date | number | string;
 
+// Storage key keeps the old prefix so existing preferences survive the rename.
 export const TIME_ZONE_STORAGE_KEY = 'webviewer.timeZone';
 
 const pad = (value: number) => String(value).padStart(2, '0');
