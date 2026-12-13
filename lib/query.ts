@@ -197,3 +197,8 @@ export function queryNeedles(query: string | ParsedQuery) {
   }
   return needles;
 }
+
+// True while the query asks to see searches, so rows can lead with the words searched for.
+export function showsSearches(query?: string | null) {
+  return parseQuery(query).clauses.some((clause) => clause.field === 'search' && !clause.negate);
+}

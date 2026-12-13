@@ -69,3 +69,13 @@ describe('Google extras (as in Hindsight)', () => {
     expect(queryParams('https://example.com/a')).toEqual([]);
   });
 });
+
+describe('showsSearches', () => {
+  it('is on only for a positive search: clause', async () => {
+    const { showsSearches } = await import('./query');
+    expect(showsSearches('search:*')).toBe(true);
+    expect(showsSearches('host:a.com search:vpn')).toBe(true);
+    expect(showsSearches('-search:vpn')).toBe(false);
+    expect(showsSearches('vpn')).toBe(false);
+  });
+});
