@@ -23,7 +23,7 @@ export default function Home() {
       <footer className="relative px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
         <div className="flex justify-center gap-1 text-sm">
           <a
-            href="https://github.com/bowenaguero/webviewer"
+            href="https://github.com/bowenaguero/backtrack"
             target="_blank"
             rel="noreferrer"
             title="Open the GitHub repository"
