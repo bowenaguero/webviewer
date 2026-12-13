@@ -2,6 +2,7 @@
 
 import FileUpload from '@/components/fileupload/FileUpload';
 import { GeistMono } from 'geist/font/mono';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 
 const NetworkBackground = dynamic(() => import('@/components/background/NetworkBackground'), {
@@ -14,9 +15,17 @@ export default function Home() {
       <NetworkBackground />
       <main className="relative flex flex-1 flex-col items-center justify-center px-4 pb-8 pt-[4.4rem] text-center">
         <h1
-          className={`mb-6 text-balance text-5xl font-bold tracking-tight md:text-6xl ${GeistMono.className}`}
+          className={`mb-6 flex items-center justify-center gap-3 text-balance text-5xl font-bold tracking-tight md:gap-4 md:text-6xl ${GeistMono.className}`}
         >
-          {'// Backtrack'}
+          <Image
+            src="/backtrack-logo.svg"
+            alt=""
+            width={60}
+            height={60}
+            priority
+            className="size-[0.9em] shrink-0"
+          />
+          Backtrack
         </h1>
         <FileUpload />
       </main>
