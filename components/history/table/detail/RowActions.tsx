@@ -43,7 +43,7 @@ const COPY_LABELS: Record<CopyKey, string> = {
 
 const ITEM = 'min-h-11 md:min-h-9';
 const TRIGGER =
-  'h-11 w-full justify-center border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8 md:w-auto md:border-transparent! md:shadow-none';
+  'h-11 w-full justify-center border-white/20 bg-transparent px-3 text-gray-100 hover:bg-white/10 md:h-8 md:w-auto md:border-transparent! md:bg-transparent! md:shadow-none';
 
 function windowName(minutes: number) {
   return minutes >= 60 ? `±${minutes / 60} h` : `±${minutes} min`;

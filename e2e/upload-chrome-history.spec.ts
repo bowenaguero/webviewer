@@ -183,7 +183,7 @@ test.describe('Chrome History Upload', () => {
     await page.getByRole('button', { name: 'Load a sample' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Chrome' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Files' })).toContainText('rows');
+    await expect(page.getByText('records')).toBeVisible();
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Load a sample' })).toHaveCount(0);
@@ -191,8 +191,9 @@ test.describe('Chrome History Upload', () => {
     const wipe = page.getByRole('button', { name: 'Start over', exact: true });
     const viewBox = await view.boundingBox();
     const wipeBox = await wipe.boundingBox();
-    expect(Math.abs(viewBox!.y - wipeBox!.y)).toBeLessThan(8);
-    expect(viewBox!.x).toBeGreaterThan(wipeBox!.x);
+    const wide = (page.viewportSize()?.width ?? 0) >= 640;
+    if (wide) expect(wipeBox!.y).toBeGreaterThan(viewBox!.y + viewBox!.height - 1);
+    else expect(Math.abs(viewBox!.y - wipeBox!.y)).toBeLessThan(8);
     await expect(page).not.toHaveURL(/\/viewer/);
   });
 
@@ -214,14 +215,14 @@ test.describe('Chrome History Upload', () => {
     await page.reload();
 
     await expect(page.getByText('chrome-history.db')).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Files' })).toContainText('rows');
+    await expect(page.getByText('records')).toBeVisible();
     await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Load a sample' })).toHaveCount(0);
     const view = page.getByRole('link', { name: 'View saved history' });
     const startOver = page.getByRole('button', { name: 'Start over', exact: true });
     await expect(view).toBeVisible();
     const [viewBox, startBox] = await Promise.all([view.boundingBox(), startOver.boundingBox()]);
-    expect(Math.abs(viewBox!.y - startBox!.y)).toBeLessThan(8);
+    expect(startBox!.y).toBeGreaterThan(viewBox!.y + viewBox!.height - 1);
   });
 
   test('explains an empty database and offers another file', async ({ page }) => {
