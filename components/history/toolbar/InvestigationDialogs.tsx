@@ -32,8 +32,8 @@ import { useIocs } from '@/hooks/useIocs';
 import { useLiveQuery } from 'dexie-react-hooks';
 import db from '@/lib/db';
 
-export const SAVE_EVENT = 'webviewer:save-investigation';
-export const OPEN_EVENT = 'webviewer:open-investigation';
+export const SAVE_EVENT = 'backtrack:save-investigation';
+export const OPEN_EVENT = 'backtrack:open-investigation';
 
 let pendingFile: Blob | null = null;
 
@@ -223,7 +223,7 @@ function OpenDialog() {
         window.location.reload();
       } else if (result.view) {
         window.history.replaceState(null, '', `${window.location.pathname}?${result.view}${window.location.hash}`);
-        window.dispatchEvent(new Event('webviewer:location'));
+        window.dispatchEvent(new Event('backtrack:location'));
       }
       return true;
     },

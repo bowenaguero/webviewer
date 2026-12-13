@@ -103,7 +103,7 @@ const CHROME_EPOCH_BASE = 13400000000000000n;
  * enough to observe.
  */
 export function buildLargeChromeHistory(rows: number) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'webviewer-large-'));
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'backtrack-large-'));
   const file = path.join(dir, 'large-history.db');
   copyFileSync(fixtures.chromeHistory, file);
 

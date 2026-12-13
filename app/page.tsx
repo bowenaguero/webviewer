@@ -16,7 +16,7 @@ export default function Home() {
         <h1
           className={`mb-6 text-balance text-5xl font-bold tracking-tight md:text-6xl ${GeistMono.className}`}
         >
-          {'// Viewer'}
+          {'// Backtrack'}
         </h1>
         <FileUpload />
       </main>

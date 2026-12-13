@@ -7,6 +7,7 @@ import {
 import type { IocSet } from './ioc/parse';
 import type { StoredSummary } from './upload-summary';
 
+// Kept as 'webviewer-investigation' so files saved before the rename still open.
 export const INVESTIGATION_FORMAT = 'webviewer-investigation';
 export const INVESTIGATION_VERSION = 1;
 const MAX_ANNOTATIONS = 50000;
@@ -131,7 +132,7 @@ export function parseInvestigation(contents: string): ParsedInvestigation {
     return { ok: false, error: 'This is not a saved investigation.' };
   }
   if (typeof data.version !== 'number' || data.version > INVESTIGATION_VERSION) {
-    return { ok: false, error: 'This investigation was saved by a newer version of the viewer.' };
+    return { ok: false, error: 'This investigation was saved by a newer version of Backtrack.' };
   }
   const list = Array.isArray(data.annotations) ? data.annotations.slice(0, MAX_ANNOTATIONS) : [];
   const annotations = list.map(cleanAnnotation).filter((item): item is Annotation => item !== null);
