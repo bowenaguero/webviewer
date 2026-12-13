@@ -38,21 +38,30 @@ function firstParam(params: URLSearchParams, names: string[]) {
   return '';
 }
 
+function parseWebUrl(url?: string | null) {
+  if (!url || url.length < 8 || (!url.includes('?') && !url.includes('#'))) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function fragmentParams(parsed: URL) {
+  return new URLSearchParams(parsed.hash.replace(/^#!?\??/, ''));
+}
+
 // The search words in a URL, or '' when it is not a search page.
 export function searchTermFromUrl(url?: string | null): string {
-  if (!url || url.length < 8 || !url.includes('?')) return '';
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return '';
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+  const parsed = parseWebUrl(url);
+  if (!parsed) return '';
   const host = parsed.hostname.toLowerCase();
   const engine = ENGINES.find((item) => item.host.test(host));
   if (engine) {
     if (engine.path && !engine.path.test(parsed.pathname)) return '';
-    return firstParam(parsed.searchParams, engine.params);
+    // Google's instant search kept the words after # (google.com/#q=words).
+    return firstParam(parsed.searchParams, engine.params) || firstParam(fragmentParams(parsed), engine.params);
   }
   if (!GENERIC_PATH.test(parsed.pathname)) return '';
   return firstParam(parsed.searchParams, GENERIC_PARAMS);
@@ -70,4 +79,52 @@ export function searchTermOf(item: Item): string {
   const term = searchTermFromUrl(item.url);
   cache.set(item, term);
   return term;
+}
+
+export interface QueryDetail {
+  label: string;
+  value: string;
+}
+
+const RANGE_UNITS: Record<string, string> = { s: 'second', n: 'minute', h: 'hour', d: 'day', w: 'week', m: 'month', y: 'year' };
+
+function timeRange(value: string) {
+  const match = /^(?:qdr:)?([snhdwmy])(\d{0,9})$/.exec(value);
+  if (!match) return '';
+  const unit = RANGE_UNITS[match[1]];
+  return match[2] ? `Past ${match[2]} ${unit}s` : `Past ${unit}`;
+}
+
+// Google adds more than the words: what was typed before a suggestion was
+// picked, a site or file type limit, a time range. Other engines add none.
+export function searchDetails(url?: string | null): QueryDetail[] {
+  const parsed = parseWebUrl(url);
+  if (!parsed || !ENGINES[0].host.test(parsed.hostname.toLowerCase())) return [];
+  const params = new URLSearchParams(parsed.hash.replace(/^#!?\??/, ''));
+  parsed.searchParams.forEach((value, name) => params.set(name, value));
+  const words = clean(params.get('q'));
+  if (!words) return [];
+  const details: QueryDetail[] = [];
+  const typed = clean(params.get('oq'));
+  if (typed && typed !== words) details.push({ label: 'Typed before picking', value: typed });
+  const previous = clean(params.get('pq'));
+  if (previous && previous !== words) details.push({ label: 'Previous search', value: previous });
+  const site = clean(params.get('as_sitesearch'));
+  if (site) details.push({ label: 'Limited to site', value: site });
+  const fileType = clean(params.get('as_filetype'));
+  if (fileType) details.push({ label: 'Limited to file type', value: fileType });
+  const range = timeRange(params.get('as_qdr') || '') || timeRange((params.get('tbs') || '').split(',')[0]);
+  if (range) details.push({ label: 'Time range', value: range });
+  return details;
+}
+
+// Every parameter in the address, in order. Fragments that look like
+// key=value pairs count too.
+export function queryParams(url?: string | null): [string, string][] {
+  const parsed = parseWebUrl(url);
+  if (!parsed) return [];
+  const pairs: [string, string][] = [];
+  parsed.searchParams.forEach((value, name) => pairs.push([name, value]));
+  if (/^#!?\??[^=/]+=/.test(parsed.hash)) fragmentParams(parsed).forEach((value, name) => pairs.push([name, value]));
+  return pairs;
 }

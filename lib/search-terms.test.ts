@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { itemMatchesQuery } from './query';
-import { searchTermFromUrl, searchTermOf } from './search-terms';
+import { queryParams, searchDetails, searchTermFromUrl, searchTermOf } from './search-terms';
 
 describe('searchTermFromUrl', () => {
   it.each([
@@ -40,5 +40,32 @@ describe('searchTermOf', () => {
     expect(itemMatchesQuery(row, 'search:*')).toBe(true);
     expect(itemMatchesQuery(row, '-search:invoice')).toBe(false);
     expect(itemMatchesQuery({ eventType: 'Visit', url: 'https://example.com/' }, 'search:*')).toBe(false);
+  });
+});
+
+describe('Google extras (as in Hindsight)', () => {
+  it('reads the old #q= fragment and decodes percent escapes', () => {
+    expect(searchTermFromUrl('https://www.google.com/#q=caf%C3%A9+r%26d')).toBe('café r&d');
+    expect(searchTermFromUrl('https://www.google.com/webhp?hl=en#newwindow=1&q=tor')).toBe('tor');
+  });
+
+  it('survives malformed escapes', () => {
+    expect(searchTermFromUrl('https://www.google.com/search?q=100%+legit')).toBe('100% legit');
+  });
+
+  it('reports typed text, limits and time range', () => {
+    const url = 'https://www.google.com/search?q=mimikatz&oq=mimi&as_sitesearch=github.com&as_filetype=pdf&tbs=qdr:w';
+    expect(searchDetails(url)).toEqual([
+      { label: 'Typed before picking', value: 'mimi' },
+      { label: 'Limited to site', value: 'github.com' },
+      { label: 'Limited to file type', value: 'pdf' },
+      { label: 'Time range', value: 'Past week' },
+    ]);
+    expect(searchDetails('https://www.bing.com/search?q=x&oq=y')).toEqual([]);
+  });
+
+  it('lists every query parameter for any URL', () => {
+    expect(queryParams('https://example.com/a?x=1&y=two+words')).toEqual([['x', '1'], ['y', 'two words']]);
+    expect(queryParams('https://example.com/a')).toEqual([]);
   });
 });
