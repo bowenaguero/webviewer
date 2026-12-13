@@ -39,10 +39,10 @@ export default function SessionsMenu() {
         aria-expanded={open}
         aria-controls="saved-sessions-menu"
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm text-[#d4d4d8] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-9"
+        className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm text-[#d4d4d8] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-9"
       >
         <Archive className="size-4" aria-hidden="true" />
-        Sessions
+        <span className="max-sm:sr-only">Sessions</span>
       </button>
       {open && (
         <div
