@@ -1,4 +1,5 @@
 import BrowserMark from '@/components/fileupload/BrowserMark';
+import ProfileSummary, { profileFacts } from '@/components/fileupload/ProfileSummary';
 import { cn } from '@/lib/utils';
 import {
   fileKindLabel,
@@ -31,9 +32,11 @@ function FileRow({ file }: { file: UploadedFile }) {
       <FileText className="size-4 shrink-0 text-gray-400" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <FileName name={file.name} />
-        {label && <p className="truncate text-xs text-gray-400">{label}</p>}
+        {(file.note || label) && (
+          <p className={cn('truncate text-xs', file.note ? 'text-amber-200' : 'text-gray-400')}>{file.note || label}</p>
+        )}
       </div>
-      {file.total != null && (
+      {file.total != null && file.kind !== 'Profile info' && (
         <p className="shrink-0 text-xs tabular-nums text-gray-300">
           {file.total.toLocaleString()} {file.total === 1 ? 'row' : 'rows'}
         </p>
@@ -60,7 +63,9 @@ export default function FileSummary({ summary, browserLabel, canReplace = true }
         {(summary.total ?? 0).toLocaleString()}
       </p>
       <p className="text-sm text-gray-300">records</p>
-      {range && <p className="mt-1 font-mono text-xs text-gray-400">{range}</p>}
+      {range && profileFacts(summary).length < 2 && <p className="mt-1 font-mono text-xs text-gray-400">{range}</p>}
+
+      <ProfileSummary summary={summary} />
 
       {files.length > 0 && (
         <ul
@@ -95,7 +100,7 @@ export default function FileSummary({ summary, browserLabel, canReplace = true }
           !canReplace && 'invisible',
         )}
       >
-        Drop a file here to replace everything
+        Drop a file or folder here to replace everything
       </p>
     </div>
   );

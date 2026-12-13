@@ -42,6 +42,14 @@ const FIELD_GROUPS: Record<string, ArtifactField[]> = {
     { key: 'timesUsed', label: 'Times used' },
     { key: 'firstUsed', label: 'First used (UTC)', mono: true },
   ],
+  Bookmark: [
+    { key: 'folder', label: 'Folder' },
+    { key: 'lastUsed', label: 'Last used (UTC)', mono: true },
+  ],
+  Setting: [
+    { key: 'contentType', label: 'Setting' },
+    { key: 'state', label: 'Value' },
+  ],
   Extension: [
     { key: 'version', label: 'Version' },
     { key: 'status', label: 'Status' },
