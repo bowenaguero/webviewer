@@ -9,7 +9,7 @@ import { DETAIL_CHARS, TIP_CHARS, clip } from '@/lib/clip';
 import { IconTooltip } from '@/components/ui/close-button';
 import LookUp from './LookUp';
 
-async function copyValue(value: string, label: string) {
+export async function copyValue(value: string, label: string) {
   try {
     await navigator.clipboard.writeText(value);
     toast.success(`${clip(label, 60)} copied`);
