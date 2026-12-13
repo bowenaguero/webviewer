@@ -3,6 +3,7 @@
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
 import { IocMenu, openIocSheet } from '../ioc';
 import Timeline from '../timeline/Timeline';
+import { TimeWarningsButton } from '../timechecks';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
 import InvestigationActions from './InvestigationActions';
@@ -74,6 +75,7 @@ const ToolBar = memo(function ToolBar() {
             <ItemsPerPage />
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <TimeWarningsButton variant="toolbar" />
             <IocMenu />
             <SessionsMenu />
             <FilterBy variant="mobile" />
@@ -82,6 +84,7 @@ const ToolBar = memo(function ToolBar() {
           </div>
         </div>
       </div>
+      <TimeWarningsButton variant="mobile" />
       <FilterChips />
       <InvestigationDialogs />
       <Timeline />

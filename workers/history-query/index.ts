@@ -19,6 +19,7 @@ import {
   summarizeIndex,
 } from '../../lib/history-index-query';
 import { buildIndexTimeline } from '../../lib/timeline';
+import { summarizeTimeFlags } from '../../lib/time-sanity';
 
 type Summary = ReturnType<typeof summarizeIndex> & { stamp?: string };
 
@@ -168,6 +169,9 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
   }
   if (criteria.mode === 'summary') return { summary };
   if (criteria.mode === 'warm') return { warm: true };
+  if (criteria.mode === 'timechecks') {
+    return { timeChecks: summarizeTimeFlags(index.columns.flags, index.columns.visitTime) };
+  }
   if (criteria.mode === 'marks') return { matched: matchedMarkKeys(index, criteria.marks || []) };
 
   const active = withSpan(criteria, summary.latest);
@@ -193,9 +197,16 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
     };
   }
 
-  const ids = toIds(pagePositions(positions, active));
+  const picked = pagePositions(positions, active);
+  const ids = toIds(picked);
+  const rows = (await readRows(db, ids)) as (HistoryRow | undefined)[];
+  picked.forEach((position, at) => {
+    const flags = index.columns.flags[position];
+    const row = rows[at];
+    if (flags && row) row.timeFlags = flags;
+  });
   return {
-    rows: await readRows(db, ids),
+    rows,
     total: positions.length,
     dbTotal: index.meta.count,
     summary,

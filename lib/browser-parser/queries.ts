@@ -191,6 +191,7 @@ export const BROWSER_QUERIES: Record<string, Record<string, string>> = {
     downloads: `
       SELECT
         downloads.start_time as lastVisitTime,
+        ${chromeTime('downloads.end_time')} AS endTime,
         downloads.target_path as filePath,
         downloads.target_path as eventEntity,
         COALESCE(

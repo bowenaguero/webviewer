@@ -10,6 +10,16 @@ describe('transformRow', () => {
     expect(parse(columns, ['https://example.com/a.zip', 1000000000000, 'Download', '']).fileHash).toBeUndefined();
   });
 
+  it('records which epoch the raw time was stored in', () => {
+    const columns = ['url', 'lastVisitTime', 'eventType'];
+    const format = (time: unknown) => parse(columns, ['https://example.com', time, 'Visit']).timeFormat;
+    expect(format(13350000000000000)).toBe(1);
+    expect(format(1700000000000000)).toBe(2);
+    expect(format(720000000)).toBe(3);
+    expect(format(1700000000)).toBe(4);
+    expect(format(null)).toBeUndefined();
+  });
+
   describe('URL and domain processing', () => {
     it('extracts domain from valid URL', () => {
       const row = parse(

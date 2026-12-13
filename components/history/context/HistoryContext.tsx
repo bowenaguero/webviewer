@@ -25,6 +25,7 @@ import { zoneDayKey } from '@/lib/timeline';
 import { useIocs, useLoadIocs } from '@/hooks/useIocs';
 import { useAnnotations, useLoadAnnotations } from '@/hooks/useAnnotations';
 import { parseMark } from '@/lib/annotations';
+import { parseTimeFlagParam } from '@/lib/time-sanity';
 import type { RangeFilters } from '@/config/filters';
 import type { HistoryRow, TimeZoneMode } from '@/lib/types';
 import type { TimelineWindow } from '@/lib/timeline';
@@ -42,6 +43,7 @@ interface HistoryData {
   currentItems: HistoryRow[];
   totalCount: number;
   dbTotal: number;
+  stamp: string;
   eventTypes: string[];
   dateRange: { minDate: Date; maxDate: Date };
   ready: boolean;
@@ -70,6 +72,8 @@ interface HistoryFilters {
   setIocOnly: (value: boolean) => void;
   mark: string;
   setMark: (value: string) => void;
+  odd: string;
+  setOdd: (value: string) => void;
   resetListing: () => void;
   filteredEventTypes: { value: string[] };
   setFilteredEventTypes: (value?: { value: string[] }) => void;
@@ -254,6 +258,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
         seen: null,
         ioc: false,
         mark: '',
+        odd: '',
         ranges: empty.ranges,
       });
       return previous;
@@ -293,6 +298,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       seen: null,
       ioc: false,
       mark: '',
+      odd: '',
       once: false,
       sort: 'desc',
       per: 15,
@@ -311,6 +317,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
   }, []);
   const setIocOnly = useCallback((value: boolean) => writeView({ ioc: Boolean(value), page: 1 }), []);
   const setMark = useCallback((value: string) => writeView({ mark: parseMark(value), page: 1 }), []);
+  const setOdd = useCallback((value: string) => writeView({ odd: parseTimeFlagParam(value), page: 1 }), []);
   const setOnce = useCallback((value: boolean) => writeView({ seen: value ? 1 : null, page: 1 }), []);
   const showField = useCallback((field: QueryField, value: string) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
@@ -328,6 +335,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       seen: null,
       ioc: false,
       mark: '',
+      odd: '',
       ranges: empty.ranges,
       sort: 'desc',
       per: 15,
@@ -344,6 +352,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       currentItems,
       totalCount,
       dbTotal,
+      stamp: summary?.stamp || '',
       eventTypes,
       dateRange,
       ready: !loading,
@@ -351,7 +360,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       queryMs,
       searchReady,
     }),
-    [currentItems, totalCount, dbTotal, eventTypes, dateRange, loading, searching, queryMs, searchReady],
+    [currentItems, totalCount, dbTotal, summary, eventTypes, dateRange, loading, searching, queryMs, searchReady],
   );
 
   const filtersValue = useMemo(
@@ -375,6 +384,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setIocOnly,
       mark: view.mark,
       setMark,
+      odd: view.odd,
+      setOdd,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
@@ -409,6 +420,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setIocOnly,
       view.mark,
       setMark,
+      view.odd,
+      setOdd,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,

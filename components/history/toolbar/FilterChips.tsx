@@ -9,6 +9,7 @@ import { markLabel } from '@/lib/annotations';
 import { CELL_CHARS, clip } from '@/lib/clip';
 import { clauseLabel, parseQuery, removeClause } from '@/lib/query';
 import { formatWindow } from '@/lib/timeline';
+import { TIME_FLAG_INFO, type TimeFlagKind } from '@/lib/time-sanity';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { X } from 'lucide-react';
 
@@ -39,6 +40,8 @@ export default function FilterChips() {
     setIocOnly,
     mark,
     setMark,
+    odd,
+    setOdd,
     timeWindow,
     setDateBounds,
     timeZone,
@@ -48,7 +51,7 @@ export default function FilterChips() {
   const [parent] = useAutoAnimate({ duration: 180, easing: 'ease-out' });
   const clauses = parseQuery(search).clauses;
   const showIoc = iocOnly && iocTotal > 0;
-  if (!clauses.length && !showIoc && !timeWindow && !mark) return null;
+  if (!clauses.length && !showIoc && !timeWindow && !mark && !odd) return null;
 
   return (
     <div
@@ -66,6 +69,16 @@ export default function FilterChips() {
         <Chip label="IOC matches only" onRemove={() => setIocOnly(false)} />
       )}
       {mark && <Chip label={markLabel(mark)} onRemove={() => setMark('')} />}
+      {odd && (
+        <Chip
+          label={
+            odd === 'any'
+              ? 'Timestamp warnings'
+              : odd.split(',').map((kind) => TIME_FLAG_INFO[kind as TimeFlagKind].label).join(', ')
+          }
+          onRemove={() => setOdd('')}
+        />
+      )}
       {clauses.map((clause, index) => (
         <Chip
           key={`${clause.field}-${clause.value}-${index}`}

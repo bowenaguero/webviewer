@@ -1,3 +1,4 @@
+import { markRelatedFlags, rowTimeFlags } from './time-sanity';
 import type { EventType, LooseRow } from './types';
 
 export const STAT_FIELDS = [
@@ -39,6 +40,7 @@ export type IndexColumns = {
   type: Uint8Array;
   browser: Uint8Array;
   entry: Uint32Array;
+  flags: Uint8Array;
 } & Record<StatField, Uint32Array>;
 
 export interface HistoryIndex {
@@ -51,7 +53,7 @@ export type IndexRecord = { id: string } & Record<string, unknown>;
 
 type TypedArrayConstructor<T extends ArrayBufferView> = new (length: number) => T;
 
-const INDEX_VERSION = 1;
+const INDEX_VERSION = 2;
 const ENTRY_CHUNK = 20000;
 const ENTRY_FIELDS = [
   'url',
@@ -137,12 +139,21 @@ function reorder<T extends NumericArray>(column: T, order: Uint32Array | null): 
   return next;
 }
 
-export function createIndexBuilder() {
+function positiveId(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 0xffffffff ? value : 0;
+}
+
+export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) {
   const ids = growable(Uint32Array);
   const times = growable(Float64Array);
   const types = growable(Uint8Array);
   const browsers = growable(Uint8Array);
   const entryCodes = growable(Uint32Array);
+  const flags = growable(Uint8Array);
+  // Kept only until finish(), which uses them to compare records with each other.
+  const visitIds = growable(Uint32Array);
+  const fromVisits = growable(Uint32Array);
+  const formats = growable(Uint8Array);
   const stats = Object.fromEntries(
     STAT_FIELDS.map((field) => [field, growable(Uint32Array)]),
   ) as Record<StatField, ReturnType<typeof growable<Uint32Array>>>;
@@ -161,8 +172,13 @@ export function createIndexBuilder() {
         entryCodesByKey.set(key, code);
         entries.push(entry);
       }
+      const time = typeof row.visitTime === 'number' && Number.isFinite(row.visitTime) ? row.visitTime : 0;
       ids.push(id);
-      times.push(typeof row.visitTime === 'number' && Number.isFinite(row.visitTime) ? row.visitTime : 0);
+      times.push(time);
+      flags.push(rowTimeFlags(row, time, now));
+      visitIds.push(positiveId(row.visitId));
+      fromVisits.push(positiveId(row.fromVisit));
+      formats.push(row.timeFormat || 0);
       types.push(typeNames.code(row.eventType || 'Visit'));
       browsers.push(browserNames.code(row.browser || ''));
       entryCodes.push(code);
@@ -170,13 +186,30 @@ export function createIndexBuilder() {
     },
     finish(stamp: string): HistoryIndex {
       const time = times.finish();
+      const flagColumn = flags.finish();
+      const typeColumn = types.finish();
+      const browserColumn = browsers.finish();
+      markRelatedFlags(
+        {
+          time,
+          visitId: visitIds.finish(),
+          fromVisit: fromVisits.finish(),
+          browser: browserColumn,
+          format: formats.finish(),
+          type: typeColumn,
+          flags: flagColumn,
+        },
+        browserNames.names.length,
+        typeNames.names.length,
+      );
       const order = sortedOrder(time);
       const columns: Partial<IndexColumns> & Record<string, NumericArray> = {
         ids: reorder(ids.finish(), order),
         visitTime: reorder(time, order),
-        type: reorder(types.finish(), order),
-        browser: reorder(browsers.finish(), order),
+        type: reorder(typeColumn, order),
+        browser: reorder(browserColumn, order),
         entry: reorder(entryCodes.finish(), order),
+        flags: reorder(flagColumn, order),
       };
       for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
       return {
@@ -257,7 +290,7 @@ export function indexFromRecords(records: IndexRecord[]): HistoryIndex | null {
   const meta = byId.get('meta') as unknown as (IndexMeta & { entryChunks: number }) | undefined;
   if (!meta || meta.version !== INDEX_VERSION) return null;
   const columns: Record<string, unknown> = {};
-  for (const name of ['ids', 'visitTime', 'type', 'browser', 'entry', ...STAT_FIELDS]) {
+  for (const name of ['ids', 'visitTime', 'type', 'browser', 'entry', 'flags', ...STAT_FIELDS]) {
     const record = byId.get(`col:${name}`);
     if (!record) return null;
     columns[name] = record.data;

@@ -3,6 +3,7 @@ import { type HistoryIndex, createIndexBuilder } from './history-index';
 import { entryFlags, matchPositions, pagePositions } from './history-index-query';
 import type { Criteria } from './history-query';
 import { buildIndexTimeline } from './timeline';
+import { summarizeTimeFlags } from './time-sanity';
 
 const ROWS = 1000000;
 const YEARS = 4;
@@ -18,8 +19,10 @@ function timed<T>(run: () => T) {
 
 describe(`${ROWS.toLocaleString()} rows over ${YEARS} years`, () => {
   let index: HistoryIndex;
+  let buildMs = 0;
 
   beforeAll(() => {
+    const started = performance.now();
     const builder = createIndexBuilder();
     for (let i = 0; i < ROWS; i += 1) {
       const page = (i * 2654435761) % 250000;
@@ -33,6 +36,9 @@ describe(`${ROWS.toLocaleString()} rows over ${YEARS} years`, () => {
           eventType: i % 400 === 0 ? 'Download' : 'Visit',
           browser: 'Chrome',
           visitTime: START + (i / ROWS) * YEARS * 365 * DAY,
+          visitId: i % 400 === 0 ? undefined : i + 1,
+          fromVisit: i % 3 === 0 && i > 1 ? i : undefined,
+          timeFormat: 1,
           url_count: (page % 20) + 1,
           domain_count: (page % 50) + 1,
         },
@@ -40,6 +46,7 @@ describe(`${ROWS.toLocaleString()} rows over ${YEARS} years`, () => {
       );
     }
     index = builder.finish('perf');
+    buildMs = performance.now() - started;
   }, 60000);
 
   it('keeps one entry per distinct page, not per visit', () => {
@@ -62,6 +69,40 @@ describe(`${ROWS.toLocaleString()} rows over ${YEARS} years`, () => {
     expect(result.page.length).toBeLessThanOrEqual(15);
     expect(ms).toBeLessThan(1500);
   });
+
+  it('runs the timestamp checks while building, and finds nothing in clean data', () => {
+    expect(buildMs).toBeLessThan(20000);
+    const { ms, result } = timed(() => summarizeTimeFlags(index.columns.flags, index.columns.visitTime));
+    expect(result.flagged).toBe(0);
+    expect(ms).toBeLessThan(500);
+  });
+
+  it('finds planted problems and filters to them quickly', () => {
+    const builder = createIndexBuilder({ now: LATEST });
+    for (let i = 0; i < ROWS; i += 1) {
+      const planted = i % 100000 === 0;
+      builder.add(
+        {
+          url: `https://host.example.com/${i % 1000}`,
+          eventType: 'Visit',
+          browser: 'Chromium',
+          visitTime: planted ? LATEST + 30 * DAY : START + (i / ROWS) * YEARS * 365 * DAY,
+          visitId: i + 1,
+          timeFormat: 1,
+        },
+        i + 1,
+      );
+    }
+    const planted = builder.finish('planted');
+    const { ms, result } = timed(() => {
+      const summary = summarizeTimeFlags(planted.columns.flags, planted.columns.visitTime);
+      const positions = matchPositions(planted, { odd: 'future' }, null);
+      return { summary, shown: positions.length };
+    });
+    expect(result.shown).toBe(ROWS / 100000);
+    expect(result.summary.kinds.find((entry) => entry.kind === 'future')?.count).toBe(ROWS / 100000);
+    expect(ms).toBeLessThan(1500);
+  }, 60000);
 
   it('builds the timeline from the same scan', () => {
     const { ms, result } = timed(() => buildIndexTimeline(index, { q: 'invoice' }, { earliest: START, latest: LATEST }));

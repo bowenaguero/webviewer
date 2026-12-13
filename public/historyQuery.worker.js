@@ -233,6 +233,159 @@
     return !criteria.iocMatcher || Boolean(criteria.iocMatcher.match(row));
   }
 
+  // lib/time-sanity.ts
+  var TIME_FLAG = {
+    future: 1,
+    early: 2,
+    referrer: 4,
+    download: 8,
+    backwards: 16,
+    format: 32
+  };
+  var ALL_TIME_FLAGS = 63;
+  var TIME_FLAG_KINDS = Object.keys(TIME_FLAG);
+  var FUTURE_SLACK_MS = 24 * 60 * 60 * 1e3;
+  var BACKWARD_JUMP_MS = 24 * 60 * 60 * 1e3;
+  var ORDER_SLACK_MS = 1e3;
+  var LAUNCH_MS = {
+    chromium: Date.UTC(2008, 8, 2),
+    firefox: Date.UTC(2007, 10, 19),
+    safari: Date.UTC(2003, 0, 7)
+  };
+  var FALLBACK_LAUNCH_MS = Date.UTC(1993, 0, 1);
+  var launchCache = /* @__PURE__ */ new Map();
+  function browserLaunch(browser) {
+    const key = (browser || "").toLowerCase();
+    let launch = launchCache.get(key);
+    if (launch === void 0) {
+      if (key.startsWith("firefox")) launch = LAUNCH_MS.firefox;
+      else if (key.startsWith("safari")) launch = LAUNCH_MS.safari;
+      else if (/^(chrom|edge|brave|opera|vivaldi)/.test(key)) launch = LAUNCH_MS.chromium;
+      else launch = FALLBACK_LAUNCH_MS;
+      launchCache.set(key, launch);
+    }
+    return launch;
+  }
+  function maskForKinds(kinds) {
+    let mask = 0;
+    for (const kind of kinds) {
+      if (kind === "any") return ALL_TIME_FLAGS;
+      if (kind in TIME_FLAG) mask |= TIME_FLAG[kind];
+    }
+    return mask;
+  }
+  function parseUtc(text) {
+    if (typeof text !== "string" || !text) return NaN;
+    return Date.parse(`${text.replace(" ", "T")}Z`);
+  }
+  function rowTimeFlags(row, time, now) {
+    let flags = 0;
+    if (time > now + FUTURE_SLACK_MS) flags |= TIME_FLAG.future;
+    if (time < browserLaunch(row.browser) && !(time === 0 && row.eventType === "Extension")) {
+      flags |= TIME_FLAG.early;
+    }
+    if (row.eventType === "Download") {
+      const end = parseUtc(row.additionalFields?.endTime);
+      if (Number.isFinite(end) && end < Math.floor(time / 1e3) * 1e3) flags |= TIME_FLAG.download;
+    }
+    return flags;
+  }
+  function visitOrder(visitId) {
+    const positions = [];
+    for (let i = 0; i < visitId.length; i += 1) if (visitId[i] > 0) positions.push(i);
+    const order = Uint32Array.from(positions);
+    let ascending = true;
+    let descending = true;
+    for (let i = 1; i < order.length && (ascending || descending); i += 1) {
+      const step = visitId[order[i]] - visitId[order[i - 1]];
+      if (step < 0) ascending = false;
+      if (step > 0) descending = false;
+    }
+    if (ascending) return order;
+    if (descending) return order.reverse();
+    return order.sort((a, b) => visitId[a] - visitId[b] || a - b);
+  }
+  function firstAtOrAfter(order, visitId, target) {
+    let low = 0;
+    let high = order.length;
+    while (low < high) {
+      const mid = low + high >>> 1;
+      if (visitId[order[mid]] < target) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+  function markVisitOrder({ time, visitId, fromVisit, browser, flags }, browsers) {
+    const order = visitOrder(visitId);
+    const previous = new Float64Array(browsers).fill(NaN);
+    for (let at = 0; at < order.length; at += 1) {
+      const row = order[at];
+      const when = time[row];
+      if (!(when > 0)) continue;
+      if (previous[browser[row]] - when > BACKWARD_JUMP_MS) flags[row] |= TIME_FLAG.backwards;
+      previous[browser[row]] = when;
+    }
+    for (let row = 0; row < fromVisit.length; row += 1) {
+      const parent = fromVisit[row];
+      if (!parent || !(time[row] > 0)) continue;
+      for (let hit = firstAtOrAfter(order, visitId, parent); hit < order.length && visitId[order[hit]] === parent; hit += 1) {
+        const other = order[hit];
+        if (browser[other] === browser[row] && time[other] - time[row] > ORDER_SLACK_MS) {
+          flags[row] |= TIME_FLAG.referrer;
+          break;
+        }
+      }
+    }
+  }
+  function markFormats({ browser, type, format, flags }, browsers, types) {
+    const formats = 5;
+    const counts = new Uint32Array(browsers * types * formats);
+    const slot = (row) => (browser[row] * types + type[row]) * formats;
+    for (let i = 0; i < format.length; i += 1) if (format[i]) counts[slot(i) + format[i]] += 1;
+    const dominant = new Uint8Array(browsers * types);
+    for (let group = 0; group < dominant.length; group += 1) {
+      let total = 0;
+      let best = 0;
+      for (let code = 1; code < formats; code += 1) {
+        const count = counts[group * formats + code];
+        total += count;
+        if (count > counts[group * formats + best]) best = code;
+      }
+      if (best && counts[group * formats + best] * 2 > total) dominant[group] = best;
+    }
+    for (let i = 0; i < format.length; i += 1) {
+      const wanted = dominant[browser[i] * types + type[i]];
+      if (wanted && format[i] && format[i] !== wanted) flags[i] |= TIME_FLAG.format;
+    }
+  }
+  function markRelatedFlags(columns, browsers, types) {
+    markVisitOrder(columns, browsers);
+    markFormats(columns, browsers, types);
+  }
+  function summarizeTimeFlags(flags, visitTime) {
+    const counts = new Uint32Array(TIME_FLAG_KINDS.length);
+    const first = new Float64Array(TIME_FLAG_KINDS.length).fill(NaN);
+    const last = new Float64Array(TIME_FLAG_KINDS.length).fill(NaN);
+    let flagged = 0;
+    for (let i = 0; i < flags.length; i += 1) {
+      const value = flags[i];
+      if (!value) continue;
+      flagged += 1;
+      for (let k = 0; k < TIME_FLAG_KINDS.length; k += 1) {
+        if (!(value & TIME_FLAG[TIME_FLAG_KINDS[k]])) continue;
+        counts[k] += 1;
+        if (Number.isNaN(first[k])) first[k] = visitTime[i];
+        last[k] = visitTime[i];
+      }
+    }
+    return {
+      flagged,
+      kinds: TIME_FLAG_KINDS.flatMap(
+        (kind, k) => counts[k] ? [{ kind, count: counts[k], first: first[k], last: last[k] }] : []
+      )
+    };
+  }
+
   // lib/history-index.ts
   var STAT_FIELDS = [
     "url_count",
@@ -242,7 +395,7 @@
     "apex_domain_unique_urls",
     "apex_domain_unique_subdomains"
   ];
-  var INDEX_VERSION = 1;
+  var INDEX_VERSION = 2;
   var ENTRY_CHUNK = 2e4;
   var ENTRY_FIELDS = [
     "url",
@@ -319,12 +472,19 @@
     for (let i = 0; i < order.length; i += 1) next[i] = column[order[i]];
     return next;
   }
-  function createIndexBuilder() {
+  function positiveId(value) {
+    return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 4294967295 ? value : 0;
+  }
+  function createIndexBuilder({ now = Date.now() } = {}) {
     const ids = growable(Uint32Array);
     const times = growable(Float64Array);
     const types = growable(Uint8Array);
     const browsers = growable(Uint8Array);
     const entryCodes = growable(Uint32Array);
+    const flags = growable(Uint8Array);
+    const visitIds = growable(Uint32Array);
+    const fromVisits = growable(Uint32Array);
+    const formats = growable(Uint8Array);
     const stats = Object.fromEntries(
       STAT_FIELDS.map((field) => [field, growable(Uint32Array)])
     );
@@ -342,8 +502,13 @@
           entryCodesByKey.set(key, code);
           entries.push(entry);
         }
+        const time = typeof row.visitTime === "number" && Number.isFinite(row.visitTime) ? row.visitTime : 0;
         ids.push(id);
-        times.push(typeof row.visitTime === "number" && Number.isFinite(row.visitTime) ? row.visitTime : 0);
+        times.push(time);
+        flags.push(rowTimeFlags(row, time, now));
+        visitIds.push(positiveId(row.visitId));
+        fromVisits.push(positiveId(row.fromVisit));
+        formats.push(row.timeFormat || 0);
         types.push(typeNames.code(row.eventType || "Visit"));
         browsers.push(browserNames.code(row.browser || ""));
         entryCodes.push(code);
@@ -351,13 +516,30 @@
       },
       finish(stamp) {
         const time = times.finish();
+        const flagColumn = flags.finish();
+        const typeColumn = types.finish();
+        const browserColumn = browsers.finish();
+        markRelatedFlags(
+          {
+            time,
+            visitId: visitIds.finish(),
+            fromVisit: fromVisits.finish(),
+            browser: browserColumn,
+            format: formats.finish(),
+            type: typeColumn,
+            flags: flagColumn
+          },
+          browserNames.names.length,
+          typeNames.names.length
+        );
         const order = sortedOrder(time);
         const columns = {
           ids: reorder(ids.finish(), order),
           visitTime: reorder(time, order),
-          type: reorder(types.finish(), order),
-          browser: reorder(browsers.finish(), order),
-          entry: reorder(entryCodes.finish(), order)
+          type: reorder(typeColumn, order),
+          browser: reorder(browserColumn, order),
+          entry: reorder(entryCodes.finish(), order),
+          flags: reorder(flagColumn, order)
         };
         for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
         return {
@@ -387,7 +569,7 @@
     const meta = byId.get("meta");
     if (!meta || meta.version !== INDEX_VERSION) return null;
     const columns = {};
-    for (const name of ["ids", "visitTime", "type", "browser", "entry", ...STAT_FIELDS]) {
+    for (const name of ["ids", "visitTime", "type", "browser", "entry", "flags", ...STAT_FIELDS]) {
       const record = byId.get(`col:${name}`);
       if (!record) return null;
       columns[name] = record.data;
@@ -491,7 +673,8 @@
     return [...found];
   }
   function matchPositions(index, criteria, flags) {
-    const { visitTime, type, entry } = index.columns;
+    const { visitTime, type, entry, flags: timeFlags } = index.columns;
+    const oddMask = criteria.odd ? maskForKinds(criteria.odd.split(",")) : 0;
     let low = 0;
     let high = index.meta.count;
     if (criteria.start != null && criteria.end != null) {
@@ -508,6 +691,7 @@
     for (let i = low; i < high; i += 1) {
       if (mask && !mask[type[i]]) continue;
       if (flags && !flags[entry[i]]) continue;
+      if (oddMask && !(timeFlags[i] & oddMask)) continue;
       if (marked && !marked.has(i)) continue;
       if (maxSeen != null && seenValues[i] > maxSeen) continue;
       let inRange = true;
@@ -761,6 +945,9 @@
     }
     if (criteria.mode === "summary") return { summary };
     if (criteria.mode === "warm") return { warm: true };
+    if (criteria.mode === "timechecks") {
+      return { timeChecks: summarizeTimeFlags(index.columns.flags, index.columns.visitTime) };
+    }
     if (criteria.mode === "marks") return { matched: matchedMarkKeys(index, criteria.marks || []) };
     const active = withSpan(criteria, summary.latest);
     active.iocMatcher = await iocMatcherFor(db, criteria.ioc);
@@ -772,7 +959,7 @@
       return { timeline: buildIndexTimeline(index, active, summary) };
     }
     const positions = matchPositions(index, active, entryFlags(index, active));
-    const toIds = (picked) => picked.map((position) => index.columns.ids[position]);
+    const toIds = (picked2) => picked2.map((position) => index.columns.ids[position]);
     if (criteria.mode === "all") {
       const ids2 = toIds(pickPositions(positions, active, ALL_ROWS_CAP));
       return {
@@ -781,9 +968,16 @@
         truncated: positions.length > ALL_ROWS_CAP
       };
     }
-    const ids = toIds(pagePositions(positions, active));
+    const picked = pagePositions(positions, active);
+    const ids = toIds(picked);
+    const rows = await readRows(db, ids);
+    picked.forEach((position, at) => {
+      const flags = index.columns.flags[position];
+      const row = rows[at];
+      if (flags && row) row.timeFlags = flags;
+    });
     return {
-      rows: await readRows(db, ids),
+      rows,
       total: positions.length,
       dbTotal: index.meta.count,
       summary
