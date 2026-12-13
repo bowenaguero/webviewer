@@ -3,11 +3,13 @@
 import { Chip, Disclosure } from '../DetailParts';
 import RowContext, { RowNearby } from '../RowContext';
 import IocBanner from './IocBanner';
+import UrlLine from './UrlLine';
 import NotesDrawer from './NotesDrawer';
 import { RowActions } from './RowActions';
 import type { DetailFact } from './model';
 import type { DetailModel } from './model';
 import { FactBody, FactTools, factCount } from './parts';
+import { rowTitle } from '@/lib/artifacts';
 import { useIocMatch } from '@/hooks/useIocs';
 import type { HistoryRow } from '@/lib/types';
 
@@ -46,6 +48,7 @@ export default function ColumnsDetail({
   const main = model.facts.filter((fact) => fact.tier === 'main');
   const rest = model.facts.filter((fact) => fact.tier === 'more');
   const hasFacts = main.length > 0 || model.flags.length > 0;
+  const title = rowTitle(item);
   const pathFirst = item.eventType === 'Visit' || item.eventType === 'Download';
 
   return (
@@ -53,9 +56,17 @@ export default function ColumnsDetail({
       <div className="empty:hidden [&>p]:mb-3 [&>p]:mt-0">
         <IocBanner hit={iocHit} />
       </div>
-      <div className="mb-5 flex gap-2 md:justify-end">
-        <RowActions item={item} model={model} className="flex-1 md:flex-none" />
-        <NotesDrawer item={item} className="flex-1 md:flex-none" />
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
+        <div className="hidden min-w-0 flex-1 md:block">
+          <p className="truncate text-[15px] leading-snug text-gray-50" title={title}>
+            {title}
+          </p>
+          {model.url && <UrlLine value={model.url.value} className="mt-1" />}
+        </div>
+        <div className="flex gap-2">
+          <RowActions item={item} model={model} className="flex-1 md:flex-none" />
+          <NotesDrawer item={item} className="flex-1 md:flex-none" />
+        </div>
       </div>
       <div className="min-w-0">
         {pathFirst && (
