@@ -24,4 +24,27 @@ describe('history export', () => {
     expect(csv).toContain('https://example.com/files/a.zip');
     expect(JSON.parse(historyToJson(rows))[0].fileName).toBe('a.zip');
   });
+
+  it('neutralizes spreadsheet formulas and quotes carriage returns in CSV only', () => {
+    const rows: HistoryRow[] = [
+      {
+        visitTime: Date.UTC(2026, 0, 20, 15, 4, 5),
+        eventType: 'Visit',
+        url: 'https://example.com/',
+        title: '=HYPERLINK("http://evil.example","Click")',
+        domain: 'example.com',
+        apexDomain: 'example.com',
+        referrer: '@cmd',
+        fileName: '-2+3',
+        filePath: 'line one\rline two',
+        browser: 'Chrome',
+      },
+    ];
+    const csv = historyToCsv(rows);
+    expect(csv).toContain('"\'=HYPERLINK(""http://evil.example"",""Click"")"');
+    expect(csv).toContain(",'@cmd,");
+    expect(csv).toContain(",'-2+3,");
+    expect(csv).toContain('"line one\rline two"');
+    expect(JSON.parse(historyToJson(rows))[0].title).toBe('=HYPERLINK("http://evil.example","Click")');
+  });
 });
