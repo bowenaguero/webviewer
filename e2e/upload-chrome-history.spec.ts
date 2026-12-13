@@ -191,7 +191,9 @@ test.describe('Chrome History Upload', () => {
     const wipe = page.getByRole('button', { name: 'Start over', exact: true });
     const viewBox = await view.boundingBox();
     const wipeBox = await wipe.boundingBox();
-    expect(Math.abs(viewBox!.y - wipeBox!.y)).toBeLessThan(8);
+    const wide = (page.viewportSize()?.width ?? 0) >= 640;
+    if (wide) expect(wipeBox!.y).toBeGreaterThan(viewBox!.y + viewBox!.height - 1);
+    else expect(Math.abs(viewBox!.y - wipeBox!.y)).toBeLessThan(8);
     await expect(page).not.toHaveURL(/\/viewer/);
   });
 
@@ -220,7 +222,7 @@ test.describe('Chrome History Upload', () => {
     const startOver = page.getByRole('button', { name: 'Start over', exact: true });
     await expect(view).toBeVisible();
     const [viewBox, startBox] = await Promise.all([view.boundingBox(), startOver.boundingBox()]);
-    expect(Math.abs(viewBox!.y - startBox!.y)).toBeLessThan(8);
+    expect(startBox!.y).toBeGreaterThan(viewBox!.y + viewBox!.height - 1);
   });
 
   test('explains an empty database and offers another file', async ({ page }) => {

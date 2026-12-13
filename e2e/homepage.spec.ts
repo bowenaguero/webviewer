@@ -21,9 +21,9 @@ test.describe('Homepage', () => {
     await expect(page).toHaveURL('/');
   });
 
-  test('keeps the logo and footer links at touch size', async ({ page }) => {
+  test('has no logo on the start page and keeps the footer links at touch size', async ({ page }) => {
+    await expect(page.getByRole('link', { name: 'Home' })).toHaveCount(0);
     for (const locator of [
-      page.getByRole('link', { name: 'Home' }),
       page.getByRole('link', { name: 'GitHub' }),
       page.getByRole('link', { name: 'Coffee' }),
     ]) {
