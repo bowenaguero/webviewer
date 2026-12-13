@@ -1,32 +1,44 @@
 'use client';
 
-import CountUp from '@/components/motion/CountUp';
-import { memo, useCallback, useEffect, useState } from 'react';
-import { IconTooltip } from '@/components/ui/close-button';
-import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
-import type { HistoryRow } from '@/lib/types';
-import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
-import { downloadFindings } from '@/lib/annotations-store';
-import { useAnnotations } from '@/hooks/useAnnotations';
-import { ChevronDown, Crosshair, Download, FileBraces, FileText, MoreHorizontal, NotebookText } from 'lucide-react';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
-import Timeline from '../timeline/Timeline';
 import { IocMenu, openIocSheet } from '../ioc';
-import { useIocMatchCount } from '@/hooks/useIocs';
+import Timeline from '../timeline/Timeline';
 import FilterBy from './FilterBy';
+import FilterChips from './FilterChips';
 import InvestigationActions from './InvestigationActions';
 import InvestigationDialogs from './InvestigationDialogs';
-import { SessionsMenu } from '@/components/sessions';
-import FilterChips from './FilterChips';
 import ItemsPerPage from './ItemsPerPage';
 import RangeMenu from './RangeMenu';
 import SearchBar from './SearchBar';
 import SettingsMenu from './SettingsMenu';
 import WipeDataButton from './WipeDataButton';
+import CountUp from '@/components/motion/CountUp';
+import { SessionsMenu } from '@/components/sessions';
+import { useAnnotations } from '@/hooks/useAnnotations';
+import { useDismiss } from '@/hooks/useDismiss';
+import { useIocMatchCount } from '@/hooks/useIocs';
+import { downloadFindings } from '@/lib/annotations-store';
+import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
+import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
+import type { HistoryRow } from '@/lib/types';
+import {
+  ChevronDown,
+  Crosshair,
+  Download,
+  FileBraces,
+  FileText,
+  MoreHorizontal,
+  NotebookText,
+} from 'lucide-react';
+import { memo, useCallback, useState } from 'react';
 
 const ToolBar = memo(function ToolBar() {
   const { totalCount, searching, queryMs } = useHistoryData();
-  const timing = searching ? 'Searching' : queryMs != null ? `${queryMs.toLocaleString()} ms` : '';
+  const timing = searching
+    ? 'Searching'
+    : queryMs != null
+      ? `${queryMs.toLocaleString()} ms`
+      : '';
 
   return (
     <div className="mt-3 flex flex-col gap-2 md:mt-6 md:gap-3">
@@ -38,13 +50,23 @@ const ToolBar = memo(function ToolBar() {
           <RangeMenu />
           <SettingsMenu />
         </div>
-        <div data-results-row className="flex items-center justify-between gap-2">
+        <div
+          data-results-row
+          className="flex items-center justify-between gap-2"
+        >
           <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
-            <p role="status" className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50">
-              <CountUp value={totalCount} /> {totalCount === 1 ? 'result' : 'results'}
+            <p
+              role="status"
+              className="whitespace-nowrap text-base font-medium tabular-nums text-gray-50"
+            >
+              <CountUp value={totalCount} />{' '}
+              {totalCount === 1 ? 'result' : 'results'}
             </p>
             {timing && (
-              <span className="hidden font-mono text-[11px] tabular-nums text-gray-400 sm:inline" title="Time to paint this page">
+              <span
+                className="hidden font-mono text-[11px] tabular-nums text-gray-400 sm:inline"
+                title="Time to paint this page"
+              >
                 <span aria-hidden="true">· </span>
                 {timing}
               </span>
@@ -77,23 +99,26 @@ function MoreMenu() {
   const { items: notes } = useAnnotations();
   const countLabel = `Export ${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`;
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
 
   const exportAs = useCallback(
     async (kind: 'csv' | 'json') => {
-      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(criteriaFromLocation('all'));
+      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(
+        criteriaFromLocation('all'),
+      );
       const stamp = new Date().toISOString().slice(0, 10);
       if (kind === 'csv') {
-        downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');
+        downloadTextFile(
+          `history-${stamp}.csv`,
+          historyToCsv(rows, timeZone),
+          'text/csv',
+        );
       } else {
-        downloadTextFile(`history-${stamp}.json`, historyToJson(rows, timeZone), 'application/json');
+        downloadTextFile(
+          `history-${stamp}.json`,
+          historyToJson(rows, timeZone),
+          'application/json',
+        );
       }
       setOpen(false);
     },
@@ -101,23 +126,26 @@ function MoreMenu() {
   );
 
   return (
-    <div className="relative">
-      <IconTooltip label="More actions">
-        <button
-          type="button"
-          aria-label="More actions"
-          title="More actions"
-          aria-expanded={open}
-          onClick={() => {
-            setExportOpen(false);
-            setOpen((value) => !value);
-          }}
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        aria-label="More actions"
+        aria-expanded={open}
+        onClick={() => {
+          setExportOpen(false);
+          setOpen((value) => !value);
+        }}
         className="inline-flex size-11 items-center justify-center rounded-md text-[#d4d4d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-9"
-        >
-          <MoreHorizontal className="size-4" aria-hidden="true" />
-        </button>
-      </IconTooltip>
-      <div className={open ? 'absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl' : 'hidden'}>
+      >
+        <MoreHorizontal className="size-4" aria-hidden="true" />
+      </button>
+      <div
+        className={
+          open
+            ? 'absolute right-0 z-40 mt-1 w-72 rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl'
+            : 'hidden'
+        }
+      >
         <button
           type="button"
           aria-expanded={exportOpen}
@@ -127,9 +155,17 @@ function MoreMenu() {
         >
           <Download className="size-4" aria-hidden="true" />
           <span className="flex-1">{countLabel}</span>
-          <ChevronDown className={`size-4 transition-transform ${exportOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          <ChevronDown
+            className={`size-4 transition-transform ${exportOpen ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
         </button>
-        <div id="export-formats" role="group" aria-label="Export format" className={exportOpen ? 'pl-4' : 'hidden'}>
+        <div
+          id="export-formats"
+          role="group"
+          aria-label="Export format"
+          className={exportOpen ? 'pl-4' : 'hidden'}
+        >
           <button
             type="button"
             onClick={() => exportAs('csv')}
@@ -168,7 +204,9 @@ function MoreMenu() {
           className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10 md:hidden"
         >
           <Crosshair className="size-4" aria-hidden="true" />
-          {iocMatches != null ? `Match IOCs (${iocMatches.toLocaleString()})` : 'Match IOCs'}
+          {iocMatches != null
+            ? `Match IOCs (${iocMatches.toLocaleString()})`
+            : 'Match IOCs'}
         </button>
         <InvestigationActions onDone={() => setOpen(false)} />
         <WipeDataButton className="w-full" onWiped={() => setOpen(false)} />

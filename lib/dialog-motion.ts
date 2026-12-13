@@ -63,3 +63,11 @@ export function useDialogMotion(ref: RefObject<HTMLDialogElement | null>) {
     };
   }, [ref]);
 }
+
+/** Closes a centered dialog when the press lands on the backdrop, outside the dialog's box. */
+export function closeOnBackdrop(event: { clientX: number; clientY: number; currentTarget: HTMLDialogElement }) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  const inside =
+    event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  if (!inside) closeDialog(event.currentTarget);
+}

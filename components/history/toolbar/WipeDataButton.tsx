@@ -8,7 +8,7 @@ import db from '@/lib/db';
 import { clearAnnotations } from '@/lib/annotations-store';
 import { requestSaveInvestigation } from './InvestigationDialogs';
 import { Trash2 } from 'lucide-react';
-import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
+import { closeDialog, closeOnBackdrop, useDialogMotion } from '@/lib/dialog-motion';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -97,6 +97,7 @@ export default function WipeDataButton({
         ref={dialogRef}
         aria-labelledby="wipe-title"
         aria-describedby="wipe-description"
+        onClick={(event) => !clearing && closeOnBackdrop(event)}
         className="relative m-auto w-[min(22rem,calc(100%-2rem))] rounded-lg border border-gray-700 bg-gray-900 p-5 text-left text-gray-200"
       >
         <CloseButton

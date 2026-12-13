@@ -408,31 +408,33 @@ const FileUpload = memo(function FileUpload() {
           </TrackProgress>
         )}
         {showSaved && (
-          <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:flex sm:max-w-none sm:justify-center">
+          <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:flex sm:max-w-none sm:flex-col sm:items-center">
+            <div className="contents sm:flex sm:items-center sm:gap-1">
+              <Button
+                variant="outline"
+                onClick={() => addInputRef.current?.click()}
+                className="h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/[0.06] sm:h-9 sm:border-transparent! sm:bg-transparent! sm:text-xs sm:text-gray-400 sm:shadow-none sm:hover:text-gray-100"
+              >
+                <FilePlus2 className="size-4" aria-hidden="true" />
+                Add another file
+              </Button>
+              <WipeDataButton onWiped={handleWiped} className="h-11 justify-center sm:h-9 sm:text-xs" />
+            </div>
             {succeeded ? (
-              <Button asChild className="col-span-2 h-11 sm:col-auto">
+              <Button asChild className="col-span-2 h-11 order-first sm:col-auto">
                 <Link ref={viewRef} href="/viewer">
                   <ArrowRight className="size-4" aria-hidden="true" />
                   View history
                 </Link>
               </Button>
             ) : (
-              <Button variant="secondary" asChild className="col-span-2 h-11 sm:col-auto">
+              <Button variant="secondary" asChild className="col-span-2 h-11 order-first sm:col-auto">
                 <Link href="/viewer">
                   <ArrowRight className="size-4" aria-hidden="true" />
                   View saved history
                 </Link>
               </Button>
             )}
-            <Button
-              variant="outline"
-              onClick={() => addInputRef.current?.click()}
-              className="h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/[0.06] md:h-11"
-            >
-              <FilePlus2 className="size-4" aria-hidden="true" />
-              Add another file
-            </Button>
-            <WipeDataButton onWiped={handleWiped} className="h-11 justify-center md:h-11" />
           </div>
         )}
         {showSaved && (

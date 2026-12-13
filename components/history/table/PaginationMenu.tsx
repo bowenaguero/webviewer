@@ -1,15 +1,20 @@
 'use client';
 
-import { type ComponentProps, type MouseEvent, memo, useCallback, useMemo } from 'react';
 import { Button } from '../../ui/button';
 import { PAGINATION } from './config';
-import { IconTooltip } from '@/components/ui/close-button';
 import {
   ChevronFirst,
   ChevronLast,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import {
+  type ComponentProps,
+  type MouseEvent,
+  memo,
+  useCallback,
+  useMemo,
+} from 'react';
 
 const PaginationMenu = memo(function PaginationMenu({
   page,
@@ -35,7 +40,10 @@ const PaginationMenu = memo(function PaginationMenu({
   const handleNext = useCallback(() => {
     if (page < totalPages) setPage(page + 1);
   }, [page, totalPages, setPage]);
-  const handleLast = useCallback(() => setPage(totalPages), [setPage, totalPages]);
+  const handleLast = useCallback(
+    () => setPage(totalPages),
+    [setPage, totalPages],
+  );
   const handlePageClick = useCallback(
     (e: MouseEvent<HTMLButtonElement>) => {
       const pageNum = Number(e.currentTarget.dataset.page);
@@ -67,16 +75,27 @@ const PaginationMenu = memo(function PaginationMenu({
 
   return (
     <div className="flex items-center gap-1">
-      <PageButton label="First page" onClick={handleFirst} disabled={!canGoPrev}>
+      <PageButton
+        label="First page"
+        onClick={handleFirst}
+        disabled={!canGoPrev}
+      >
         <ChevronFirst className="size-4" aria-hidden="true" />
       </PageButton>
-      <PageButton label="Previous page" onClick={handlePrev} disabled={!canGoPrev}>
+      <PageButton
+        label="Previous page"
+        onClick={handlePrev}
+        disabled={!canGoPrev}
+      >
         <ChevronLeft className="size-4" aria-hidden="true" />
       </PageButton>
 
       {style !== 'compact' && (
         <>
-          <span className="px-3 text-sm tabular-nums text-gray-200 md:hidden" aria-live="polite">
+          <span
+            className="px-3 text-sm tabular-nums text-gray-200 md:hidden"
+            aria-live="polite"
+          >
             Page {page} of {totalPages.toLocaleString()}
           </span>
           {pageNumbers.map((pageNum) => (
@@ -114,20 +133,21 @@ const PaginationMenu = memo(function PaginationMenu({
   );
 });
 
-function PageButton({ label, children, ...props }: ComponentProps<typeof Button> & { label: string }) {
+function PageButton({
+  label,
+  children,
+  ...props
+}: ComponentProps<typeof Button> & { label: string }) {
   return (
-    <IconTooltip label={label}>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={label}
-        title={label}
-        className="size-11 text-gray-200 hover:bg-white/10 md:size-8"
-        {...props}
-      >
-        {children}
-      </Button>
-    </IconTooltip>
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      className="size-11 text-gray-200 hover:bg-white/10 md:size-8"
+      {...props}
+    >
+      {children}
+    </Button>
   );
 }
 

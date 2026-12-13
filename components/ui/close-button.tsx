@@ -40,7 +40,6 @@ export function CloseButton({
       variant="ghost"
       size="icon"
       aria-label={label}
-      title={label}
       onClick={onClick}
       disabled={disabled}
       className={cn('size-11 shrink-0 text-gray-100 hover:bg-white/10 md:size-9', className)}

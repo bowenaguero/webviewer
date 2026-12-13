@@ -112,7 +112,6 @@ export default function RowNotes({
             key={tag}
             type="button"
             aria-label={`Remove tag ${tag}`}
-            title={`Remove tag ${tag}`}
             onClick={() =>
               annotateRow(item, { tags: tags.filter((value) => value !== tag) })
             }

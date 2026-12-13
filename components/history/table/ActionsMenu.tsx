@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useMemo } from 'react';
+import { Button } from '../../ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,17 +10,20 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../../ui/dropdown-menu';
-import { Button } from '../../ui/button';
-import { IconTooltip } from '@/components/ui/close-button';
-import { COPY_TYPES } from './config';
-import { sendToLinks } from '@/lib/send-to';
-import { Copy, EllipsisVertical, ExternalLink, Eye } from 'lucide-react';
-import type { HistoryRow } from '@/lib/types';
-import { toast } from 'sonner';
-import { capitalizeFirstLetter } from '@/lib';
 import { useHistoryFilters } from '../context/HistoryContext';
+import { COPY_TYPES } from './config';
+import { capitalizeFirstLetter } from '@/lib';
+import { sendToLinks } from '@/lib/send-to';
+import type { HistoryRow } from '@/lib/types';
+import { Copy, EllipsisVertical, ExternalLink, Eye } from 'lucide-react';
+import { memo, useCallback, useMemo } from 'react';
+import { toast } from 'sonner';
 
-const ActionsMenu = memo(function ActionsMenu({ event }: { event: HistoryRow }) {
+const ActionsMenu = memo(function ActionsMenu({
+  event,
+}: {
+  event: HistoryRow;
+}) {
   const { showField } = useHistoryFilters();
   const handleCopy = useCallback(
     (type: string) => {
@@ -40,33 +43,36 @@ const ActionsMenu = memo(function ActionsMenu({ event }: { event: HistoryRow }) 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconTooltip label="More actions for this row">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 text-gray-200 hover:bg-white/10 md:size-8"
-            aria-label="More actions for this row"
-            title="More actions for this row"
-          >
-            <EllipsisVertical className="size-4" aria-hidden="true" />
-          </Button>
-        </IconTooltip>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 text-gray-200 hover:bg-white/10 md:size-8"
+          aria-label="More actions for this row"
+        >
+          <EllipsisVertical className="size-4" aria-hidden="true" />
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         {event.domain && (
-          <DropdownMenuItem onClick={() => showField('host', event.domain as string)}>
+          <DropdownMenuItem
+            onClick={() => showField('host', event.domain as string)}
+          >
             <Eye className="size-4" aria-hidden="true" />
             Filter to this host
           </DropdownMenuItem>
         )}
         {event.apexDomain && event.apexDomain !== event.domain && (
-          <DropdownMenuItem onClick={() => showField('apex', event.apexDomain as string)}>
+          <DropdownMenuItem
+            onClick={() => showField('apex', event.apexDomain as string)}
+          >
             <Eye className="size-4" aria-hidden="true" />
             Filter to this apex
           </DropdownMenuItem>
         )}
         {event.referrer && (
-          <DropdownMenuItem onClick={() => showField('referrer', event.referrer as string)}>
+          <DropdownMenuItem
+            onClick={() => showField('referrer', event.referrer as string)}
+          >
             <Eye className="size-4" aria-hidden="true" />
             Filter to this referrer
           </DropdownMenuItem>
@@ -95,7 +101,12 @@ const ActionsMenu = memo(function ActionsMenu({ event }: { event: HistoryRow }) 
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               {links.map(({ key, label, href }) => (
-                <DropdownMenuItem key={key} onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}>
+                <DropdownMenuItem
+                  key={key}
+                  onClick={() =>
+                    window.open(href, '_blank', 'noopener,noreferrer')
+                  }
+                >
                   <ExternalLink className="size-4" aria-hidden="true" />
                   {`Open in ${label}`}
                 </DropdownMenuItem>

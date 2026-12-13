@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useDismiss } from '@/hooks/useDismiss';
 import { Settings } from 'lucide-react';
 import { useHistoryFilters } from '../context/HistoryContext';
 import DensityToggle from './DensityToggle';
@@ -14,23 +15,15 @@ export default function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const { sortBy, setSortBy } = useHistoryFilters();
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
 
   return (
-    <div className="relative shrink-0">
+    <div ref={root} className="relative shrink-0">
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="View settings"
-        title="View settings"
         onClick={() => setOpen((value) => !value)}
         className="inline-flex size-11 items-center justify-center rounded-md border border-white/20 text-[#f4f4f5] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:size-10"
       >

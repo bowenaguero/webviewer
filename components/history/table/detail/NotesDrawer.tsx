@@ -42,7 +42,7 @@ export default function NotesDrawer({
         variant="outline"
         aria-haspopup="dialog"
         onClick={() => open('textarea')}
-        className={`h-11 w-full justify-center px-3 md:h-8 md:w-auto ${
+        className={`h-11 w-full justify-center px-3 md:h-8 md:w-auto md:border-transparent! md:bg-transparent! md:shadow-none ${
           annotation
             ? 'border-amber-300/50 bg-amber-300/10 text-amber-100 hover:bg-amber-300/15'
             : 'border-white/20 bg-transparent text-gray-100 hover:bg-white/10'

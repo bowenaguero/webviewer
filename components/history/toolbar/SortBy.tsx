@@ -4,9 +4,9 @@ import { memo } from 'react';
 import Segmented from './Segmented';
 import type { ControlSize } from './Segmented';
 
-const OPTIONS: { id: 'desc' | 'asc'; label: string; title: string }[] = [
-  { id: 'desc', label: 'Newest', title: 'Newest first' },
-  { id: 'asc', label: 'Oldest', title: 'Oldest first' },
+const OPTIONS: { id: 'desc' | 'asc'; label: string }[] = [
+  { id: 'desc', label: 'Newest' },
+  { id: 'asc', label: 'Oldest' },
 ];
 
 const SortBy = memo(function SortBy({
