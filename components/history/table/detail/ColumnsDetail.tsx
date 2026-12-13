@@ -4,9 +4,10 @@ import { Chip, Disclosure } from '../DetailParts';
 import RowContext, { RowNearby } from '../RowContext';
 import IocBanner from './IocBanner';
 import NotesDrawer from './NotesDrawer';
+import { RowActions } from './RowActions';
 import type { DetailFact } from './model';
 import type { DetailModel } from './model';
-import { FactBody, FactTools, RowActions, factCount } from './parts';
+import { FactBody, FactTools, factCount } from './parts';
 import { useIocMatch } from '@/hooks/useIocs';
 import type { HistoryRow } from '@/lib/types';
 

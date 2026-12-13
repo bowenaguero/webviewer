@@ -28,9 +28,11 @@ test.describe('Viewer presentation', () => {
     const sheet = page.getByRole('dialog', { name: 'Row detail' });
     await expect(sheet).toBeVisible();
     await sheet.getByRole('button', { name: /^Actions/ }).click();
-    await page.getByRole('menuitem', { name: /^Look up / }).click();
-    await expect(page.getByRole('menuitem', { name: /VirusTotal/ })).toBeVisible();
+    const actions = page.getByRole('dialog', { name: 'Actions' });
+    await expect(actions.getByRole('link', { name: /VirusTotal/ })).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(actions).toBeHidden();
+    await expect(sheet).toBeVisible();
     const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('transparent');
     expect(background).not.toBe('rgba(0, 0, 0, 0)');

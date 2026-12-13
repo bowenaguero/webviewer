@@ -19,8 +19,7 @@ test('mobile timeline fits the screen and shows everything around a card', async
 
   await page.locator('article').first().tap();
   await page.getByRole('button', { name: /^Actions/ }).tap();
-  await page.getByRole('menuitem', { name: /Events around this time/ }).click();
-  await page.getByRole('menuitem', { name: '±5 min' }).tap();
+  await page.getByRole('dialog', { name: 'Actions' }).getByRole('button', { name: '±5 min' }).tap();
   await expect(page).toHaveURL(/win=\d+-\d+/);
   await expect(page.getByRole('button', { name: /^Remove Time / })).toBeVisible();
 });
