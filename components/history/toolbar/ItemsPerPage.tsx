@@ -30,7 +30,8 @@ export default function ItemsPerPage() {
         onClick={() => setOpen((value) => !value)}
         className={menuTriggerClass}
       >
-        {itemsPerPage} per page
+        {itemsPerPage}
+        <span className="max-[359px]:hidden"> per page</span>
         <ChevronDown
           className={`size-3.5 motion-safe:transition-transform motion-safe:duration-150 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
