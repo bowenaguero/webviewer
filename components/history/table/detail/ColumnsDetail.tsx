@@ -1,6 +1,6 @@
 'use client';
 
-import { Chip, Disclosure } from '../DetailParts';
+import { Chip, Disclosure, copyValue } from '../DetailParts';
 import RowContext, { RowNearby } from '../RowContext';
 import IocBanner from './IocBanner';
 import NotesDrawer from './NotesDrawer';
@@ -61,14 +61,14 @@ export default function ColumnsDetail({
             {title}
           </p>
           {model.url && (
-            <div className="group/fact flex min-w-0 items-center gap-1 md:mt-0.5">
-              <div className="min-w-0 flex-1 text-xs text-gray-400">
-                <FactBody fact={model.url} />
-              </div>
-              <div className="-my-2 flex shrink-0 items-center">
-                <FactTools fact={model.url} />
-              </div>
-            </div>
+            <button
+              type="button"
+              title="Click to copy URL"
+              onClick={() => copyValue(model.url!.value, 'URL')}
+              className="block max-w-full break-all rounded-sm py-1 text-left font-mono text-xs text-gray-400 hover:text-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200 md:mt-0.5 md:py-0.5"
+            >
+              {model.url.value}
+            </button>
           )}
         </div>
         <div className="flex gap-2">

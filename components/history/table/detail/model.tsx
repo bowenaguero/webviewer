@@ -148,8 +148,6 @@ export function buildDetail(
         value: url,
         mono: true,
         wide: true,
-        copyLabel: 'Copy URL',
-        lookup: lookups.url,
         tier: 'main',
       }
     : null;
