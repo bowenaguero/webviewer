@@ -1,5 +1,5 @@
 import FileKind from '../FileKind';
-import { artifactFields, isArtifact, rowTarget } from '@/lib/artifacts';
+import { artifactFields, isArtifact } from '@/lib/artifacts';
 import type { ArtifactDetail } from '@/lib/artifacts';
 import { hostOf, lookupsByGroup, sendToLinks } from '@/lib/send-to';
 import type { SendToLink } from '@/lib/send-to';
@@ -24,6 +24,8 @@ export interface DetailFact {
 }
 
 export interface DetailModel {
+  // The full address the row was recorded for, with its lookups.
+  url: DetailFact | null;
   facts: DetailFact[];
   flags: ArtifactDetail[];
   lookups: Lookups;
@@ -50,7 +52,6 @@ export function buildDetail(
 ): DetailModel {
   const lookups = lookupsByGroup(sendToLinks(item));
   const host = hostOf(item);
-  const target = rowTarget(item);
   const url = item.url || '';
   const artifact = isArtifact(item);
   const download = item.eventType === 'Download';
@@ -111,18 +112,6 @@ export function buildDetail(
     });
   }
 
-  if (artifact && url && url !== target) {
-    facts.push({
-      label: 'URL',
-      value: url,
-      mono: true,
-      wide: true,
-      count: item.url_count,
-      tier: 'more',
-      copyLabel: 'Copy URL',
-    });
-  }
-
   const first = item.domain_first_visit
     ? formatTimestamp(item.domain_first_visit, timeZone)
     : '';
@@ -153,5 +142,17 @@ export function buildDetail(
       copyLabel: 'Copy apex domain',
     });
 
-  return { facts, flags, lookups, host, kind: item.eventType || '' };
+  const urlFact: DetailFact | null = url
+    ? {
+        label: 'URL',
+        value: url,
+        mono: true,
+        wide: true,
+        copyLabel: 'Copy URL',
+        lookup: lookups.url,
+        tier: 'main',
+      }
+    : null;
+
+  return { url: urlFact, facts, flags, lookups, host, kind: item.eventType || '' };
 }

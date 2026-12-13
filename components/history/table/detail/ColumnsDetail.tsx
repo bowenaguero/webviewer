@@ -8,6 +8,7 @@ import { RowActions } from './RowActions';
 import type { DetailFact } from './model';
 import type { DetailModel } from './model';
 import { FactBody, FactTools, factCount } from './parts';
+import { rowTitle } from '@/lib/artifacts';
 import { useIocMatch } from '@/hooks/useIocs';
 import type { HistoryRow } from '@/lib/types';
 
@@ -46,6 +47,7 @@ export default function ColumnsDetail({
   const main = model.facts.filter((fact) => fact.tier === 'main');
   const rest = model.facts.filter((fact) => fact.tier === 'more');
   const hasFacts = main.length > 0 || model.flags.length > 0;
+  const title = rowTitle(item);
   const pathFirst = item.eventType === 'Visit' || item.eventType === 'Download';
 
   return (
@@ -53,9 +55,26 @@ export default function ColumnsDetail({
       <div className="empty:hidden [&>p]:mb-3 [&>p]:mt-0">
         <IocBanner hit={iocHit} />
       </div>
-      <div className="mb-5 flex gap-2 md:justify-end">
-        <RowActions item={item} model={model} className="flex-1 md:flex-none" />
-        <NotesDrawer item={item} className="flex-1 md:flex-none" />
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
+        <div className="min-w-0 flex-1 empty:hidden">
+          <p className="hidden truncate text-[15px] leading-snug text-gray-50 md:block">
+            {title}
+          </p>
+          {model.url && (
+            <div className="group/fact flex min-w-0 items-center gap-1 md:mt-0.5">
+              <div className="min-w-0 flex-1 text-xs text-gray-400">
+                <FactBody fact={model.url} />
+              </div>
+              <div className="-my-2 flex shrink-0 items-center">
+                <FactTools fact={model.url} />
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <RowActions item={item} model={model} className="flex-1 md:flex-none" />
+          <NotesDrawer item={item} className="flex-1 md:flex-none" />
+        </div>
       </div>
       <div className="min-w-0">
         {pathFirst && (
