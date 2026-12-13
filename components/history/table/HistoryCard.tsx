@@ -4,6 +4,7 @@ import { memo, useRef, useState } from 'react';
 import { GeistMono } from 'geist/font/mono';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
+import UrlLine from './detail/UrlLine';
 import TypeBadge from './TypeBadge';
 import type { HistoryRow as HistoryRowData } from '@/lib/types';
 import { useIocMatch } from '@/hooks/useIocs';
@@ -94,8 +95,11 @@ const HistoryCard = memo(function HistoryCard({
         }}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#8a8a96]" aria-hidden="true" />
-        <div className="mb-1 flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-sm font-medium text-gray-100">{title}</p>
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 pt-2">
+            <p className="line-clamp-2 break-words text-sm font-medium leading-snug text-gray-100">{title}</p>
+            {item.url && <UrlLine value={item.url} className="mt-1" />}
+          </div>
           <CloseButton label="Close row detail" onClick={() => closeDialog(dialogRef.current)} />
         </div>
         {open && <RowDetail item={item} />}

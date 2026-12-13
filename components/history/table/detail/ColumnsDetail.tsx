@@ -1,8 +1,9 @@
 'use client';
 
-import { Chip, Disclosure, copyValue } from '../DetailParts';
+import { Chip, Disclosure } from '../DetailParts';
 import RowContext, { RowNearby } from '../RowContext';
 import IocBanner from './IocBanner';
+import UrlLine from './UrlLine';
 import NotesDrawer from './NotesDrawer';
 import { RowActions } from './RowActions';
 import type { DetailFact } from './model';
@@ -56,20 +57,11 @@ export default function ColumnsDetail({
         <IocBanner hit={iocHit} />
       </div>
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
-        <div className="min-w-0 flex-1 empty:hidden">
-          <p className="hidden truncate text-[15px] leading-snug text-gray-50 md:block">
+        <div className="hidden min-w-0 flex-1 md:block">
+          <p className="truncate text-[15px] leading-snug text-gray-50" title={title}>
             {title}
           </p>
-          {model.url && (
-            <button
-              type="button"
-              title="Click to copy URL"
-              onClick={() => copyValue(model.url!.value, 'URL')}
-              className="block max-w-full break-all rounded-sm py-1 text-left font-mono text-xs text-gray-400 hover:text-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200 md:mt-0.5 md:py-0.5"
-            >
-              {model.url.value}
-            </button>
-          )}
+          {model.url && <UrlLine value={model.url.value} className="mt-1" />}
         </div>
         <div className="flex gap-2">
           <RowActions item={item} model={model} className="flex-1 md:flex-none" />
