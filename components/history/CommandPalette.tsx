@@ -26,7 +26,7 @@ import {
 
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
-  const { clearFilters, setSortBy, setSeen, seen, timeZone } = useHistoryFilters();
+  const { clearFilters, setSortBy, setSeen, seen, timeZone, showField } = useHistoryFilters();
   const { page, setPage } = useHistoryPagination();
   const { density, setDensity } = useDensity();
 
@@ -91,6 +91,9 @@ export default function CommandPalette() {
           </PaletteItem>
           <PaletteItem icon={Crosshair} onSelect={() => run(() => openIocSheet())}>
             Open the IOC list
+          </PaletteItem>
+          <PaletteItem icon={Search} onSelect={() => run(() => showField('search', '*'))}>
+            Show only searches
           </PaletteItem>
           <PaletteItem icon={Eye} onSelect={() => run(() => setSeen(seen == null ? 1 : null))}>
             {seen == null ? 'Only hosts seen 1 time or fewer' : 'Show every host'}

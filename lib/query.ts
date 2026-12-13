@@ -1,7 +1,8 @@
 import { itemMatchesSearch } from './search';
+import { searchTermOf } from './search-terms';
 import type { HistoryRow } from './types';
 
-export type QueryField = 'domain' | 'host' | 'apex' | 'url' | 'title' | 'type' | 'ext' | 'referrer';
+export type QueryField = 'domain' | 'host' | 'apex' | 'url' | 'title' | 'type' | 'ext' | 'referrer' | 'search';
 
 export interface QueryClause {
   negate: boolean;
@@ -20,7 +21,7 @@ interface MatchOptions {
   prefix?: boolean;
 }
 
-const FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer):(?:"([^"]*)"|(\\S+))';
+const FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer|search):(?:"([^"]*)"|(\\S+))';
 
 export const SEARCH_TAGS: { tag: string; description: string; example: string }[] = [
   { tag: 'host:', description: 'Site name, matched from the start.', example: 'host:example.com' },
@@ -29,6 +30,7 @@ export const SEARCH_TAGS: { tag: string; description: string; example: string }[
   { tag: 'title:', description: 'The page title or download name.', example: 'title:invoice' },
   { tag: 'url:', description: 'Any part of the address.', example: 'url:login' },
   { tag: 'apex:', description: 'The registered domain, matched from the start.', example: 'apex:example.com' },
+  { tag: 'search:', description: 'What was searched for, read from Google, Bing, DuckDuckGo and other search pages. search:* lists every search.', example: 'search:invoice' },
   { tag: 'referrer:', description: 'The page that linked here.', example: 'referrer:google.com' },
 ];
 
@@ -41,6 +43,7 @@ const FIELD_LABELS: Record<string, string> = {
   type: 'Type',
   ext: 'Extension',
   referrer: 'Referrer',
+  search: 'Searched for',
 };
 
 export function parseQuery(input?: string | null): ParsedQuery {
@@ -83,7 +86,8 @@ export function serializeQuery(parsed: ParsedQuery) {
 
 export function clauseLabel(clause: QueryClause) {
   const name = FIELD_LABELS[clause.field] || clause.field;
-  return `${clause.negate ? 'Not ' : ''}${name}: ${clause.value}`;
+  const value = clause.field === 'search' && clause.value === '*' ? 'any search' : clause.value;
+  return `${clause.negate ? 'Not ' : ''}${name}: ${value}`;
 }
 
 export function appendClause(query: string | null | undefined, field: QueryField, value?: string | null) {
@@ -136,6 +140,7 @@ function fieldValue(item: Partial<HistoryRow>, field: string) {
   if (field === 'type') return item.eventType || '';
   if (field === 'referrer') return item.referrer || item.additionalFields?.referrer || '';
   if (field === 'url') return item.url || '';
+  if (field === 'search') return searchTermOf(item);
   return '';
 }
 
@@ -171,11 +176,11 @@ export function itemMatchesQuery(item: Partial<HistoryRow>, query: string | Pars
   for (const clause of parsed.clauses) {
     const exact = clause.field === 'ext' || clause.field === 'type';
     const prefix = clause.field === 'host' || clause.field === 'domain' || clause.field === 'apex';
-    const matched = matchesValue(fieldValue(item, clause.field), clause.value, {
-      regex: false,
-      exact,
-      prefix,
-    });
+    const value = fieldValue(item, clause.field);
+    const matched =
+      clause.field === 'search' && clause.value === '*'
+        ? Boolean(value)
+        : matchesValue(value, clause.value, { regex: false, exact, prefix });
     if (clause.negate ? matched : !matched) return false;
   }
   return true;
@@ -186,7 +191,7 @@ export function queryNeedles(query: string | ParsedQuery) {
   const needles: string[] = [];
   if (parsed.text) needles.push(parsed.text);
   for (const clause of parsed.clauses) {
-    if (!clause.negate && clause.value && clause.field !== 'type' && clause.field !== 'ext') {
+    if (!clause.negate && clause.value && clause.field !== 'type' && clause.field !== 'ext' && clause.value !== '*') {
       needles.push(clause.value);
     }
   }
