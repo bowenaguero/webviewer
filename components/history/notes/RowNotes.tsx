@@ -1,11 +1,16 @@
 'use client';
 
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { Pin, Plus, StickyNote, X } from 'lucide-react';
-import { SUGGESTED_TAGS, MAX_NOTE_CHARS, MAX_TAG_CHARS, addTag } from '@/lib/annotations';
-import { annotateRow } from '@/lib/annotations-store';
 import { useAnnotation } from '@/hooks/useAnnotations';
+import {
+  SUGGESTED_TAGS,
+  MAX_NOTE_CHARS,
+  MAX_TAG_CHARS,
+  addTag,
+} from '@/lib/annotations';
+import { annotateRow } from '@/lib/annotations-store';
 import type { HistoryRow } from '@/lib/types';
+import { Pin, Plus, StickyNote, X } from 'lucide-react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
 const NOTE_SAVE_MS = 500;
 
@@ -15,11 +20,24 @@ const control = `inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-
 const quiet = `${control} border-white/15 text-gray-300 hover:border-white/30 hover:text-gray-50`;
 const on = `${control} border-amber-300/50 bg-amber-300/10 text-amber-100`;
 
-export default function RowNotes({ item }: { item: HistoryRow }) {
+// bare drops the heading and the divider so the controls can sit inside another
+// layout. alwaysNote keeps the note box open instead of behind a Note button.
+export default function RowNotes({
+  item,
+  bare = false,
+  alwaysNote = false,
+  roomy = false,
+}: {
+  item: HistoryRow;
+  bare?: boolean;
+  alwaysNote?: boolean;
+  roomy?: boolean;
+}) {
   const annotation = useAnnotation(item);
   const [draft, setDraft] = useState<string | null>(null);
   const [tagging, setTagging] = useState(false);
   const [noting, setNoting] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [tagText, setTagText] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<string | null>(null);
@@ -29,7 +47,8 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
   const pinned = annotation?.pinned ?? false;
   const tags = annotation?.tags ?? [];
   const note = draft ?? annotation?.note ?? '';
-  const showNote = noting || note !== '';
+  const showTags = roomy || tagging;
+  const showNote = alwaysNote || noting || note !== '';
 
   useEffect(() => {
     itemRef.current = item;
@@ -65,9 +84,20 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
   const suggestions = SUGGESTED_TAGS.filter((tag) => !tags.includes(tag));
 
   return (
-    <section aria-label="Notes" className="mt-4 border-t border-white/10 pt-3">
+    <section
+      aria-label="Notes"
+      className={
+        roomy
+          ? 'flex min-h-0 flex-1 flex-col'
+          : bare
+            ? ''
+            : 'mt-4 border-t border-white/10 pt-3'
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-1 text-xs font-medium text-gray-300">Notes</h3>
+        {!bare && (
+          <h3 className="mr-1 text-xs font-medium text-gray-300">Notes</h3>
+        )}
         <button
           type="button"
           aria-pressed={pinned}
@@ -83,27 +113,37 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
             type="button"
             aria-label={`Remove tag ${tag}`}
             title={`Remove tag ${tag}`}
-            onClick={() => annotateRow(item, { tags: tags.filter((value) => value !== tag) })}
+            onClick={() =>
+              annotateRow(item, { tags: tags.filter((value) => value !== tag) })
+            }
             className={on}
           >
             {tag}
             <X className="size-3" aria-hidden="true" />
           </button>
         ))}
-        {!tagging && (
-          <button type="button" onClick={() => setTagging(true)} className={quiet}>
+        {!showTags && (
+          <button
+            type="button"
+            onClick={() => setTagging(true)}
+            className={quiet}
+          >
             <Plus className="size-3.5" aria-hidden="true" />
             Tag
           </button>
         )}
         {!showNote && (
-          <button type="button" onClick={() => setNoting(true)} className={quiet}>
+          <button
+            type="button"
+            onClick={() => setNoting(true)}
+            className={quiet}
+          >
             <StickyNote className="size-3.5" aria-hidden="true" />
             Note
           </button>
         )}
       </div>
-      {tagging && (
+      {showTags && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <form onSubmit={submitTag}>
             <label htmlFor={tagId} className="sr-only">
@@ -111,7 +151,7 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
             </label>
             <input
               id={tagId}
-              autoFocus
+              autoFocus={!roomy}
               value={tagText}
               maxLength={MAX_TAG_CHARS}
               onChange={(event) => setTagText(event.target.value)}
@@ -136,9 +176,18 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
               {tag}
             </button>
           ))}
-          <button type="button" onClick={() => { setTagging(false); setTagText(''); }} className={`${quiet} border-transparent`}>
-            Done
-          </button>
+          {!roomy && (
+            <button
+              type="button"
+              onClick={() => {
+                setTagging(false);
+                setTagText('');
+              }}
+              className={`${quiet} border-transparent`}
+            >
+              Done
+            </button>
+          )}
         </div>
       )}
       {showNote && (
@@ -148,17 +197,19 @@ export default function RowNotes({ item }: { item: HistoryRow }) {
           </label>
           <textarea
             id={noteId}
-            autoFocus={noting && note === ''}
+            autoFocus={noting && !alwaysNote && note === ''}
             value={note}
             maxLength={MAX_NOTE_CHARS}
-            rows={2}
+            rows={roomy ? 8 : alwaysNote && !focused && note === '' ? 1 : 3}
+            onFocus={() => setFocused(true)}
             onChange={(event) => onNote(event.target.value)}
             onBlur={() => {
+              setFocused(false);
               flush();
               if (!note.trim()) setNoting(false);
             }}
             placeholder="Write a note"
-            className={`mt-2 block w-full resize-y rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 ${focusRing}`}
+            className={`${alwaysNote && !roomy && !focused && note === '' ? 'resize-none' : 'resize-y'} mt-2 block w-full ${roomy ? 'min-h-40 max-h-[26rem] flex-1' : ''} rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 ${focusRing}`}
           />
         </>
       )}

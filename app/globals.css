@@ -315,3 +315,102 @@ dialog.bottom-sheet.filter-sheet .sheet-footer {
 input[type='number'] {
   width: 80px;
 }
+
+/* Notes drawer: slides in from the right on wide screens, up from the bottom on phones. */
+dialog.notes-drawer {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: fit-content;
+  max-height: min(85dvh, 100%);
+  margin: 0;
+  padding: 12px 16px 24px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px 16px 0 0;
+  background: #16161a;
+  color: #f4f4f5;
+  box-shadow: 0 -16px 48px rgb(0 0 0 / 0.65);
+  overflow: auto;
+}
+
+dialog.notes-drawer::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+dialog.notes-drawer[open] {
+  animation: notes-drawer-up 0.2s ease-out;
+}
+
+@keyframes notes-drawer-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes notes-drawer-in {
+  from { transform: translateX(32px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (min-width: 768px) {
+  dialog.notes-drawer {
+    inset: 0 0 0 auto;
+    width: 26rem;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 16px 20px 24px;
+    border: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    box-shadow: -16px 0 48px rgb(0 0 0 / 0.6);
+  }
+  dialog.notes-drawer[open] {
+    animation: notes-drawer-in 0.2s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.notes-drawer[open] {
+    animation: none;
+  }
+}
+
+/* Exit motion for the notes panel and the actions sheet. */
+dialog.notes-drawer[data-closing='1'] {
+  animation: notes-drawer-down 0.16s ease-in forwards;
+}
+
+@keyframes notes-drawer-down {
+  to { transform: translateY(24px); opacity: 0; }
+}
+
+@keyframes notes-drawer-out {
+  to { transform: translateX(32px); opacity: 0; }
+}
+
+/* On a phone the notes panel is tall enough to write in and clear of the keyboard. */
+dialog.notes-panel {
+  min-height: min(60dvh, 100%);
+}
+
+@media (min-width: 768px) {
+  dialog.notes-drawer[data-closing='1'] {
+    animation: notes-drawer-out 0.16s ease-in forwards;
+  }
+  dialog.notes-panel {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.notes-drawer[data-closing='1'] {
+    animation: none;
+  }
+}
+
+dialog.notes-panel[open] {
+  display: flex;
+  flex-direction: column;
+}
