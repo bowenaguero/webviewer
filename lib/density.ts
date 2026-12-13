@@ -1,7 +1,8 @@
 import type { Density } from './types';
 
+// Storage key keeps the old prefix so existing preferences survive the rename.
 export const DENSITY_STORAGE_KEY = 'webviewer.density';
-export const DENSITY_EVENT = 'webviewer:density';
+export const DENSITY_EVENT = 'backtrack:density';
 
 export function readDensity(): Density {
   if (typeof window === 'undefined') return 'compact';

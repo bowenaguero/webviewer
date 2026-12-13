@@ -201,7 +201,7 @@ function Intro() {
   return (
     <section className="flex flex-col gap-3" aria-label="What this does">
       <p className="text-sm leading-6 text-[#e4e4e7]">
-        Paste a list of known-bad domains, IPs, URLs, or file hashes from an incident report or threat feed. Viewer
+        Paste a list of known-bad domains, IPs, URLs, or file hashes from an incident report or threat feed. Backtrack
         marks every visit and download that matches. Your list stays in this browser.
       </p>
       <details className="group rounded-md border border-white/15 bg-[#1c1c22]">

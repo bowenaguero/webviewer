@@ -25,7 +25,7 @@ if (!values.file) {
 
 async function plainFile(file) {
   if (!file.endsWith('.gz')) return file;
-  const out = path.join(mkdtempSync(path.join(os.tmpdir(), 'webviewer-bench-file-')), path.basename(file, '.gz'));
+  const out = path.join(mkdtempSync(path.join(os.tmpdir(), 'backtrack-bench-file-')), path.basename(file, '.gz'));
   await pipeline(createReadStream(file), createGunzip(), createWriteStream(out));
   return out;
 }
@@ -35,7 +35,7 @@ const base = { mode: 'page', sort: 'desc', page: 1, per: 15, types: [], ranges: 
 
 // A persistent profile uses disk-backed storage like a real browser. A default
 // headless context is in-memory and runs out of quota near 1 GB.
-const profileDir = values.profile || mkdtempSync(path.join(os.tmpdir(), 'webviewer-bench-'));
+const profileDir = values.profile || mkdtempSync(path.join(os.tmpdir(), 'backtrack-bench-'));
 const context = await chromium.launchPersistentContext(profileDir, {
   headless: true,
   ...(values.chromium ? { executablePath: values.chromium } : {}),

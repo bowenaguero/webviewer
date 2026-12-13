@@ -313,7 +313,7 @@ export default function HelpMenu({ appearance = 'button' }: { appearance?: 'butt
           <p className="mt-3 text-base leading-7 text-gray-100">
             Got indicators of compromise (IOCs) from an incident report or threat feed? Choose{' '}
             <span className="font-semibold text-gray-50">Match IOCs</span> above the results and paste
-            them in. Viewer marks every visit and download that matches, so you can see what touched
+            them in. Backtrack marks every visit and download that matches, so you can see what touched
             a known-bad site, address, or file.
           </p>
           <p className="mt-2 text-base leading-7 text-gray-100">

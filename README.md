@@ -1,6 +1,6 @@
-# webviewer
+# Backtrack
 
-![Viewer](images/viewer.png)
+![Backtrack](images/viewer.png)
 
 Client-side browser history analysis. Your data never leaves your browser.
 
@@ -14,7 +14,7 @@ Client-side browser history analysis. Your data never leaves your browser.
 ## Usage
 
 1. Copy your browser history file (`History`, `places.sqlite`, or `History.db`)
-2. Upload at [viewer.websec.tools](https://viewer.websec.tools), or try a [synthetic sample](samples/README.md)
+2. Upload at [backtrack.websec.tools](https://backtrack.websec.tools), or try a [synthetic sample](samples/README.md)
 3. Browse, filter, and analyze
 
 ## Development
