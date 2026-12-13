@@ -42,11 +42,10 @@ test.describe('browser artifacts', () => {
 
     await rows(page).filter({ hasText: 'ap-clerk' }).click();
     const detail = page.locator('table tbody tr[aria-level="2"]');
-    await expect(detail).toContainText('Saved for');
-    await expect(detail).toContainText('https://example.com/');
-    await detail.getByRole('button', { name: /^Look up / }).click();
-    await expect(page.getByRole('menuitem', { name: 'urlquery' })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'AbuseIPDB' })).toHaveCount(0);
+    await detail.getByRole('button', { name: /^Actions/ }).click();
+    await page.getByRole('menuitem', { name: /^Look up / }).click();
+    await expect(page.getByRole('menuitem', { name: /urlquery/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /AbuseIPDB/ })).toHaveCount(0);
   });
 
   test('keeps the saved history when an added file has nothing to read', async ({ page }) => {

@@ -5,15 +5,14 @@ const rows = (page: Page) => page.locator('table tbody tr[data-history-row]');
 
 async function annotateFirstRow(page: Page) {
   await rows(page).first().click();
+  await page.getByRole('button', { name: /^Notes/ }).click();
   const notes = page.getByRole('region', { name: 'Notes' });
   await notes.getByRole('button', { name: 'Pin', exact: true }).click();
-  await notes.getByRole('button', { name: 'Tag', exact: true }).click();
   await notes.getByRole('textbox', { name: 'Add a tag' }).fill('Suspect');
   await notes.getByRole('textbox', { name: 'Add a tag' }).press('Enter');
-  await notes.getByRole('button', { name: 'Done' }).click();
-  await notes.getByRole('button', { name: 'Note', exact: true }).click();
   await notes.getByRole('textbox', { name: 'Note' }).fill('Looks like the dropper');
   await notes.getByRole('textbox', { name: 'Note' }).blur();
+  await page.getByRole('button', { name: 'Close notes' }).click();
   return notes;
 }
 
@@ -78,6 +77,35 @@ async function loadSample(page: Page) {
   await waitForProcessingComplete(page);
   await waitForTableLoad(page);
 }
+
+test.describe('Notes panel on a phone', () => {
+  test('keeps the row sheet open after the panel closes and takes multi-line notes', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await clearIndexedDB(page);
+    await page.locator('input[type="file"]').setInputFiles(fixtures.chromeHistory);
+    await waitForProcessingComplete(page);
+    await page.waitForSelector('article[data-history-row]');
+    await page.locator('article[data-history-row]').first().click();
+    const sheet = page.getByRole('dialog', { name: 'Row detail' });
+    await sheet.getByRole('button', { name: /^Notes/ }).click();
+    const panel = page.getByRole('dialog', { name: 'Notes' });
+    await expect(panel).toBeVisible();
+    await panel.getByRole('button', { name: 'Pin', exact: true }).click();
+    const note = panel.getByRole('textbox', { name: 'Note' });
+    await note.fill('first line');
+    await note.press('Enter');
+    await note.pressSequentially('second line');
+    await expect(note).toHaveValue('first line\nsecond line');
+    await panel.getByRole('button', { name: 'Close notes' }).click();
+    await expect(panel).toBeHidden();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^Actions/ })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^Notes/ })).toContainText('pinned');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+});
 
 test.describe('Saved investigations', () => {
   test('saves notes, indicators and filters, then opens them against another file', async ({ page }) => {

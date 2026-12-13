@@ -103,13 +103,12 @@ test.describe('Viewer layout and accessibility', () => {
     });
 
     test('keeps the copy button beside its value in the detail sheet', async ({ page }) => {
-      await page.locator('article').nth(1).click();
+      await page.locator('article').filter({ hasText: 'Download' }).first().click();
       const sheet = page.getByRole('dialog', { name: 'Row detail' });
-      const copy = await sheet.getByRole('button', { name: 'Copy URL' }).boundingBox();
-      const label = await sheet.getByText('URL', { exact: true }).boundingBox();
-      const value = await sheet.getByText('https://example.com/invoice-portal').first().boundingBox();
-      expect(copy!.y).toBeLessThan(value!.y + value!.height + 8);
-      expect(copy!.y).toBeGreaterThan(label!.y);
+      const copy = await sheet.getByRole('button', { name: 'Copy file path' }).boundingBox();
+      const label = await sheet.getByText('Saved to', { exact: true }).boundingBox();
+      expect(copy!.y).toBeGreaterThan(label!.y - 4);
+      expect(copy!.y).toBeLessThan(label!.y + 90);
     });
   });
 });
