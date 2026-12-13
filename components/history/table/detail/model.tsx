@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
-import { artifactFields, isArtifact, rowTarget } from '@/lib/artifacts';
-import { formatTimestamp } from '@/lib/time';
-import { hostOf, lookupsByGroup, sendToLinks } from '@/lib/send-to';
-import type { ArtifactDetail } from '@/lib/artifacts';
-import type { SendToLink } from '@/lib/send-to';
-import type { HistoryRow, TimeZoneMode } from '@/lib/types';
 import FileKind from '../FileKind';
+import { artifactFields, isArtifact, rowTarget } from '@/lib/artifacts';
+import type { ArtifactDetail } from '@/lib/artifacts';
+import { hostOf, lookupsByGroup, sendToLinks } from '@/lib/send-to';
+import type { SendToLink } from '@/lib/send-to';
+import { formatTimestamp } from '@/lib/time';
+import type { HistoryRow, TimeZoneMode } from '@/lib/types';
+import type { ReactNode } from 'react';
 
 export type Lookups = Record<string, SendToLink[]>;
 
@@ -37,12 +37,17 @@ function sameOrigin(saved: string, url: string) {
 }
 
 function chipsFor(field: ArtifactDetail) {
-  return field.label === 'Permissions' || field.label === 'Site access' ? field.value.split(', ') : undefined;
+  return field.label === 'Permissions' || field.label === 'Site access'
+    ? field.value.split(', ')
+    : undefined;
 }
 
 // Everything the row already shows (time, type, URL or entity, title or file name)
 // is left out. What is left is what only the expanded row can say.
-export function buildDetail(item: HistoryRow, timeZone: TimeZoneMode): DetailModel {
+export function buildDetail(
+  item: HistoryRow,
+  timeZone: TimeZoneMode,
+): DetailModel {
   const lookups = lookupsByGroup(sendToLinks(item));
   const host = hostOf(item);
   const target = rowTarget(item);
@@ -56,19 +61,40 @@ export function buildDetail(item: HistoryRow, timeZone: TimeZoneMode): DetailMod
 
   if (!artifact) {
     if (download && item.filePath) {
-      facts.push({ label: 'Saved to', value: item.filePath, mono: true, wide: true, copyLabel: 'Copy file path', tier: 'main' });
+      facts.push({
+        label: 'Saved to',
+        value: item.filePath,
+        mono: true,
+        wide: true,
+        copyLabel: 'Copy file path',
+        tier: 'main',
+      });
     }
     if (download && item.ext) {
-      facts.push({ label: 'File type', value: item.ext, node: <FileKind ext={item.ext} />, tier: 'main' });
+      facts.push({
+        label: 'File type',
+        value: item.ext,
+        node: <FileKind ext={item.ext} />,
+        tier: 'main',
+      });
     }
     if (download && item.fileHash) {
-      facts.push({ label: 'File hash', value: item.fileHash, mono: true, wide: true, copyLabel: 'Copy file hash', lookup: lookups.file, tier: 'main' });
+      facts.push({
+        label: 'File hash',
+        value: item.fileHash,
+        mono: true,
+        wide: true,
+        copyLabel: 'Copy file hash',
+        lookup: lookups.file,
+        tier: 'main',
+      });
     }
   }
 
   for (const field of fields) {
     if (field.label === 'Saved for' && sameOrigin(field.value, url)) continue;
-    if (field.label === 'Form posts to' && sameOrigin(field.value, url)) continue;
+    if (field.label === 'Form posts to' && sameOrigin(field.value, url))
+      continue;
     facts.push({
       label: field.label,
       value: field.value,
@@ -76,16 +102,33 @@ export function buildDetail(item: HistoryRow, timeZone: TimeZoneMode): DetailMod
       chips: chipsFor(field),
       wide: field.value.length > 40 || Boolean(chipsFor(field)),
       copyLabel: field.mono ? `Copy ${field.label.toLowerCase()}` : undefined,
-      tier: field.secondary && field.label !== 'Permissions' && field.label !== 'Site access' ? 'more' : 'main',
+      tier:
+        field.secondary &&
+        field.label !== 'Permissions' &&
+        field.label !== 'Site access'
+          ? 'more'
+          : 'main',
     });
   }
 
   if (artifact && url && url !== target) {
-    facts.push({ label: 'URL', value: url, mono: true, wide: true, count: item.url_count, tier: 'more', copyLabel: 'Copy URL' });
+    facts.push({
+      label: 'URL',
+      value: url,
+      mono: true,
+      wide: true,
+      count: item.url_count,
+      tier: 'more',
+      copyLabel: 'Copy URL',
+    });
   }
 
-  const first = item.domain_first_visit ? formatTimestamp(item.domain_first_visit, timeZone) : '';
-  const last = item.domain_last_visit ? formatTimestamp(item.domain_last_visit, timeZone) : '';
+  const first = item.domain_first_visit
+    ? formatTimestamp(item.domain_first_visit, timeZone)
+    : '';
+  const last = item.domain_last_visit
+    ? formatTimestamp(item.domain_last_visit, timeZone)
+    : '';
   if (first || last) {
     facts.push({
       label: 'Host seen',
@@ -95,8 +138,20 @@ export function buildDetail(item: HistoryRow, timeZone: TimeZoneMode): DetailMod
       tier: 'more',
     });
   }
-  const apex = item.apexDomain && item.apexDomain !== item.domain && item.apexDomain !== 'Unknown' ? item.apexDomain : '';
-  if (apex) facts.push({ label: 'Apex domain', value: apex, mono: true, tier: 'more', copyLabel: 'Copy apex domain' });
+  const apex =
+    item.apexDomain &&
+    item.apexDomain !== item.domain &&
+    item.apexDomain !== 'Unknown'
+      ? item.apexDomain
+      : '';
+  if (apex)
+    facts.push({
+      label: 'Apex domain',
+      value: apex,
+      mono: true,
+      tier: 'more',
+      copyLabel: 'Copy apex domain',
+    });
 
   return { facts, flags, lookups, host, kind: item.eventType || '' };
 }

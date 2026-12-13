@@ -5,15 +5,16 @@ const rows = (page: Page) => page.locator('table tbody tr[data-history-row]');
 
 async function annotateFirstRow(page: Page) {
   await rows(page).first().click();
+  await page.getByRole('button', { name: /^Notes/ }).click();
   const notes = page.getByRole('region', { name: 'Notes' });
   await notes.getByRole('button', { name: 'Pin', exact: true }).click();
   await notes.getByRole('button', { name: 'Tag', exact: true }).click();
   await notes.getByRole('textbox', { name: 'Add a tag' }).fill('Suspect');
   await notes.getByRole('textbox', { name: 'Add a tag' }).press('Enter');
   await notes.getByRole('button', { name: 'Done' }).click();
-  await notes.getByRole('button', { name: 'Note', exact: true }).click();
   await notes.getByRole('textbox', { name: 'Note' }).fill('Looks like the dropper');
   await notes.getByRole('textbox', { name: 'Note' }).blur();
+  await page.getByRole('button', { name: 'Close notes' }).click();
   return notes;
 }
 

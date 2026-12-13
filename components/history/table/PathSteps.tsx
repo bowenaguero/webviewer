@@ -1,8 +1,8 @@
+import { CELL_CHARS, clip } from '@/lib/clip';
+import { formatGap, formatTimestamp } from '@/lib/time';
 import type { HistoryRow } from '@/lib/types';
 import type { TimeZoneMode } from '@/lib/types';
 import { GeistMono } from 'geist/font/mono';
-import { CELL_CHARS, clip } from '@/lib/clip';
-import { formatGap, formatTimestamp } from '@/lib/time';
 
 function Step({
   row,
@@ -21,7 +21,10 @@ function Step({
   const here = current && Boolean(currentLabel);
 
   return (
-    <li aria-current={current ? 'step' : undefined} className="group/step relative pb-5 pl-7 last:pb-0">
+    <li
+      aria-current={current ? 'step' : undefined}
+      className="group/step relative pb-5 pl-7 last:pb-0"
+    >
       <span
         aria-hidden="true"
         className="absolute bottom-0 left-[5px] top-3 w-px bg-white/15 group-last/step:hidden"
@@ -38,21 +41,29 @@ function Step({
             {row.transition}
           </span>
         )}
-        {here && <span className="text-sm font-medium text-gray-50">{currentLabel}</span>}
-        {gap && <span className="text-xs tabular-nums text-gray-400">{gap}</span>}
-        {!here && (
-          <span className={`text-xs tabular-nums text-gray-500 ${GeistMono.className}`}>
-            {formatTimestamp(row.visitTime, timeZone)}
+        {gap && (
+          <span className="text-xs tabular-nums text-gray-400">{gap}</span>
+        )}
+        <span
+          className={`text-xs tabular-nums ${here ? 'text-gray-300' : 'text-gray-500'} ${GeistMono.className}`}
+        >
+          {formatTimestamp(row.visitTime, timeZone)}
+        </span>
+        {here && (
+          <span className="rounded-sm bg-gray-50 px-1.5 py-0.5 text-xs font-medium text-gray-950">
+            {currentLabel}
           </span>
         )}
       </div>
-      {!here && (
-        <p className={`mt-1.5 break-all text-[15px] leading-snug text-gray-50 ${GeistMono.className}`}>
-          {clip(row.fileName || row.url, CELL_CHARS)}
+      <p
+        className={`mt-1.5 break-all text-[15px] leading-snug text-gray-50 ${GeistMono.className}`}
+      >
+        {clip(row.fileName || row.url, CELL_CHARS)}
+      </p>
+      {row.title && row.title !== row.url && row.title !== row.fileName && (
+        <p className="mt-0.5 truncate text-sm text-gray-400">
+          {clip(row.title, CELL_CHARS)}
         </p>
-      )}
-      {!here && row.title && row.title !== row.url && row.title !== row.fileName && (
-        <p className="mt-0.5 truncate text-sm text-gray-400">{clip(row.title, CELL_CHARS)}</p>
       )}
     </li>
   );

@@ -21,10 +21,12 @@ export default function RowNotes({
   item,
   bare = false,
   alwaysNote = false,
+  roomy = false,
 }: {
   item: HistoryRow;
   bare?: boolean;
   alwaysNote?: boolean;
+  roomy?: boolean;
 }) {
   const annotation = useAnnotation(item);
   const [draft, setDraft] = useState<string | null>(null);
@@ -162,7 +164,7 @@ export default function RowNotes({
             autoFocus={noting && !alwaysNote && note === ''}
             value={note}
             maxLength={MAX_NOTE_CHARS}
-            rows={alwaysNote && !focused && note === '' ? 1 : 3}
+            rows={roomy ? 8 : alwaysNote && !focused && note === '' ? 1 : 3}
             onFocus={() => setFocused(true)}
             onChange={(event) => onNote(event.target.value)}
             onBlur={() => {
@@ -171,7 +173,7 @@ export default function RowNotes({
               if (!note.trim()) setNoting(false);
             }}
             placeholder="Write a note"
-            className={`${alwaysNote && !focused && note === '' ? 'resize-none' : 'resize-y'} mt-2 block w-full rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 ${focusRing}`}
+            className={`${alwaysNote && !roomy && !focused && note === '' ? 'resize-none' : 'resize-y'} mt-2 block w-full rounded-sm border border-white/20 bg-transparent p-2 text-sm text-gray-100 placeholder:text-gray-500 ${focusRing}`}
           />
         </>
       )}
