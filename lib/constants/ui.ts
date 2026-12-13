@@ -15,6 +15,7 @@ export const EVENT_TYPE_COLORS: Record<EventType, string> = {
   Autofill: '#fda4af',
   Bookmark: '#fcd34d',
   Keyword: '#c4b5fd',
+  Search: '#c4b5fd',
   Login: '#fdba74',
   Cookie: '#bef264',
   Form: '#a5b4fc',

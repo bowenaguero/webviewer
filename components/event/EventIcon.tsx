@@ -21,6 +21,7 @@ const EVENT_TYPE_ICONS: Record<string, IconType> = {
   Autofill: FaICursor,
   Bookmark: FaBookmark,
   Keyword: FaSearch,
+  Search: FaSearch,
   Login: FaKey,
   Cookie: FaCookieBite,
   Form: FaWpforms,

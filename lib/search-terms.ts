@@ -73,7 +73,9 @@ export function searchTermFromUrl(url?: string | null): string {
 export function searchTermOf(item: Item): string {
   if (!item) return '';
   if (item.eventType === 'Keyword') return clean(item.eventEntity || '');
-  if (item.eventType && item.eventType !== 'Visit') return '';
+  if (item.eventType && item.eventType !== 'Visit' && item.eventType !== 'Search') return '';
+  // Rows that came from Chromium's keyword table keep the words as their entity.
+  if (item.eventType === 'Search' && item.eventEntity && item.eventEntity !== item.url) return clean(item.eventEntity);
   const hit = cache.get(item);
   if (hit !== undefined) return hit;
   const term = searchTermFromUrl(item.url);

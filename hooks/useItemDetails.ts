@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import type { HistoryRow } from '@/lib/types';
+import { type HistoryRow, isVisitLike } from '@/lib/types';
 
 /**
  * Hook to compute item details for history items
@@ -8,7 +8,7 @@ import type { HistoryRow } from '@/lib/types';
  */
 export function useItemDetails(item: HistoryRow) {
   return useMemo(() => {
-    const hasEventDetails = item.eventType !== 'Visit';
+    const hasEventDetails = !isVisitLike(item.eventType);
     const hasAdditionalFields =
       Object.keys(item.additionalFields || {}).length > 0;
     const hasDetails = hasEventDetails || hasAdditionalFields;

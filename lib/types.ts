@@ -4,6 +4,7 @@ export type EventType =
   | 'Autofill'
   | 'Bookmark'
   | 'Keyword'
+  | 'Search'
   | 'Login'
   | 'Cookie'
   | 'Form'
@@ -47,3 +48,6 @@ export interface HistoryRow {
 }
 
 export type LooseRow = Omit<Partial<HistoryRow>, 'eventType'> & { eventType?: string };
+
+// Searches are visits to a results page, so they share a visit's path and details.
+export const isVisitLike = (type?: string) => type === 'Visit' || type === 'Search';

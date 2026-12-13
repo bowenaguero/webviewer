@@ -29,14 +29,14 @@ const HistoryCard = memo(function HistoryCard({
   tabbable: boolean;
   onRowFocus: () => void;
 }) {
-  const { search, timeZone } = useHistoryFilters();
+  const { search, timeZone, filteredEventTypes } = useHistoryFilters();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const iocHit = useIocMatch(item);
   const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
-  const title = clip((showsSearches(search) && searchTermOf(item)) || rowTitle(item) || '', CELL_CHARS);
+  const title = clip((showsSearches(search, filteredEventTypes.value) && searchTermOf(item)) || rowTitle(item) || '', CELL_CHARS);
   const target = clip(rowTarget(item), CELL_CHARS);
 
   const openSheet = () => {

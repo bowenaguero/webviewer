@@ -29,14 +29,14 @@ const HistoryRow = memo(function HistoryRow({
   tabbable: boolean;
   onRowFocus: () => void;
 }) {
-  const { search, timeZone } = useHistoryFilters();
+  const { search, timeZone, filteredEventTypes } = useHistoryFilters();
   const { density } = useDensity();
   const iocHit = useIocMatch(item);
   const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
   const pad = density === 'comfortable' ? 'py-2.5' : 'py-1.5';
-  const title = (showsSearches(search) && searchTermOf(item)) || rowTitle(item);
+  const title = (showsSearches(search, filteredEventTypes.value) && searchTermOf(item)) || rowTitle(item);
   const target = rowTarget(item);
 
   const toggle = () => setOpen((value) => !value);

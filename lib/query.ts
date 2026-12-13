@@ -26,7 +26,7 @@ const FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer|search):
 export const SEARCH_TAGS: { tag: string; description: string; example: string }[] = [
   { tag: 'host:', description: 'Site name, matched from the start.', example: 'host:example.com' },
   { tag: 'ext:', description: 'The download extension.', example: 'ext:zip' },
-  { tag: 'type:', description: 'Visit, Download, Bookmark, Keyword, Autofill, Login, Cookie, Form, or Extension.', example: 'type:Download' },
+  { tag: 'type:', description: 'Visit, Search, Download, Bookmark, Autofill, Login, Cookie, Form, or Extension.', example: 'type:Download' },
   { tag: 'title:', description: 'The page title or download name.', example: 'title:invoice' },
   { tag: 'url:', description: 'Any part of the address.', example: 'url:login' },
   { tag: 'apex:', description: 'The registered domain, matched from the start.', example: 'apex:example.com' },
@@ -198,7 +198,8 @@ export function queryNeedles(query: string | ParsedQuery) {
   return needles;
 }
 
-// True while the query asks to see searches, so rows can lead with the words searched for.
-export function showsSearches(query?: string | null) {
+// True while the view is only searches (the Search type, or a search: clause), so rows can lead with the words searched for.
+export function showsSearches(query?: string | null, types: string[] = []) {
+  if (types.length === 1 && types[0] === 'Search') return true;
   return parseQuery(query).clauses.some((clause) => clause.field === 'search' && !clause.negate);
 }

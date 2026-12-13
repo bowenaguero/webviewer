@@ -77,5 +77,7 @@ describe('showsSearches', () => {
     expect(showsSearches('host:a.com search:vpn')).toBe(true);
     expect(showsSearches('-search:vpn')).toBe(false);
     expect(showsSearches('vpn')).toBe(false);
+    expect(showsSearches('', ['Search'])).toBe(true);
+    expect(showsSearches('', ['Search', 'Visit'])).toBe(false);
   });
 });
