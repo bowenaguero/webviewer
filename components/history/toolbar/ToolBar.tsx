@@ -51,7 +51,7 @@ const ToolBar = memo(function ToolBar() {
             )}
             <ItemsPerPage />
           </div>
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <IocMenu />
             <SessionsMenu />
             <FilterBy variant="mobile" />
