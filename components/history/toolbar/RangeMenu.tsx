@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useDismiss } from '@/hooks/useDismiss';
 import { CalendarRange } from 'lucide-react';
 import { calendarDayKey } from '@/lib/time';
 import { useHistoryFilters } from '../context/HistoryContext';
@@ -29,14 +30,7 @@ export default function RangeMenu() {
   const { span, setSpan, startDate, endDate, setDateBounds, timeWindow } = useHistoryFilters();
   const label = rangeLabel(span, startDate, endDate, timeWindow);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
   const fromKey = calendarDayKey(startDate) || '';
   const toKey = calendarDayKey(endDate) || '';
 
@@ -57,13 +51,12 @@ export default function RangeMenu() {
   };
 
   return (
-    <div className="relative shrink-0">
+    <div ref={root} className="relative shrink-0">
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`Date range, ${label}`}
-        title="Date range"
         onClick={() => setOpen((value) => !value)}
         className="inline-flex h-11 items-center gap-1.5 rounded-md border border-white/20 px-3 text-sm text-[#f4f4f5] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4d4d8] md:h-10"
       >

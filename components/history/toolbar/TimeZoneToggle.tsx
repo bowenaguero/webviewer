@@ -15,8 +15,8 @@ const TimeZoneToggle = memo(function TimeZoneToggle({ size = 'compact' }: { size
       value={timeZone}
       onChange={setTimeZone}
       options={[
-        { id: 'utc', label: 'UTC', title: 'Show times in UTC' },
-        { id: 'local', label: 'Local', title: 'Show times in your local time zone' },
+        { id: 'utc', label: 'UTC' },
+        { id: 'local', label: 'Local' },
       ]}
     />
   );

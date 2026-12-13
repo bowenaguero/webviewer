@@ -1,16 +1,22 @@
 'use client';
 
-import { useState } from 'react';
-import { Download, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconTooltip } from '@/components/ui/close-button';
-import { type SavedSessionInfo, compactCount, savedWhen } from '@/lib/saved-sessions';
+import {
+  type SavedSessionInfo,
+  compactCount,
+  savedWhen,
+} from '@/lib/saved-sessions';
 import { formatFileSize } from '@/lib/upload-summary';
+import { Download, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 
 export function sessionMeta(session: SavedSessionInfo) {
   const parts = [
     session.rows ? `${compactCount(session.rows)} events` : 'Notes only',
-    ...(session.notes ? [`${session.notes} ${session.notes === 1 ? 'note' : 'notes'}`] : []),
+    ...(session.notes
+      ? [`${session.notes} ${session.notes === 1 ? 'note' : 'notes'}`]
+      : []),
     formatFileSize(session.bytes),
   ];
   return parts.join(' · ');
@@ -26,7 +32,8 @@ interface RowProps {
   };
 }
 
-const iconButton = 'size-11 text-gray-300 hover:bg-white/10 hover:text-gray-50 md:size-8';
+const iconButton =
+  'size-11 text-gray-300 hover:bg-white/10 hover:text-gray-50 md:size-8';
 
 export default function SessionRow({ session, onOpen, manage }: RowProps) {
   const [renaming, setRenaming] = useState(false);
@@ -72,28 +79,44 @@ export default function SessionRow({ session, onOpen, manage }: RowProps) {
         aria-label={`Open ${session.name}`}
         className="group min-h-11 min-w-0 flex-1 rounded-sm px-3 py-2 text-left hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200"
       >
-        <span className="block truncate text-sm font-medium text-gray-100">{session.name}</span>
+        <span className="block truncate text-sm font-medium text-gray-100">
+          {session.name}
+        </span>
         <span className="block truncate text-xs text-gray-400">
           {savedWhen(session.savedAt)} · {sessionMeta(session)}
         </span>
       </button>
       {manage && !confirming && (
         <>
-          <IconTooltip label="Rename">
-            <Button type="button" variant="ghost" aria-label={`Rename ${session.name}`} className={iconButton} onClick={() => setRenaming(true)}>
-              <Pencil className="size-4" aria-hidden="true" />
-            </Button>
-          </IconTooltip>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label={`Rename ${session.name}`}
+            className={iconButton}
+            onClick={() => setRenaming(true)}
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+          </Button>
           <IconTooltip label="Download as a file">
-            <Button type="button" variant="ghost" aria-label={`Download ${session.name}`} className={iconButton} onClick={() => manage.onDownload(session)}>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={`Download ${session.name}`}
+              className={iconButton}
+              onClick={() => manage.onDownload(session)}
+            >
               <Download className="size-4" aria-hidden="true" />
             </Button>
           </IconTooltip>
-          <IconTooltip label="Delete">
-            <Button type="button" variant="ghost" aria-label={`Delete ${session.name}`} className={iconButton} onClick={() => setConfirming(true)}>
-              <Trash2 className="size-4" aria-hidden="true" />
-            </Button>
-          </IconTooltip>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label={`Delete ${session.name}`}
+            className={iconButton}
+            onClick={() => setConfirming(true)}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </Button>
         </>
       )}
       {manage && confirming && (
@@ -106,7 +129,12 @@ export default function SessionRow({ session, onOpen, manage }: RowProps) {
           >
             Delete
           </Button>
-          <Button type="button" variant="ghost" className="h-11 px-2 text-gray-300 md:h-8" onClick={() => setConfirming(false)}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 px-2 text-gray-300 md:h-8"
+            onClick={() => setConfirming(false)}
+          >
             Keep
           </Button>
         </div>

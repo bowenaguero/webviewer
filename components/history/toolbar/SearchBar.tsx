@@ -1,14 +1,22 @@
 'use client';
 
-import { Input } from '../../ui/input';
 import { Button } from '../../ui/button';
-import { IconTooltip } from '@/components/ui/close-button';
-import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
-import { type ChangeEvent, type KeyboardEvent, useCallback, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Input } from '../../ui/input';
+import {
+  useHistoryFilters,
+  useHistoryPagination,
+} from '../context/HistoryContext';
 import { SEARCH_MAX_CHARS } from '@/lib/clip';
+import { SEARCH_DEBOUNCE_MS } from '@/lib/constants/index';
 import { mergeQuery, parseQuery, removeClause } from '@/lib/query';
-import { useHistoryFilters, useHistoryPagination } from '../context/HistoryContext';
+import { Search, X } from 'lucide-react';
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
 
 export default function SearchBar() {
   const { search, setSearch } = useHistoryFilters();
@@ -68,7 +76,10 @@ export default function SearchBar() {
   return (
     <div className="flex w-full items-center gap-2">
       <div className="relative flex-1">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+        <Search
+          className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400"
+          aria-hidden="true"
+        />
         <Input
           value={inputValue}
           id="history-search"
@@ -81,18 +92,15 @@ export default function SearchBar() {
           onChange={handleChange}
         />
         {inputValue && (
-          <IconTooltip label="Clear search">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-1 top-1/2 size-9 -translate-y-1/2 text-gray-200 hover:bg-white/10"
-              onClick={handleClear}
-              aria-label="Clear search"
-              title="Clear search"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </Button>
-          </IconTooltip>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute right-1 top-1/2 size-9 -translate-y-1/2 text-gray-200 hover:bg-white/10"
+            onClick={handleClear}
+            aria-label="Clear search"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
         )}
       </div>
     </div>

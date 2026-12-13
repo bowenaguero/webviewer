@@ -183,7 +183,7 @@ test.describe('Chrome History Upload', () => {
     await page.getByRole('button', { name: 'Load a sample' }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Chrome' })).toBeVisible();
-    await expect(page.getByText('records')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Files' })).toContainText('rows');
     await expect(page.getByRole('link', { name: 'View history', exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Load a sample' })).toHaveCount(0);
@@ -192,6 +192,7 @@ test.describe('Chrome History Upload', () => {
     const viewBox = await view.boundingBox();
     const wipeBox = await wipe.boundingBox();
     expect(Math.abs(viewBox!.y - wipeBox!.y)).toBeLessThan(8);
+    expect(viewBox!.x).toBeGreaterThan(wipeBox!.x);
     await expect(page).not.toHaveURL(/\/viewer/);
   });
 
@@ -213,7 +214,7 @@ test.describe('Chrome History Upload', () => {
     await page.reload();
 
     await expect(page.getByText('chrome-history.db')).toBeVisible();
-    await expect(page.getByText('records')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Files' })).toContainText('rows');
     await expect(page.getByRole('main').getByRole('button', { name: 'Getting started' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Load a sample' })).toHaveCount(0);
     const view = page.getByRole('link', { name: 'View saved history' });

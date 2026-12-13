@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useDismiss } from '@/hooks/useDismiss';
 import Link from 'next/link';
 import { Archive, Plus } from 'lucide-react';
 import { useSavedSessions } from '@/hooks/useSavedSessions';
@@ -13,21 +14,7 @@ const RECENTS = 5;
 export default function SessionsMenu() {
   const sessions = useSavedSessions();
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
-    const onPointer = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onPointer);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onPointer);
-    };
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
 
   const recents = (sessions ?? []).slice(0, RECENTS);
   const total = sessions?.length ?? 0;

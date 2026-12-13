@@ -13,8 +13,8 @@ export default function DensityToggle({ size = 'touch' }: { size?: ControlSize }
       value={density}
       onChange={setDensity}
       options={[
-        { id: 'compact', label: 'Compact', title: 'Use compact rows' },
-        { id: 'comfortable', label: 'Comfortable', title: 'Use comfortable rows' },
+        { id: 'compact', label: 'Compact' },
+        { id: 'comfortable', label: 'Comfortable' },
       ]}
     />
   );

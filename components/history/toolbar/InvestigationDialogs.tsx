@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import TrackProgress from '@/components/fileupload/TrackProgress';
 import { Button } from '@/components/ui/button';
 import { CloseButton } from '@/components/ui/close-button';
-import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
+import { closeDialog, closeOnBackdrop, useDialogMotion } from '@/lib/dialog-motion';
 import { compressionSupported } from '@/lib/session-file';
 import {
   type SessionPeek,
@@ -131,6 +131,7 @@ function SaveDialog() {
       aria-labelledby="save-title"
       className={dialogClass}
       onCancel={(event) => saving && event.preventDefault()}
+      onClick={(event) => !saving && closeOnBackdrop(event)}
     >
       <CloseButton label="Close save session" onClick={cancel} className="absolute right-3 top-3" />
       <h2 id="save-title" className="pr-12 text-base font-medium text-balance">
@@ -283,6 +284,7 @@ function OpenDialog() {
       aria-labelledby="open-title"
       className={dialogClass}
       onCancel={(event) => working && event.preventDefault()}
+      onClick={(event) => !working && closeOnBackdrop(event)}
     >
       <CloseButton label="Close open session" onClick={close} disabled={working} className="absolute right-3 top-3" />
       <h2 id="open-title" className="pr-12 text-base font-medium text-balance">

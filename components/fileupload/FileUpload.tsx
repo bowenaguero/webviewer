@@ -409,21 +409,6 @@ const FileUpload = memo(function FileUpload() {
         )}
         {showSaved && (
           <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:flex sm:max-w-none sm:justify-center">
-            {succeeded ? (
-              <Button asChild className="col-span-2 h-11 sm:col-auto">
-                <Link ref={viewRef} href="/viewer">
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                  View history
-                </Link>
-              </Button>
-            ) : (
-              <Button variant="secondary" asChild className="col-span-2 h-11 sm:col-auto">
-                <Link href="/viewer">
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                  View saved history
-                </Link>
-              </Button>
-            )}
             <Button
               variant="outline"
               onClick={() => addInputRef.current?.click()}
@@ -433,6 +418,21 @@ const FileUpload = memo(function FileUpload() {
               Add another file
             </Button>
             <WipeDataButton onWiped={handleWiped} className="h-11 justify-center md:h-11" />
+            {succeeded ? (
+              <Button asChild className="col-span-2 h-11 max-sm:order-first sm:col-auto">
+                <Link ref={viewRef} href="/viewer">
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                  View history
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="secondary" asChild className="col-span-2 h-11 max-sm:order-first sm:col-auto">
+                <Link href="/viewer">
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                  View saved history
+                </Link>
+              </Button>
+            )}
           </div>
         )}
         {showSaved && (

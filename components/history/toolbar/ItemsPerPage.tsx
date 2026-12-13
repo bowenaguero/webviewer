@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useDismiss } from '@/hooks/useDismiss';
 import { ChevronDown } from 'lucide-react';
 import { useHistoryPagination } from '../context/HistoryContext';
 import { menuTriggerClass } from './FilterBy';
@@ -11,17 +12,10 @@ export default function ItemsPerPage() {
   const { itemsPerPage, setItemsPerPage } = useHistoryPagination();
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
 
   return (
-    <div className="relative">
+    <div ref={root} className="relative">
       <button
         type="button"
         aria-expanded={open}

@@ -1,7 +1,8 @@
 'use client';
 
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
-import { type ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, memo, useCallback, useMemo, useRef, useState } from 'react';
+import { useDismiss } from '@/hooks/useDismiss';
 import {
   useHistoryData,
   useHistoryFilters,
@@ -64,14 +65,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
   const activeCount = useActiveFilterCount();
   const narrowed = activeCount > 0 || sortBy !== 'desc' || itemsPerPage !== 15 || seen != null || Boolean(span);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
 
   const handleToggle = useCallback(
     (eventType: string) => {
@@ -163,7 +157,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
   }
 
   return (
-    <div className="relative hidden md:block">
+    <div ref={root} className="relative hidden md:block">
       <button
         type="button"
         aria-expanded={open}
