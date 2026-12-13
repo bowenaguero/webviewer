@@ -1,6 +1,7 @@
 'use client';
 
 import { memo } from 'react';
+import { Check } from 'lucide-react';
 import { useTimeChecks } from '@/hooks/useTimeChecks';
 import { TIME_FLAG_INFO, type TimeFlagKind } from '@/lib/time-sanity';
 import { useHistoryFilters } from '../context/HistoryContext';
@@ -39,7 +40,10 @@ const TimeChecksFilter = memo(function TimeChecksFilter() {
               }`}
             >
               <span className="flex w-full items-center justify-between gap-2 text-sm font-medium md:text-xs">
-                {TIME_FLAG_INFO[kind].label}
+                <span className="flex items-center gap-1.5">
+                  <Check className={`size-3.5 ${pressed ? '' : 'invisible'}`} aria-hidden="true" />
+                  {TIME_FLAG_INFO[kind].label}
+                </span>
                 <span className="tabular-nums text-[#a1a1aa]">{count.toLocaleString()}</span>
               </span>
             </button>

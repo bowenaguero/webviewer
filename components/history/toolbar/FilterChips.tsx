@@ -51,7 +51,7 @@ export default function FilterChips() {
   const [parent] = useAutoAnimate({ duration: 180, easing: 'ease-out' });
   const clauses = parseQuery(search).clauses;
   const showIoc = iocOnly && iocTotal > 0;
-  if (!clauses.length && !showIoc && !timeWindow && !mark && !odd) return null;
+  if (!clauses.length && !showIoc && !timeWindow && !mark && (!odd || odd === 'any')) return null;
 
   return (
     <div
@@ -69,13 +69,10 @@ export default function FilterChips() {
         <Chip label="IOC matches only" onRemove={() => setIocOnly(false)} />
       )}
       {mark && <Chip label={markLabel(mark)} onRemove={() => setMark('')} />}
-      {odd && (
+      {/* The Timestamp warnings button already shows the all-kinds filter. */}
+      {odd && odd !== 'any' && (
         <Chip
-          label={
-            odd === 'any'
-              ? 'Timestamp warnings'
-              : odd.split(',').map((kind) => TIME_FLAG_INFO[kind as TimeFlagKind].label).join(', ')
-          }
+          label={odd.split(',').map((kind) => TIME_FLAG_INFO[kind as TimeFlagKind].label).join(', ')}
           onRemove={() => setOdd('')}
         />
       )}
