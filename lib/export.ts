@@ -14,9 +14,12 @@ const COLUMNS: [string, (row: HistoryRow, zone: TimeZoneMode) => string][] = [
   ['browser', (row) => row.browser || ''],
 ];
 
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
 function csvCell(value: unknown) {
-  const text = String(value ?? '');
-  if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+  const raw = String(value ?? '');
+  const text = FORMULA_PREFIX.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }
 
