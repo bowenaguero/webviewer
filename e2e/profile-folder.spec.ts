@@ -27,6 +27,7 @@ test.describe('whole-profile folders', () => {
     await chooseFolder(page, profile);
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor({ timeout: 60000 });
 
+    await page.getByText('7 files read').click();
     const files = page.locator('main').getByRole('list', { name: 'Files' });
     for (const name of ['History', 'Bookmarks', 'Preferences', 'Secure Preferences', 'Login Data', 'Web Data', 'Network/Cookies']) {
       await expect(files).toContainText(name);
@@ -55,7 +56,7 @@ test.describe('whole-profile folders', () => {
     await chooser.getByRole('button', { name: /Profile 1/ }).click();
     await page.getByRole('link', { name: 'View history', exact: true }).waitFor({ timeout: 60000 });
     await expect(page.locator('main').getByRole('list', { name: 'Files' })).toContainText('History');
-    await expect(page.locator('main').getByRole('list', { name: 'Files' }).getByRole('listitem')).toHaveCount(2);
+    await expect(page.locator('main').getByRole('list', { name: 'Files' }).getByRole('listitem')).toHaveCount(1);
   });
 
   test('opens a zip of a profile folder', async ({ page }) => {
