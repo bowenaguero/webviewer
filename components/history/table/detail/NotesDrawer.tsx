@@ -30,7 +30,9 @@ export default function NotesDrawer({
   const summary = annotation
     ? [
         annotation.pinned ? 'pinned' : '',
-        annotation.tags.length ? `${annotation.tags.length} ${annotation.tags.length === 1 ? 'tag' : 'tags'}` : '',
+        annotation.tags.length
+          ? `${annotation.tags.length} ${annotation.tags.length === 1 ? 'tag' : 'tags'}`
+          : '',
         annotation.note.trim() ? 'note' : '',
       ]
         .filter(Boolean)
@@ -53,13 +55,17 @@ export default function NotesDrawer({
         <Icon className="size-4" aria-hidden="true" />
         Notes
         {summary && (
-          <span className="hidden text-xs font-normal opacity-80 md:inline">{summary}</span>
+          <span className="hidden text-xs font-normal opacity-80 md:inline">
+            {summary}
+          </span>
         )}
       </Button>
       <dialog
         ref={ref}
         aria-label="Notes"
         className="notes-drawer"
+        // Closing this dialog must not reach the row detail sheet that contains it.
+        onClose={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();

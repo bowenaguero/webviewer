@@ -112,7 +112,7 @@ function PathPanel({
           rows={rows}
           timeZone={timeZone}
           label={`Path to this ${noun}`}
-          currentLabel="Final step"
+          currentLabel={noun === 'visit' ? 'This page' : ''}
         />
       )}
       {!loading && rows.length <= 1 && referrer && (

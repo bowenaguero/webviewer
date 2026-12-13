@@ -18,7 +18,7 @@ function Step({
   const gap = previous ? formatGap(row.visitTime - previous.visitTime) : null;
   const current = currentLabel !== undefined;
 
-  const here = current && Boolean(currentLabel);
+  const here = current;
 
   return (
     <li
@@ -32,7 +32,7 @@ function Step({
       <span
         aria-hidden="true"
         className={`absolute left-0 top-1.5 size-[11px] rounded-full border-2 ${
-          here ? 'border-gray-50 bg-gray-50' : 'border-gray-500 bg-[#141418]'
+          here ? 'border-teal-300 bg-teal-300' : 'border-gray-500 bg-[#141418]'
         }`}
       />
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -49,11 +49,7 @@ function Step({
         >
           {formatTimestamp(row.visitTime, timeZone)}
         </span>
-        {here && (
-          <span className="rounded-sm bg-gray-50 px-1.5 py-0.5 text-xs font-medium text-gray-950">
-            {currentLabel}
-          </span>
-        )}
+        {here && currentLabel && <span className="text-xs font-medium text-teal-100">{currentLabel}</span>}
       </div>
       <p
         className={`mt-1.5 break-all text-[15px] leading-snug text-gray-50 ${GeistMono.className}`}
