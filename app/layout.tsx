@@ -3,13 +3,18 @@ import Analytics from '@/components/analytics/Analytics';
 import MotionRoot from '@/components/motion/MotionRoot';
 import Topbar from '@/components/topbar/Topbar';
 import { Toaster } from '@/components/ui/sonner';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { GeistSans } from 'geist/font/sans';
 import { ThemeProvider } from 'next-themes';
 
 const description =
   'Analyze browser history privately. Everything runs in your browser, so your data never leaves it.';
+
+export const viewport: Viewport = {
+  themeColor: '#18181b',
+  colorScheme: 'dark',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://backtrack.websec.tools'),
