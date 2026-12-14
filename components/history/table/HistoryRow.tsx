@@ -5,6 +5,8 @@ import { GeistMono } from 'geist/font/mono';
 import { TableCell, TableRow } from '../../ui/table';
 import { formatTimestamp } from '@/lib/time';
 import { rowTarget, rowTitle } from '@/lib/artifacts';
+import { showsSearches } from '@/lib/query';
+import { searchTermOf } from '@/lib/search-terms';
 import { CELL_CHARS, TIP_CHARS, clip } from '@/lib/clip';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useAnnotation } from '@/hooks/useAnnotations';
@@ -28,14 +30,14 @@ const HistoryRow = memo(function HistoryRow({
   tabbable: boolean;
   onRowFocus: () => void;
 }) {
-  const { search, timeZone } = useHistoryFilters();
+  const { search, timeZone, filteredEventTypes } = useHistoryFilters();
   const { density } = useDensity();
   const iocHit = useIocMatch(item);
   const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
   const pad = density === 'comfortable' ? 'py-2.5' : 'py-1.5';
-  const title = rowTitle(item);
+  const title = (showsSearches(search, filteredEventTypes.value) && searchTermOf(item)) || rowTitle(item);
   const target = rowTarget(item);
 
   const toggle = () => setOpen((value) => !value);

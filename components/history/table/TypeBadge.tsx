@@ -5,6 +5,7 @@ const TONES: Record<string, string> = {
   Visit: 'border-sky-400/35 text-sky-100',
   Download: 'border-teal-400/35 text-teal-100',
   Keyword: 'border-violet-400/35 text-violet-100',
+  Search: 'border-violet-400/35 text-violet-100',
   Bookmark: 'border-amber-300/40 text-amber-100',
   Autofill: 'border-rose-300/40 text-rose-100',
   Login: 'border-orange-300/40 text-orange-100',

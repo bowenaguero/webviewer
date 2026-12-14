@@ -145,7 +145,7 @@ export * from './ComponentA';
 - Border/text color: `border-gray-800 text-gray-500` (inactive), `border-gray-300 text-gray-300` (active)
 
 ### Event Types
-- Visit, Download, Form, Bookmark, Search, Typed (and more per browser)
+- Visit, Download, Form, Bookmark, Search, Typed (and more per browser). Search is a visit to a results page (read from the URL, or Chromium keyword rows) and is labeled at import; older saved sessions keep Visit and Keyword
 - Each has an icon in `EventIcon.tsx`
 
 ## Commands

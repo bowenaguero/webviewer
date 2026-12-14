@@ -108,8 +108,73 @@
     });
   }
 
+  // lib/search-terms.ts
+  var ENGINES = [
+    { host: /(^|\.)google\.[a-z.]+$/, params: ["q"], path: /^\/(search|webhp|images|maps)?\/?$/ },
+    { host: /(^|\.)bing\.com$/, params: ["q"], path: /^\/(search|images|videos|news|maps)/ },
+    { host: /(^|\.)duckduckgo\.com$/, params: ["q"] },
+    { host: /(^|\.)search\.yahoo\.com$/, params: ["p", "q"] },
+    { host: /(^|\.)yandex\.[a-z.]+$/, params: ["text"] },
+    { host: /(^|\.)baidu\.com$/, params: ["wd", "word"] },
+    { host: /(^|\.)ecosia\.org$/, params: ["q"] },
+    { host: /(^|\.)brave\.com$/, params: ["q"] },
+    { host: /(^|\.)startpage\.com$/, params: ["query", "q"] },
+    { host: /(^|\.)qwant\.com$/, params: ["q"] },
+    { host: /(^|\.)(youtube|github|reddit|amazon|ebay|wikipedia)\.[a-z.]+$/, params: ["search_query", "q", "k", "_nkw", "search"] }
+  ];
+  var GENERIC_PATH = /(^|[/._-])(search|results?|find|query)([/._-]|$)/i;
+  var GENERIC_PARAMS = ["q", "query", "search", "search_query", "keyword", "keywords", "term", "s"];
+  var MAX_TERM = 300;
+  var cache = /* @__PURE__ */ new WeakMap();
+  function clean(value) {
+    const text = (value || "").replace(/\s+/g, " ").trim();
+    return text ? text.slice(0, MAX_TERM) : "";
+  }
+  function firstParam(params, names) {
+    for (const name of names) {
+      const value = clean(params.get(name));
+      if (value) return value;
+    }
+    return "";
+  }
+  function parseWebUrl(url) {
+    if (!url || url.length < 8 || !url.includes("?") && !url.includes("#")) return null;
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  function fragmentParams(parsed) {
+    return new URLSearchParams(parsed.hash.replace(/^#!?\??/, ""));
+  }
+  function searchTermFromUrl(url) {
+    const parsed = parseWebUrl(url);
+    if (!parsed) return "";
+    const host = parsed.hostname.toLowerCase();
+    const engine = ENGINES.find((item) => item.host.test(host));
+    if (engine) {
+      if (engine.path && !engine.path.test(parsed.pathname)) return "";
+      return firstParam(parsed.searchParams, engine.params) || firstParam(fragmentParams(parsed), engine.params);
+    }
+    if (!GENERIC_PATH.test(parsed.pathname)) return "";
+    return firstParam(parsed.searchParams, GENERIC_PARAMS);
+  }
+  function searchTermOf(item) {
+    if (!item) return "";
+    if (item.eventType === "Keyword") return clean(item.eventEntity || "");
+    if (item.eventType && item.eventType !== "Visit" && item.eventType !== "Search") return "";
+    if (item.eventType === "Search" && item.eventEntity && item.eventEntity !== item.url) return clean(item.eventEntity);
+    const hit = cache.get(item);
+    if (hit !== void 0) return hit;
+    const term = searchTermFromUrl(item.url);
+    cache.set(item, term);
+    return term;
+  }
+
   // lib/query.ts
-  var FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer):(?:"([^"]*)"|(\\S+))';
+  var FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer|search):(?:"([^"]*)"|(\\S+))';
   function parseQuery(input) {
     const source = String(input || "");
     const clauses = [];
@@ -145,6 +210,7 @@
     if (field === "type") return item.eventType || "";
     if (field === "referrer") return item.referrer || item.additionalFields?.referrer || "";
     if (field === "url") return item.url || "";
+    if (field === "search") return searchTermOf(item);
     return "";
   }
   function matchesValue(haystack, needle, { regex = false, exact = false, prefix = false } = {}) {
@@ -170,11 +236,8 @@
     for (const clause of parsed.clauses) {
       const exact = clause.field === "ext" || clause.field === "type";
       const prefix = clause.field === "host" || clause.field === "domain" || clause.field === "apex";
-      const matched = matchesValue(fieldValue(item, clause.field), clause.value, {
-        regex: false,
-        exact,
-        prefix
-      });
+      const value = fieldValue(item, clause.field);
+      const matched = clause.field === "search" && clause.value === "*" ? Boolean(value) : matchesValue(value, clause.value, { regex: false, exact, prefix });
       if (clause.negate ? matched : !matched) return false;
     }
     return true;
@@ -598,6 +661,10 @@
   function annotationIdentity(row) {
     return row.url || row.eventEntity || row.fileName || "";
   }
+  var LEGACY_TYPES = { Search: ["Visit", "Keyword"] };
+  function keyTypeMatches(rowType, keyType) {
+    return rowType === keyType || Boolean(LEGACY_TYPES[rowType]?.includes(keyType));
+  }
   function parseAnnotationKey(key) {
     const first = key.indexOf("|");
     const second = key.indexOf("|", first + 1);
@@ -668,7 +735,7 @@
       if (!parsed) continue;
       const end = upperBound(visitTime, parsed.time);
       for (let i = lowerBound(visitTime, parsed.time); i < end; i += 1) {
-        if (index.meta.types[type[i]] !== parsed.type) continue;
+        if (!keyTypeMatches(index.meta.types[type[i]], parsed.type)) continue;
         if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) {
           marked.add(i);
           found?.add(key);

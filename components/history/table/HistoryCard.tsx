@@ -17,6 +17,8 @@ import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
 import { formatTimestamp } from '@/lib/time';
 import { rowTarget, rowTitle } from '@/lib/artifacts';
+import { showsSearches } from '@/lib/query';
+import { searchTermOf } from '@/lib/search-terms';
 import { CELL_CHARS, clip } from '@/lib/clip';
 
 const HistoryCard = memo(function HistoryCard({
@@ -28,14 +30,14 @@ const HistoryCard = memo(function HistoryCard({
   tabbable: boolean;
   onRowFocus: () => void;
 }) {
-  const { search, timeZone } = useHistoryFilters();
+  const { search, timeZone, filteredEventTypes } = useHistoryFilters();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const iocHit = useIocMatch(item);
   const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
   const when = formatTimestamp(item.visitTime, timeZone);
-  const title = clip(rowTitle(item), CELL_CHARS);
+  const title = clip((showsSearches(search, filteredEventTypes.value) && searchTermOf(item)) || rowTitle(item) || '', CELL_CHARS);
   const target = clip(rowTarget(item), CELL_CHARS);
 
   const openSheet = () => {

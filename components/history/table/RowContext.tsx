@@ -12,7 +12,7 @@ import {
   PIVOT_WINDOW_MINUTES,
 } from '@/lib/constants/browser';
 import { formatTimestamp } from '@/lib/time';
-import type { HistoryRow } from '@/lib/types';
+import { type HistoryRow, isVisitLike } from '@/lib/types';
 import { GeistMono } from 'geist/font/mono';
 import { useState } from 'react';
 
@@ -184,6 +184,6 @@ export function RowNearby({ item }: { item: HistoryRow }) {
 
 export default function RowContext({ item }: { item: HistoryRow }) {
   if (item.eventType === 'Download') return <DownloadPath item={item} />;
-  if (item.eventType === 'Visit') return <VisitPath item={item} />;
+  if (isVisitLike(item.eventType)) return <VisitPath item={item} />;
   return null;
 }

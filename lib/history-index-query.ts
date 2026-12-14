@@ -1,5 +1,5 @@
 import { type HistoryIndex, STAT_FIELDS } from './history-index';
-import { annotationIdentity, parseAnnotationKey } from './annotations';
+import { annotationIdentity, keyTypeMatches, parseAnnotationKey } from './annotations';
 import { type Criteria, seenMax, textMatches } from './history-query';
 import { maskForKinds } from './time-sanity';
 
@@ -75,7 +75,7 @@ export function markedPositions(index: HistoryIndex, keys: string[], found?: Set
     if (!parsed) continue;
     const end = upperBound(visitTime, parsed.time);
     for (let i = lowerBound(visitTime, parsed.time); i < end; i += 1) {
-      if (index.meta.types[type[i]] !== parsed.type) continue;
+      if (!keyTypeMatches(index.meta.types[type[i]], parsed.type)) continue;
       if (annotationIdentity(index.entries[entry[i]]) === parsed.identity) {
         marked.add(i);
         found?.add(key);

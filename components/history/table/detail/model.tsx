@@ -1,6 +1,7 @@
 import FileKind from '../FileKind';
 import { artifactFields, isArtifact } from '@/lib/artifacts';
 import type { ArtifactDetail } from '@/lib/artifacts';
+import { queryParams, searchDetails, searchTermOf } from '@/lib/search-terms';
 import { hostOf, lookupsByGroup, sendToLinks } from '@/lib/send-to';
 import type { SendToLink } from '@/lib/send-to';
 import { formatTimestamp } from '@/lib/time';
@@ -111,6 +112,31 @@ export function buildDetail(
           : 'main',
     });
   }
+
+  const searched = searchTermOf(item);
+  if (searched)
+    facts.unshift({
+      label: 'Searched for',
+      value: searched,
+      wide: searched.length > 40,
+      copyLabel: 'Copy search terms',
+      tier: 'main',
+    });
+
+  if (searched)
+    for (const detail of searchDetails(url))
+      facts.push({ ...detail, wide: detail.value.length > 40, tier: 'main' });
+
+  const params = queryParams(url);
+  if (params.length)
+    facts.push({
+      label: 'Query string',
+      value: params.map(([name, value]) => `${name}=${value}`).join(' | '),
+      mono: true,
+      wide: true,
+      copyLabel: 'Copy query string',
+      tier: 'more',
+    });
 
   const first = item.domain_first_visit
     ? formatTimestamp(item.domain_first_visit, timeZone)

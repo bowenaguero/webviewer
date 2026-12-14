@@ -10537,6 +10537,59 @@
     return detectChromiumBrowser(urls);
   }
 
+  // lib/search-terms.ts
+  var ENGINES = [
+    { host: /(^|\.)google\.[a-z.]+$/, params: ["q"], path: /^\/(search|webhp|images|maps)?\/?$/ },
+    { host: /(^|\.)bing\.com$/, params: ["q"], path: /^\/(search|images|videos|news|maps)/ },
+    { host: /(^|\.)duckduckgo\.com$/, params: ["q"] },
+    { host: /(^|\.)search\.yahoo\.com$/, params: ["p", "q"] },
+    { host: /(^|\.)yandex\.[a-z.]+$/, params: ["text"] },
+    { host: /(^|\.)baidu\.com$/, params: ["wd", "word"] },
+    { host: /(^|\.)ecosia\.org$/, params: ["q"] },
+    { host: /(^|\.)brave\.com$/, params: ["q"] },
+    { host: /(^|\.)startpage\.com$/, params: ["query", "q"] },
+    { host: /(^|\.)qwant\.com$/, params: ["q"] },
+    { host: /(^|\.)(youtube|github|reddit|amazon|ebay|wikipedia)\.[a-z.]+$/, params: ["search_query", "q", "k", "_nkw", "search"] }
+  ];
+  var GENERIC_PATH = /(^|[/._-])(search|results?|find|query)([/._-]|$)/i;
+  var GENERIC_PARAMS = ["q", "query", "search", "search_query", "keyword", "keywords", "term", "s"];
+  var MAX_TERM = 300;
+  function clean(value) {
+    const text2 = (value || "").replace(/\s+/g, " ").trim();
+    return text2 ? text2.slice(0, MAX_TERM) : "";
+  }
+  function firstParam(params, names) {
+    for (const name of names) {
+      const value = clean(params.get(name));
+      if (value) return value;
+    }
+    return "";
+  }
+  function parseWebUrl(url) {
+    if (!url || url.length < 8 || !url.includes("?") && !url.includes("#")) return null;
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  function fragmentParams(parsed) {
+    return new URLSearchParams(parsed.hash.replace(/^#!?\??/, ""));
+  }
+  function searchTermFromUrl(url) {
+    const parsed = parseWebUrl(url);
+    if (!parsed) return "";
+    const host = parsed.hostname.toLowerCase();
+    const engine = ENGINES.find((item) => item.host.test(host));
+    if (engine) {
+      if (engine.path && !engine.path.test(parsed.pathname)) return "";
+      return firstParam(parsed.searchParams, engine.params) || firstParam(fragmentParams(parsed), engine.params);
+    }
+    if (!GENERIC_PATH.test(parsed.pathname)) return "";
+    return firstParam(parsed.searchParams, GENERIC_PARAMS);
+  }
+
   // lib/browser-parser/collect.ts
   function* stepRows(sqlDb, query) {
     const statement = sqlDb.prepare(query);
@@ -10551,6 +10604,7 @@
     const detected = detectChromiumBrowserFromDatabase(sqlDb);
     const chromiumBrowser2 = detected === "Chromium" && options.browser ? options.browser : detected;
     const cache = createTransformCache();
+    const searchVisits = /* @__PURE__ */ new Set();
     for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
       for (const query of Object.values(queries)) {
         try {
@@ -10558,6 +10612,13 @@
             const transformed = transformRow(values, columns, { psl: na, cache });
             if (browserKey === "chrome") {
               transformed.browser = chromiumBrowser2;
+            }
+            if (transformed.eventType === "Visit" && searchTermFromUrl(transformed.url)) {
+              transformed.eventType = "Search";
+              searchVisits.add(`${transformed.visitTime}|${transformed.url}`);
+            } else if (transformed.eventType === "Keyword") {
+              if (searchVisits.has(`${transformed.visitTime}|${transformed.url}`)) continue;
+              transformed.eventType = "Search";
             }
             yield transformed;
           }

@@ -116,3 +116,13 @@ describe('marked rows in the index', () => {
     expect(matchPositions(index, { marks: null }, null)).toHaveLength(4);
   });
 });
+
+describe('Search type and older notes', () => {
+  it('finds notes saved under the type a search had before', async () => {
+    const { annotationKeys, keyTypeMatches } = await import('./annotations');
+    const row = { eventType: 'Search', visitTime: 5, url: 'https://www.google.com/search?q=a' };
+    expect(annotationKeys(row).map((key) => key.split('|')[0])).toEqual(['Search', 'Visit', 'Keyword']);
+    expect(keyTypeMatches('Search', 'Visit')).toBe(true);
+    expect(keyTypeMatches('Visit', 'Search')).toBe(false);
+  });
+});

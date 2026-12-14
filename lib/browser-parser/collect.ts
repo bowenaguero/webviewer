@@ -2,6 +2,7 @@ import psl from 'psl';
 import { BROWSER_QUERIES } from './queries';
 import { createTransformCache, transformRow } from './processing';
 import { detectChromiumBrowserFromDatabase } from './detect';
+import { searchTermFromUrl } from '@/lib/search-terms';
 import type { TransformedRow } from './processing';
 import type { ParseOptions, SqlDatabase } from './types';
 
@@ -21,6 +22,10 @@ export function* historyRows(sqlDb: SqlDatabase, options: ParseOptions = {}): Ge
   const detected = detectChromiumBrowserFromDatabase(sqlDb);
   const chromiumBrowser = detected === 'Chromium' && options.browser ? options.browser : detected;
   const cache = createTransformCache();
+  // A Chromium search visit also has a Keyword row with the same time and page.
+  // The visit keeps the path details, so the Keyword row only stays when the
+  // address alone did not say it was a search.
+  const searchVisits = new Set<string>();
 
   for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
     for (const query of Object.values(queries)) {
@@ -29,6 +34,13 @@ export function* historyRows(sqlDb: SqlDatabase, options: ParseOptions = {}): Ge
           const transformed = transformRow(values, columns, { psl, cache });
           if (browserKey === 'chrome') {
             transformed.browser = chromiumBrowser;
+          }
+          if (transformed.eventType === 'Visit' && searchTermFromUrl(transformed.url)) {
+            transformed.eventType = 'Search';
+            searchVisits.add(`${transformed.visitTime}|${transformed.url}`);
+          } else if (transformed.eventType === 'Keyword') {
+            if (searchVisits.has(`${transformed.visitTime}|${transformed.url}`)) continue;
+            transformed.eventType = 'Search';
           }
           yield transformed;
         }
