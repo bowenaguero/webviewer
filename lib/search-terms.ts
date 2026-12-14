@@ -117,6 +117,24 @@ export function searchDetails(url?: string | null): QueryDetail[] {
   if (fileType) details.push({ label: 'Limited to file type', value: fileType });
   const range = timeRange(params.get('as_qdr') || '') || timeRange((params.get('tbs') || '').split(',')[0]);
   if (range) details.push({ label: 'Time range', value: range });
+  const source = clean(params.get('sourceid'));
+  if (source) details.push({ label: 'Started from', value: source });
+  const safe = clean(params.get('safe'));
+  if (safe) details.push({ label: 'SafeSearch', value: safe });
+  const perPage = clean(params.get('num'));
+  if (perPage) details.push({ label: 'Results per page', value: perPage });
+  const personalized = params.get('pws');
+  if (personalized === '0' || personalized === '1') {
+    details.push({ label: 'Personalization', value: personalized === '1' ? 'On' : 'Off' });
+  }
+  const filtered = params.get('filter');
+  if (filtered === '0' || filtered === '1') {
+    details.push({ label: 'Similar results filter', value: filtered === '1' ? 'On' : 'Off' });
+  }
+  if (params.get('btnl') === '1') details.push({ label: 'Button used', value: "I'm Feeling Lucky" });
+  const width = clean(params.get('biw'));
+  const height = clean(params.get('bih'));
+  if (/^\d+$/.test(width) && /^\d+$/.test(height)) details.push({ label: 'Window size', value: `${width} x ${height}` });
   return details;
 }
 
@@ -129,4 +147,35 @@ export function queryParams(url?: string | null): [string, string][] {
   parsed.searchParams.forEach((value, name) => pairs.push([name, value]));
   if (/^#!?\??[^=/]+=/.test(parsed.hash)) fragmentParams(parsed).forEach((value, name) => pairs.push([name, value]));
   return pairs;
+}
+
+const EARLIEST_MS = Date.UTC(2000, 0, 1);
+const LATEST_MS = Date.UTC(2100, 0, 1);
+const WEBKIT_EPOCH_MS = 11644473600000;
+
+// A parameter value that is a time: Unix seconds or milliseconds, Unix or
+// Chrome (WebKit) microseconds. Only dates from 2000 to 2100 count, so an ID
+// or a counter that happens to have the right length is left alone.
+export function embeddedTime(value: string): number | null {
+  if (!/^\d{10}$|^\d{13}$|^\d{16,17}$/.test(value)) return null;
+  const number = Number(value);
+  const candidates =
+    value.length === 10
+      ? [number * 1000]
+      : value.length === 13
+        ? [number]
+        : [Math.round(number / 1000), Math.round(number / 1000 - WEBKIT_EPOCH_MS)];
+  return candidates.find((ms) => ms >= EARLIEST_MS && ms < LATEST_MS) ?? null;
+}
+
+const paramText = new WeakMap<object, string>();
+
+// name=value lines for the param: clause. Cached per object, like the search term.
+export function paramsTextOf(item: Item): string {
+  if (!item) return '';
+  const hit = paramText.get(item);
+  if (hit !== undefined) return hit;
+  const text = queryParams(item.url).map(([name, value]) => `${name}=${value}`).join('\n');
+  paramText.set(item, text);
+  return text;
 }

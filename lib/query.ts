@@ -1,8 +1,8 @@
 import { itemMatchesSearch } from './search';
-import { searchTermOf } from './search-terms';
+import { paramsTextOf, searchTermOf } from './search-terms';
 import type { HistoryRow } from './types';
 
-export type QueryField = 'domain' | 'host' | 'apex' | 'url' | 'title' | 'type' | 'ext' | 'referrer' | 'search';
+export type QueryField = 'domain' | 'host' | 'apex' | 'url' | 'title' | 'type' | 'ext' | 'referrer' | 'search' | 'param';
 
 export interface QueryClause {
   negate: boolean;
@@ -21,7 +21,7 @@ interface MatchOptions {
   prefix?: boolean;
 }
 
-const FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer|search):(?:"([^"]*)"|(\\S+))';
+const FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer|search|param):(?:"([^"]*)"|(\\S+))';
 
 export const SEARCH_TAGS: { tag: string; description: string; example: string }[] = [
   { tag: 'host:', description: 'Site name, matched from the start.', example: 'host:example.com' },
@@ -31,6 +31,7 @@ export const SEARCH_TAGS: { tag: string; description: string; example: string }[
   { tag: 'url:', description: 'Any part of the address.', example: 'url:login' },
   { tag: 'apex:', description: 'The registered domain, matched from the start.', example: 'apex:example.com' },
   { tag: 'search:', description: 'What was searched for, read from Google, Bing, DuckDuckGo and other search pages. search:* lists every search.', example: 'search:invoice' },
+  { tag: 'param:', description: 'A name or name=value in the address query string.', example: 'param:redirect_uri' },
   { tag: 'referrer:', description: 'The page that linked here.', example: 'referrer:google.com' },
 ];
 
@@ -44,6 +45,7 @@ const FIELD_LABELS: Record<string, string> = {
   ext: 'Extension',
   referrer: 'Referrer',
   search: 'Searched for',
+  param: 'Parameter',
 };
 
 export function parseQuery(input?: string | null): ParsedQuery {
@@ -141,6 +143,7 @@ function fieldValue(item: Partial<HistoryRow>, field: string) {
   if (field === 'referrer') return item.referrer || item.additionalFields?.referrer || '';
   if (field === 'url') return item.url || '';
   if (field === 'search') return searchTermOf(item);
+  if (field === 'param') return paramsTextOf(item);
   return '';
 }
 
