@@ -1,12 +1,19 @@
 import psl from 'psl';
-import { BROWSER_QUERIES } from './queries';
+import { BROWSER_QUERIES, CHROMIUM_VISITS_BASIC } from './queries';
 import { createTransformCache, transformRow } from './processing';
 import { detectChromiumBrowserFromDatabase } from './detect';
 import { searchTermFromUrl } from '@/lib/search-terms';
 import type { TransformedRow } from './processing';
 import type { ParseOptions, SqlDatabase } from './types';
 
-function* stepRows(sqlDb: SqlDatabase, query: string) {
+function* stepRows(sqlDb: SqlDatabase, query: string, fallback?: string) {
+  if (fallback) {
+    try {
+      sqlDb.prepare(query).free();
+    } catch {
+      query = fallback;
+    }
+  }
   const statement = sqlDb.prepare(query);
   try {
     const columns = statement.getColumnNames();
@@ -28,9 +35,10 @@ export function* historyRows(sqlDb: SqlDatabase, options: ParseOptions = {}): Ge
   const searchVisits = new Set<string>();
 
   for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
-    for (const query of Object.values(queries)) {
+    for (const [name, query] of Object.entries(queries)) {
       try {
-        for (const { values, columns } of stepRows(sqlDb, query)) {
+        const fallback = browserKey === 'chrome' && name === 'visits' ? CHROMIUM_VISITS_BASIC : undefined;
+        for (const { values, columns } of stepRows(sqlDb, query, fallback)) {
           const transformed = transformRow(values, columns, { psl, cache });
           if (browserKey === 'chrome') {
             transformed.browser = chromiumBrowser;
