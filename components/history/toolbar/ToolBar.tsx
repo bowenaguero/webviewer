@@ -19,14 +19,15 @@ import { useAnnotations } from '@/hooks/useAnnotations';
 import { useDismiss } from '@/hooks/useDismiss';
 import { useIocMatchCount } from '@/hooks/useIocs';
 import { downloadFindings } from '@/lib/annotations-store';
-import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
-import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
-import type { HistoryRow } from '@/lib/types';
+import { type ExportKind, exportHistory } from '@/lib/export-history';
+import { toast } from 'sonner';
 import {
   ChevronDown,
   Crosshair,
+  Database,
   Download,
   FileBraces,
+  FileSpreadsheet,
   FileText,
   MoreHorizontal,
   NotebookText,
@@ -105,25 +106,13 @@ function MoreMenu() {
   const root = useDismiss(open, () => setOpen(false));
 
   const exportAs = useCallback(
-    async (kind: 'csv' | 'json') => {
-      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(
-        criteriaFromLocation('all'),
-      );
-      const stamp = new Date().toISOString().slice(0, 10);
-      if (kind === 'csv') {
-        downloadTextFile(
-          `history-${stamp}.csv`,
-          historyToCsv(rows, timeZone),
-          'text/csv',
-        );
-      } else {
-        downloadTextFile(
-          `history-${stamp}.json`,
-          historyToJson(rows, timeZone),
-          'application/json',
-        );
-      }
+    async (kind: ExportKind) => {
       setOpen(false);
+      try {
+        await exportHistory(kind, timeZone);
+      } catch {
+        toast.error('Export failed');
+      }
     },
     [timeZone],
   );
@@ -184,6 +173,22 @@ function MoreMenu() {
           >
             <FileBraces className="size-4" aria-hidden="true" />
             JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => exportAs('xlsx')}
+            className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
+          >
+            <FileSpreadsheet className="size-4" aria-hidden="true" />
+            XLSX
+          </button>
+          <button
+            type="button"
+            onClick={() => exportAs('sqlite')}
+            className="flex h-11 w-full items-center gap-2 rounded-sm px-3 text-left text-sm text-gray-100 hover:bg-white/10"
+          >
+            <Database className="size-4" aria-hidden="true" />
+            SQLite
           </button>
           <button
             type="button"

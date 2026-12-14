@@ -1,18 +1,43 @@
+import type { Annotation } from './annotations';
 import { formatTimestamp } from './time';
+import { timeFlagLabels } from './time-sanity';
 import type { HistoryRow, TimeZoneMode } from './types';
 
-const COLUMNS: [string, (row: HistoryRow, zone: TimeZoneMode) => string][] = [
-  ['time', (row, zone) => formatTimestamp(row.visitTime, zone)],
-  ['type', (row) => row.eventType || ''],
-  ['url', (row) => row.url || ''],
-  ['title', (row) => row.title || row.fileName || ''],
-  ['host', (row) => row.domain || ''],
-  ['apex', (row) => row.apexDomain || ''],
-  ['referrer', (row) => row.referrer || ''],
-  ['fileName', (row) => row.fileName || ''],
-  ['filePath', (row) => row.filePath || ''],
-  ['browser', (row) => row.browser || ''],
-];
+export interface ExportExtras {
+  // Notes made on the row, if any.
+  annotation?: Pick<Annotation, 'pinned' | 'tags' | 'note'>;
+  // Page URLs the visit came through, oldest first, ending at this row.
+  chain?: string[];
+}
+
+export interface ExportRecord {
+  time: string;
+  type: string;
+  url: string;
+  title: string;
+  host: string;
+  apex: string;
+  referrer: string;
+  fileName: string;
+  filePath: string;
+  browser: string;
+  flags: string[];
+  pinned: boolean;
+  tags: string[];
+  note: string;
+  chain: string[];
+}
+
+export type ExportLookup = (row: HistoryRow) => ExportExtras;
+
+// Flat column order shared by CSV, XLSX and SQLite. JSON keeps lists as arrays.
+export const EXPORT_COLUMNS = [
+  'time', 'type', 'url', 'title', 'host', 'apex', 'referrer', 'fileName', 'filePath', 'browser',
+  'flags', 'pinned', 'tags', 'note', 'chain',
+] as const satisfies readonly (keyof ExportRecord)[];
+
+export const LIST_SEPARATOR = '; ';
+export const CHAIN_SEPARATOR = ' > ';
 
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
@@ -23,20 +48,54 @@ function csvCell(value: unknown) {
   return text;
 }
 
-export function historyToRecords(rows: HistoryRow[], zone: TimeZoneMode = 'utc') {
-  return rows.map((row) => Object.fromEntries(COLUMNS.map(([name, get]) => [name, get(row, zone)])));
+export function flattenRecord(record: ExportRecord): Record<(typeof EXPORT_COLUMNS)[number], string> {
+  return {
+    ...record,
+    flags: record.flags.join(LIST_SEPARATOR),
+    pinned: record.pinned ? 'yes' : '',
+    tags: record.tags.join(LIST_SEPARATOR),
+    chain: record.chain.join(CHAIN_SEPARATOR),
+  };
 }
 
-export function historyToCsv(rows: HistoryRow[], zone: TimeZoneMode = 'utc') {
-  const lines = [COLUMNS.map(([name]) => name).join(',')];
-  for (const record of historyToRecords(rows, zone)) {
-    lines.push(COLUMNS.map(([name]) => csvCell(record[name])).join(','));
+export function historyToRecords(
+  rows: HistoryRow[],
+  zone: TimeZoneMode = 'utc',
+  lookup: ExportLookup = () => ({}),
+): ExportRecord[] {
+  return rows.map((row) => {
+    const { annotation, chain } = lookup(row);
+    return {
+      time: formatTimestamp(row.visitTime, zone),
+      type: row.eventType || '',
+      url: row.url || '',
+      title: row.title || row.fileName || '',
+      host: row.domain || '',
+      apex: row.apexDomain || '',
+      referrer: row.referrer || '',
+      fileName: row.fileName || '',
+      filePath: row.filePath || '',
+      browser: row.browser || '',
+      flags: row.timeFlags ? timeFlagLabels(row.timeFlags) : [],
+      pinned: Boolean(annotation?.pinned),
+      tags: annotation?.tags ?? [],
+      note: annotation?.note ?? '',
+      chain: chain ?? [],
+    };
+  });
+}
+
+export function historyToCsv(rows: HistoryRow[], zone: TimeZoneMode = 'utc', lookup?: ExportLookup) {
+  const lines: string[] = [EXPORT_COLUMNS.join(',')];
+  for (const record of historyToRecords(rows, zone, lookup)) {
+    const flat = flattenRecord(record);
+    lines.push(EXPORT_COLUMNS.map((name) => csvCell(flat[name])).join(','));
   }
   return `${lines.join('\n')}\n`;
 }
 
-export function historyToJson(rows: HistoryRow[], zone: TimeZoneMode = 'utc') {
-  return JSON.stringify(historyToRecords(rows, zone), null, 2);
+export function historyToJson(rows: HistoryRow[], zone: TimeZoneMode = 'utc', lookup?: ExportLookup) {
+  return JSON.stringify(historyToRecords(rows, zone, lookup), null, 2);
 }
 
 export function downloadTextFile(filename: string, contents: string, type: string) {
