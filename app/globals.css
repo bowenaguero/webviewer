@@ -414,3 +414,9 @@ dialog.notes-panel[open] {
   display: flex;
   flex-direction: column;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-guide]) {
+    scroll-behavior: smooth;
+  }
+}

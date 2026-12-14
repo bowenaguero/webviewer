@@ -5,7 +5,7 @@ import { m } from '@/components/motion/m';
 import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import FileSummary from '@/components/fileupload/FileSummary';
 import TrackProgress from '@/components/fileupload/TrackProgress';
-import HelpMenu from '@/components/fileupload/HelpMenu';
+import { GettingStartedLink } from '@/components/guide';
 import SampleMenu, { type SampleChoice } from '@/components/fileupload/SampleMenu';
 import ProfileChooser from '@/components/fileupload/ProfileChooser';
 import InvestigationDialogs from '@/components/history/toolbar/InvestigationDialogs';
@@ -520,7 +520,7 @@ const FileUpload = memo(function FileUpload() {
       >
         {!hideIntro && (
           <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 md:flex-nowrap">
-            <HelpMenu appearance="soft" />
+            <GettingStartedLink appearance="soft" />
             <button
               type="button"
               onClick={chooseFolder}

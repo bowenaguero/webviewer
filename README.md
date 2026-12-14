@@ -70,7 +70,7 @@ Extra artifacts, added after the history is loaded:
 | Form history | `Web Data` | `formhistory.sqlite` |
 | Extensions | `Secure Preferences` | `extensions.json` |
 
-Close the browser before copying a file, or the copy may be locked or incomplete. The in-app **Getting started** menu lists where each file lives on Windows, macOS, and Linux.
+Close the browser before copying a file, or the copy may be locked or incomplete. The in-app **Getting started** page (`/getting-started`) lists where each file lives on Windows, macOS, and Linux.
 
 ## Quick start
 
