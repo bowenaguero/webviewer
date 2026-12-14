@@ -13,7 +13,39 @@
   var firefoxTime = (column) => `CASE WHEN ${column} > 0 THEN datetime(${column} / 1000000, 'unixepoch') END`;
   var CHROMIUM_SAMESITE = `CASE samesite WHEN 0 THEN 'None' WHEN 1 THEN 'Lax' WHEN 2 THEN 'Strict' ELSE 'Unspecified' END`;
   var FIREFOX_SAMESITE = `CASE sameSite WHEN 1 THEN 'Lax' WHEN 2 THEN 'Strict' ELSE 'None' END`;
+  var CHROMIUM_VISIT_SOURCE = `CASE COALESCE(visit_source.source, 1)
+  WHEN 0 THEN 'Synced'
+  WHEN 1 THEN 'This device'
+  WHEN 2 THEN 'Extension'
+  WHEN 3 THEN 'Imported from Firefox'
+  WHEN 4 THEN 'Imported from Internet Explorer'
+  WHEN 5 THEN 'Imported from Safari'
+  WHEN 6 THEN 'Imported from Chrome'
+  WHEN 7 THEN 'Imported from Edge'
+  ELSE 'Unknown' END`;
   var FIREFOX_EXPIRY = "CASE WHEN expiry > 100000000000 THEN expiry / 1000 ELSE expiry END";
+  var CHROMIUM_VISITS_BASIC = `
+    SELECT
+      visits.visit_time as lastVisitTime,
+      urls.url as url,
+      urls.title,
+      urls.url as eventEntity,
+      visits.external_referrer_url as referrer,
+      visits.id AS visitId,
+      visits.from_visit AS fromVisit,
+      visits.transition AS transition,
+      urls.visit_count AS visitCount,
+      urls.typed_count AS typedCount,
+      'URL' as eventEntityType,
+      'Visit' as eventType,
+      'Chromium' as browser
+    FROM
+      visits
+    JOIN
+      urls ON visits.url = urls.id
+    ORDER BY visits.visit_time DESC
+    LIMIT ${QUERY_ROW_LIMIT}
+    `;
   var BROWSER_QUERIES = {
     firefox: {
       downloads: `
@@ -51,6 +83,8 @@
           moz_historyvisits.id AS visitId,
           moz_historyvisits.from_visit AS fromVisit,
           moz_historyvisits.visit_type AS transition,
+          moz_places.visit_count AS visitCount,
+          moz_places.typed AS typedCount,
           'URL' AS eventEntityType,
           'Visit' AS eventType,
           'Firefox' as browser
@@ -225,6 +259,10 @@
       visits.id AS visitId,
       visits.from_visit AS fromVisit,
       visits.transition AS transition,
+      ${CHROMIUM_VISIT_SOURCE} AS visitSource,
+      visits.visit_duration AS visitDuration,
+      urls.visit_count AS visitCount,
+      urls.typed_count AS typedCount,
       'URL' as eventEntityType,
       'Visit' as eventType,
       'Chromium' as browser
@@ -232,6 +270,8 @@
       visits
     JOIN
       urls ON visits.url = urls.id
+    LEFT JOIN
+      visit_source ON visit_source.id = visits.id
     ORDER BY visits.visit_time DESC
     LIMIT ${QUERY_ROW_LIMIT}
     `,
@@ -10591,7 +10631,14 @@
   }
 
   // lib/browser-parser/collect.ts
-  function* stepRows(sqlDb, query) {
+  function* stepRows(sqlDb, query, fallback) {
+    if (fallback) {
+      try {
+        sqlDb.prepare(query).free();
+      } catch {
+        query = fallback;
+      }
+    }
     const statement = sqlDb.prepare(query);
     try {
       const columns = statement.getColumnNames();
@@ -10606,9 +10653,10 @@
     const cache = createTransformCache();
     const searchVisits = /* @__PURE__ */ new Set();
     for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
-      for (const query of Object.values(queries)) {
+      for (const [name, query] of Object.entries(queries)) {
         try {
-          for (const { values, columns } of stepRows(sqlDb, query)) {
+          const fallback = browserKey === "chrome" && name === "visits" ? CHROMIUM_VISITS_BASIC : void 0;
+          for (const { values, columns } of stepRows(sqlDb, query, fallback)) {
             const transformed = transformRow(values, columns, { psl: na, cache });
             if (browserKey === "chrome") {
               transformed.browser = chromiumBrowser2;
