@@ -87,6 +87,28 @@ export const domainToApex = (domain: string, pslInstance: PslLike | null = null)
   return parts.length <= 2 ? domain : parts.slice(-2).join('.');
 };
 
+export const TIME_FORMAT = { chrome: 1, firefox: 2, safari: 3, other: 4, unset: 5 } as const;
+
+// Chromium writes 0 or all ones (UINT64_MAX) where a time was never set. These are
+// markers, not dates, and reading them as dates gives 2001 or the year 586524.
+const UNSET_ALL_ONES = 1.8e19;
+
+/**
+ * Which epoch a raw timestamp is stored in, judged by its size.
+ * 0 means the value is not a number.
+ */
+export const timestampFormat = (timestamp: unknown): number => {
+  if (typeof timestamp !== 'number') return 0;
+  if (timestamp === 0 || timestamp >= UNSET_ALL_ONES) return TIME_FORMAT.unset;
+  // Chrome/Edge: Windows FILETIME epoch (microseconds since Jan 1, 1601)
+  if (timestamp > CHROME_EPOCH_OFFSET) return TIME_FORMAT.chrome;
+  // Firefox: Unix timestamp in microseconds
+  if (timestamp > 1000000000000) return TIME_FORMAT.firefox;
+  // Safari: Mac absolute time (seconds since Jan 1, 2001)
+  if (timestamp < 1000000000) return TIME_FORMAT.safari;
+  return TIME_FORMAT.other;
+};
+
 /**
  * Convert browser-specific timestamp to JavaScript milliseconds
  * Handles Chrome/Edge, Firefox, and Safari epoch differences
@@ -96,22 +118,18 @@ export const processVisitTimestamp = <T>(timestamp: T): T | number => {
     return timestamp;
   }
 
-  // Chrome/Edge: Windows FILETIME epoch (microseconds since Jan 1, 1601)
-  if (timestamp > CHROME_EPOCH_OFFSET) {
-    return (timestamp - CHROME_EPOCH_OFFSET) / 1000;
+  switch (timestampFormat(timestamp)) {
+    case TIME_FORMAT.chrome:
+      return (timestamp - CHROME_EPOCH_OFFSET) / 1000;
+    case TIME_FORMAT.firefox:
+      return timestamp / FIREFOX_PRECISION_DIVISOR;
+    case TIME_FORMAT.safari:
+      return (timestamp + SAFARI_EPOCH_OFFSET) * 1000;
+    case TIME_FORMAT.unset:
+      return 0;
+    default:
+      return timestamp;
   }
-
-  // Firefox: Unix timestamp in microseconds
-  if (timestamp > 1000000000000) {
-    return timestamp / FIREFOX_PRECISION_DIVISOR;
-  }
-
-  // Safari: Mac absolute time (seconds since Jan 1, 2001)
-  if (timestamp < 1000000000) {
-    return (timestamp + SAFARI_EPOCH_OFFSET) * 1000;
-  }
-
-  return timestamp;
 };
 
 /**
@@ -169,6 +187,8 @@ export const transformRow = (
       }
     } else if (column === 'lastVisitTime') {
       historyObject.visitTime = processVisitTimestamp(value) as number;
+      const format = timestampFormat(value);
+      if (format) historyObject.timeFormat = format;
     } else if (column === 'referrer') {
       if (value) historyObject.referrer = value as string;
       return;

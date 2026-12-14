@@ -10,6 +10,7 @@ import { useIocMatch } from '@/hooks/useIocs';
 import { useAnnotation } from '@/hooks/useAnnotations';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IocBadge } from '../ioc';
+import { TimeFlagBadge } from '../timechecks';
 import { NoteBadge } from '../notes';
 import { useDensity } from '../useDensity';
 import { COL_WIDTHS } from './config';
@@ -97,6 +98,7 @@ const HistoryRow = memo(function HistoryRow({
               title={clip(target, TIP_CHARS)}
               className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
             />
+            <TimeFlagBadge flags={item.timeFlags} />
             <NoteBadge annotation={annotation} />
             <IocBadge hit={iocHit} />
           </div>
