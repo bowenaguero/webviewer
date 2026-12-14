@@ -26,7 +26,7 @@ const phishingSearch = 'https://www.google.com/search?q=how+to+report+a+phishing
 const invoiceSearch = 'https://www.bing.com/search?q=invoice+payment+portal&form=QBLH';
 
 const story = [
-  { days: 20, hours: 3, minutes: -1, url: phishingSearch, title: 'how to report a phishing site - Google Search', transition: 1, referrer: '' },
+  { days: 20, hours: 3, minutes: 2, url: phishingSearch, title: 'how to report a phishing site - Google Search', transition: 1, referrer: '' },
   { days: 20, hours: 3, url: 'https://www.wikipedia.org/wiki/Phishing', title: 'Phishing - Wikipedia', transition: 0, referrer: phishingSearch },
   { days: 20, hours: 2, url: 'https://developer.mozilla.org/en-US/docs/Web/Security', title: 'Web security | MDN Web Docs', transition: 0, referrer: 'https://developer.mozilla.org/' },
   { days: 18, hours: 5, url: 'https://github.com/', title: 'GitHub', transition: 1, referrer: '' },
@@ -37,6 +37,7 @@ const story = [
   { days: 12, hours: 3, url: 'https://www.reuters.com/', title: 'Reuters', transition: 0, referrer: '' },
   { days: 11, hours: 2, url: 'https://www.google.com/', title: 'Google', transition: 1, referrer: '' },
   { days: 10, hours: 6, url: 'https://example.com/', title: 'Example Domain', transition: 1, referrer: '' },
+  { days: 10, hours: 5, minutes: 5, url: invoiceSearch, title: 'invoice payment portal - Bing', transition: 1, referrer: '' },
   { days: 10, hours: 5, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 0, referrer: 'https://example.com/' },
   { days: 9, hours: 4, url: 'https://www.wikipedia.org/wiki/Computer_security', title: 'Computer security - Wikipedia', transition: 0, referrer: 'https://www.wikipedia.org/wiki/Phishing' },
   { days: 7, hours: 2, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', transition: 1, referrer: '' },
@@ -45,7 +46,6 @@ const story = [
   { days: 2, hours: 5, url: 'https://github.com/owasp/cheatsheetseries', title: 'OWASP Cheat Sheet Series', transition: 0, referrer: 'https://github.com/' },
   { days: 1, hours: 2, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 1, referrer: '' },
   { days: 0, hours: 4, url: 'https://www.bbc.com/news/technology', title: 'Technology - BBC News', transition: 0, referrer: 'https://www.bbc.com/news' },
-  { days: 10, hours: 5, minutes: -3, url: invoiceSearch, title: 'invoice payment portal - Bing', transition: 1, referrer: '' },
   { days: 10, hours: 5, minutes: -1, url: 'https://example.com/go/invoice', title: 'Redirecting', transition: 0, redirect: true, referrer: 'https://example.com/invoice-portal' },
   { days: 18, hours: 5, minutes: -10, url: 'https://github.com/', title: 'GitHub', transition: 8, reload: true, referrer: 'https://github.com/' },
 ];
