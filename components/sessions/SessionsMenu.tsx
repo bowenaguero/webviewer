@@ -35,7 +35,7 @@ export default function SessionsMenu() {
       {open && (
         <div
           id="saved-sessions-menu"
-          className="absolute right-0 top-full z-40 mt-1 w-[min(22rem,calc(100vw-1.5rem))] rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl"
+          className="absolute right-0 top-full z-40 mt-1 w-[min(22rem,calc(100vw-1.5rem))] max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:w-auto rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl"
         >
           <p className="px-3 pb-1 pt-2 text-xs font-medium text-gray-400">Recent sessions</p>
           {recents.length ? (
