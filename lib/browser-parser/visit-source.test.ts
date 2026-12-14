@@ -59,7 +59,7 @@ describe('Chromium visit source', () => {
     expect(first.additionalFields.visitCount).toBe(12);
     expect(first.additionalFields.typedCount).toBe(3);
     expect(visitFields(first)).toEqual([
-      { label: 'Page visits', value: '12 visits, 3 typed', tier: 'main', visits: 12, typed: 3 },
+      { label: 'Page visits', value: '12 visits, 3 typed', tier: 'more' },
       { label: 'Time on page', value: '1m 5s', tier: 'more' },
     ]);
   });
@@ -83,9 +83,11 @@ describe('visitSourceTag', () => {
   });
 
   it('tags synced, extension, and imported visits', () => {
-    expect(tag('Synced')).toEqual({ label: 'Synced', title: 'Visit source: Synced' });
+    expect(tag('Synced')).toMatchObject({ label: 'Synced', title: 'Visit source: Synced' });
+    expect(tag('Synced')!.detail).toContain('another device');
     expect(tag('Extension')!.label).toBe('Extension');
-    expect(tag('Imported from Firefox')).toEqual({ label: 'Imported', title: 'Visit source: Imported from Firefox' });
+    expect(tag('Imported from Firefox')).toMatchObject({ label: 'Imported', title: 'Visit source: Imported from Firefox' });
+    expect(tag('Imported from Firefox')!.detail).toContain('imported from Firefox');
   });
 });
 
