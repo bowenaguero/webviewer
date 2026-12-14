@@ -8,9 +8,25 @@ import type { ReactNode } from 'react';
 import { GeistSans } from 'geist/font/sans';
 import { ThemeProvider } from 'next-themes';
 
+const description =
+  'Analyze browser history privately. Everything runs in your browser, so your data never leaves it.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL('https://backtrack.websec.tools'),
   title: 'Backtrack',
-  description: 'Analyze browser history',
+  description,
+  openGraph: {
+    type: 'website',
+    siteName: 'Backtrack',
+    title: 'Backtrack',
+    description,
+    url: '/',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Backtrack',
+    description,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
