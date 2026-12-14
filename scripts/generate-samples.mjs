@@ -249,7 +249,7 @@ function writeChromium(fileName, internalUrls) {
     remember(visitIdsByUrl, visit, Number(info.lastInsertRowid));
     visitCounts.set(id, (visitCounts.get(id) || 0) + 1);
     if (chromeTransition(visit) === 1) typedCounts.set(id, (typedCounts.get(id) || 0) + 1);
-    if (visit.source) insertSource.run(Number(info.lastInsertRowid), visit.source);
+    if (visit.source !== undefined) insertSource.run(Number(info.lastInsertRowid), visit.source);
   }
   const updateCounts = db.prepare('UPDATE urls SET visit_count = ?, typed_count = ? WHERE id = ?');
   for (const [id, count] of visitCounts) updateCounts.run(count, typedCounts.get(id) || 0, id);

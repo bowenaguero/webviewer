@@ -84,3 +84,12 @@ describe('visitFields', () => {
     expect(visitFields({ additionalFields: { visitCount: 1, typedCount: 0 } })[0].value).toBe('1 visit');
   });
 });
+
+describe('Chrome sample file', () => {
+  it('has one synced visit and the rest on this device', () => {
+    const found = rows(path.resolve(process.cwd(), 'samples/chrome-history.db')).filter((row) => row.eventType !== 'Download');
+    const synced = found.filter((row) => row.additionalFields.visitSource === 'Synced');
+    expect(synced.map((row) => row.url)).toEqual(['https://apnews.com/']);
+    expect(found.some((row) => row.additionalFields.visitSource === 'This device')).toBe(true);
+  });
+});
