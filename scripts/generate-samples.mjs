@@ -22,8 +22,12 @@ const ANCHOR_MS = Date.UTC(2026, 0, 20, 15, 0, 0);
 const CHROME_EPOCH_OFFSET = 11644473600000000n;
 const SAFARI_EPOCH_OFFSET = 978307200;
 
+const phishingSearch = 'https://www.google.com/search?q=how+to+report+a+phishing+site';
+const invoiceSearch = 'https://www.bing.com/search?q=invoice+payment+portal&form=QBLH';
+
 const story = [
-  { days: 20, hours: 3, url: 'https://www.wikipedia.org/wiki/Phishing', title: 'Phishing - Wikipedia', transition: 0, referrer: 'https://www.wikipedia.org/' },
+  { days: 20, hours: 3, minutes: -1, url: phishingSearch, title: 'how to report a phishing site - Google Search', transition: 1, referrer: '' },
+  { days: 20, hours: 3, url: 'https://www.wikipedia.org/wiki/Phishing', title: 'Phishing - Wikipedia', transition: 0, referrer: phishingSearch },
   { days: 20, hours: 2, url: 'https://developer.mozilla.org/en-US/docs/Web/Security', title: 'Web security | MDN Web Docs', transition: 0, referrer: 'https://developer.mozilla.org/' },
   { days: 18, hours: 5, url: 'https://github.com/', title: 'GitHub', transition: 1, referrer: '' },
   { days: 18, hours: 4, url: 'https://github.com/github/docs', title: 'GitHub Docs', transition: 0, referrer: 'https://github.com/' },
@@ -41,13 +45,16 @@ const story = [
   { days: 2, hours: 5, url: 'https://github.com/owasp/cheatsheetseries', title: 'OWASP Cheat Sheet Series', transition: 0, referrer: 'https://github.com/' },
   { days: 1, hours: 2, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 1, referrer: '' },
   { days: 0, hours: 4, url: 'https://www.bbc.com/news/technology', title: 'Technology - BBC News', transition: 0, referrer: 'https://www.bbc.com/news' },
+  { days: 10, hours: 5, minutes: -3, url: invoiceSearch, title: 'invoice payment portal - Bing', transition: 1, referrer: '' },
   { days: 10, hours: 5, minutes: -1, url: 'https://example.com/go/invoice', title: 'Redirecting', transition: 0, redirect: true, referrer: 'https://example.com/invoice-portal' },
   { days: 18, hours: 5, minutes: -10, url: 'https://github.com/', title: 'GitHub', transition: 8, reload: true, referrer: 'https://github.com/' },
 ];
 
+// Chromium records search terms on the results page that the search opened, not on
+// the page someone clicked afterward.
 const searches = [
-  { url: 'https://example.com/invoice-portal', days: 10, hours: 5, term: 'invoice payment portal' },
-  { url: 'https://www.wikipedia.org/wiki/Phishing', days: 20, hours: 3, term: 'how to report a phishing site' },
+  { url: invoiceSearch, days: 10, hours: 5, term: 'invoice payment portal' },
+  { url: phishingSearch, days: 20, hours: 3, term: 'how to report a phishing site' },
 ];
 
 const downloads = [

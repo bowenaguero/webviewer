@@ -68,11 +68,11 @@ test.describe('Mobile filters sheet', () => {
 
     await openFilters(page);
     await sheet.getByRole('button', { name: 'Visit', exact: true }).tap();
-    await sheet.getByRole('button', { name: 'Keyword', exact: true }).tap();
+    await sheet.getByRole('button', { name: 'Search', exact: true }).tap();
     await expect(showButton(sheet)).not.toHaveText('Show 26 results');
-    const keywordCount = await resultCount(sheet);
-    expect(keywordCount).toBeGreaterThan(0);
-    await sheet.getByRole('button', { name: 'Keyword', exact: true }).tap();
+    const searchCount = await resultCount(sheet);
+    expect(searchCount).toBeGreaterThan(0);
+    await sheet.getByRole('button', { name: 'Search', exact: true }).tap();
     await expect(sheet.getByRole('button', { name: 'Show 26 results' })).toBeVisible();
     await showButton(sheet).tap();
 
