@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ChevronDown, FolderOpen, Save, Search } from 'lucide-react';
+import { ChevronDown, FileText, FolderOpen, Save } from 'lucide-react';
 import { requestOpenInvestigation, requestSaveInvestigation } from './InvestigationDialogs';
 
 const rowClass =
@@ -20,7 +20,7 @@ export default function InvestigationActions({ onDone }: { onDone: () => void })
         onClick={() => setExpanded((value) => !value)}
         className={rowClass}
       >
-        <Search className="size-4" aria-hidden="true" />
+        <FileText className="size-4" aria-hidden="true" />
         <span className="flex-1">Session file</span>
         <ChevronDown className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>

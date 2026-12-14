@@ -33,6 +33,16 @@ test.describe('Viewer menus dismiss', () => {
     });
   }
 
+  test('returns focus to the date range button when Escape closes it from a field', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: /^Date range/ });
+    await trigger.click();
+    await page.getByRole('button', { name: 'Custom' }).click();
+    await page.getByRole('textbox', { name: 'From', exact: true }).focus();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
+  });
+
   test('closes the filters popover on an outside press', async ({ page, isMobile }) => {
     test.skip(Boolean(isMobile), 'Filters are a bottom sheet on a phone');
     const trigger = page.getByRole('button', { name: 'Filters' }).first();
