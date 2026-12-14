@@ -218,7 +218,7 @@ function FilterSections({
       <Section title="Notes">
         <NotesFilter size={size} />
       </Section>
-      <Section title="Odd times">
+      <Section title="Timestamp warnings">
         <TimeChecksFilter />
       </Section>
     </div>

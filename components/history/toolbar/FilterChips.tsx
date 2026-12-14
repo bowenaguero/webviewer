@@ -69,7 +69,7 @@ export default function FilterChips() {
         <Chip label="IOC matches only" onRemove={() => setIocOnly(false)} />
       )}
       {mark && <Chip label={markLabel(mark)} onRemove={() => setMark('')} />}
-      {/* The Odd times button already shows the all-kinds filter. */}
+      {/* The Timestamp warnings button already shows the all-kinds filter. */}
       {odd && odd !== 'any' && (
         <Chip
           label={odd.split(',').map((kind) => TIME_FLAG_INFO[kind as TimeFlagKind].label).join(', ')}
