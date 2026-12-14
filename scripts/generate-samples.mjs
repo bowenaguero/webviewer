@@ -29,16 +29,16 @@ const storyDraft = [
   { days: 20, hours: 3, minutes: 2, url: phishingSearch, title: 'how to report a phishing site - Google Search', transition: 1, referrer: '' },
   { days: 20, hours: 3, url: 'https://www.wikipedia.org/wiki/Phishing', title: 'Phishing - Wikipedia', transition: 0, referrer: phishingSearch },
   { days: 20, hours: 2, url: 'https://developer.mozilla.org/en-US/docs/Web/Security', title: 'Web security | MDN Web Docs', transition: 0, referrer: 'https://developer.mozilla.org/' },
-  { days: 18, hours: 5, url: 'https://github.com/', title: 'GitHub', transition: 1, referrer: '' },
+  { days: 18, hours: 5, url: 'https://github.com/', title: 'GitHub', transition: 1, seconds: 95, referrer: '' },
   { days: 18, hours: 4, url: 'https://github.com/github/docs', title: 'GitHub Docs', transition: 0, referrer: 'https://github.com/' },
   { days: 16, hours: 6, url: 'https://stackoverflow.com/', title: 'Stack Overflow', transition: 0, referrer: '' },
   { days: 16, hours: 5, url: 'https://www.bbc.com/news', title: 'BBC News', transition: 1, referrer: '' },
-  { days: 14, hours: 4, url: 'https://apnews.com/', title: 'Associated Press News', transition: 0, source: 0, referrer: 'https://www.bbc.com/news' },
+  { days: 14, hours: 4, url: 'https://apnews.com/', title: 'Associated Press News', transition: 0, source: 0, seconds: 42, referrer: 'https://www.bbc.com/news' },
   { days: 12, hours: 3, url: 'https://www.reuters.com/', title: 'Reuters', transition: 0, referrer: '' },
   { days: 11, hours: 2, url: 'https://www.google.com/', title: 'Google', transition: 1, referrer: '' },
   { days: 10, hours: 6, url: 'https://example.com/', title: 'Example Domain', transition: 1, referrer: '' },
   { days: 10, hours: 5, minutes: 5, url: invoiceSearch, title: 'invoice payment portal - Bing', transition: 1, referrer: '' },
-  { days: 10, hours: 5, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 0, referrer: 'https://example.com/' },
+  { days: 10, hours: 5, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 0, seconds: 185, referrer: 'https://example.com/' },
   { days: 9, hours: 4, url: 'https://www.wikipedia.org/wiki/Computer_security', title: 'Computer security - Wikipedia', transition: 0, referrer: 'https://www.wikipedia.org/wiki/Phishing' },
   { days: 7, hours: 2, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', transition: 1, referrer: '' },
   { days: 5, hours: 3, url: 'https://news.ycombinator.com/', title: 'Hacker News', transition: 1, referrer: '' },
@@ -217,7 +217,7 @@ function writeChromium(fileName, internalUrls) {
     'INSERT INTO urls (url, title, visit_count, typed_count, last_visit_time, hidden) VALUES (?, ?, ?, ?, ?, 0)',
   );
   const insertVisit = db.prepare(
-    'INSERT INTO visits (url, visit_time, from_visit, transition, external_referrer_url) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO visits (url, visit_time, from_visit, transition, external_referrer_url, visit_duration) VALUES (?, ?, ?, ?, ?, ?)',
   );
   const urlIds = new Map();
 
@@ -245,6 +245,7 @@ function writeChromium(fileName, internalUrls) {
       parentOf(visit, visitIdsByUrl),
       chromeTransition(visit),
       visit.referrer,
+      (visit.seconds || 0) * 1000000,
     );
     remember(visitIdsByUrl, visit, Number(info.lastInsertRowid));
     visitCounts.set(id, (visitCounts.get(id) || 0) + 1);
