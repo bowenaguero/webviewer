@@ -107,4 +107,16 @@ test.describe('whole-profile folders', () => {
       await expect(rows.first()).toContainText(type);
     });
   }
+
+  test('loads the sample profile from the Load a sample menu', async ({ page }) => {
+    await page.getByRole('button', { name: 'Load a sample' }).click();
+    await page.getByRole('menuitem', { name: /Chrome profile/ }).click();
+    await page.getByRole('link', { name: 'View history', exact: true }).waitFor({ timeout: 60000 });
+    await expect(page.getByRole('img', { name: 'Chrome' })).toBeVisible();
+    const facts = page.locator('main').getByLabel('Profile', { exact: true });
+    await expect(facts).toContainText('Analyst workstation');
+    await expect(page.locator('main').getByRole('list', { name: 'Record types' })).toContainText('4 bookmarks');
+    await page.getByText('7 files read').click();
+    await expect(page.locator('main').getByRole('list', { name: 'Files' }).getByRole('listitem')).toHaveCount(7);
+  });
 });

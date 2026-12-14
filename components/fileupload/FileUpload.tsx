@@ -6,6 +6,7 @@ import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import FileSummary from '@/components/fileupload/FileSummary';
 import TrackProgress from '@/components/fileupload/TrackProgress';
 import HelpMenu from '@/components/fileupload/HelpMenu';
+import SampleMenu, { type SampleChoice } from '@/components/fileupload/SampleMenu';
 import ProfileChooser from '@/components/fileupload/ProfileChooser';
 import InvestigationDialogs from '@/components/history/toolbar/InvestigationDialogs';
 import { Button } from '@/components/ui/button';
@@ -31,13 +32,14 @@ import {
   filesFromDrop,
   isPickAborted,
   isZipHeader,
+  loadSampleProfile,
   pickDirectory,
   pickWithInput,
   profileLabel,
   describeProfile,
 } from '@/lib/profile';
 import { useDropzone } from 'react-dropzone';
-import { ArrowRight, FilePlus2, FileWarning, FlaskConical, FolderOpen, FolderSearch, Upload } from 'lucide-react';
+import { ArrowRight, FilePlus2, FileWarning, FolderOpen, FolderSearch, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RecentSessions } from '@/components/sessions';
@@ -384,17 +386,18 @@ const FileUpload = memo(function FileUpload() {
     else open();
   };
 
-  const loadSample = async () => {
+  const loadSample = async (sample: SampleChoice) => {
     setNotice('');
     setLocalError(null);
     try {
-      const response = await fetch('/samples/chrome-history.db');
+      if (sample.profile) {
+        await loadProfile(await loadSampleProfile());
+        return;
+      }
+      const response = await fetch(`/samples/${sample.file}`);
       if (!response.ok) throw new Error('Sample unavailable');
       const blob = await response.blob();
-      const file = new File([blob], 'chrome-history.db', {
-        type: 'application/vnd.sqlite3',
-      });
-      await readFile(file);
+      await readFile(new File([blob], sample.file, { type: 'application/vnd.sqlite3' }));
     } catch {
       setLocalError({
         title: 'The sample could not be loaded',
@@ -526,14 +529,7 @@ const FileUpload = memo(function FileUpload() {
               <FolderSearch className="size-4" aria-hidden="true" />
               Choose folder
             </button>
-            <button
-              type="button"
-              onClick={loadSample}
-              className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
-            >
-              <FlaskConical className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5" aria-hidden="true" />
-              Load a sample
-            </button>
+            <SampleMenu onChoose={loadSample} />
           </div>
         )}
         {saving && (

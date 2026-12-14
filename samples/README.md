@@ -11,7 +11,7 @@ The story covers about three weeks, ending 20 January 2026. It includes ordinary
 | [firefox-places.sqlite](firefox-places.sqlite) | Firefox | Places, visits, bookmarks, an autofill entry, origins, and download annotations |
 | [safari-history.db](safari-history.db) | Safari | `history_items` and `history_visits` |
 
-The in-app **Try a sample** control loads `chrome-history.db`. The other files can be dropped on the upload box, or downloaded from the links above.
+The **Load a sample** menu offers a whole Chrome profile (the history plus the files in `artifacts/`, laid out like a profile folder) and each history file below. The other files can be dropped on the upload box, or downloaded from the links above.
 
 Regenerate them with:
 

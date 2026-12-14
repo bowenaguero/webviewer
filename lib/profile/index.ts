@@ -25,3 +25,4 @@ export {
   type Dropped,
 } from './walk';
 export { entriesFromZip, isZipHeader } from './zip';
+export { loadSampleProfile } from './sample';
