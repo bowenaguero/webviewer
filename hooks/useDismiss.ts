@@ -18,7 +18,11 @@ export function useDismiss<T extends HTMLElement = HTMLDivElement>(open: boolean
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeRef.current();
+      if (event.key !== 'Escape') return;
+      if (root.current?.contains(document.activeElement)) {
+        root.current.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+      }
+      closeRef.current();
     };
     const onPointer = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) closeRef.current();

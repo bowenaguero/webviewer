@@ -69,6 +69,8 @@ describe('summarizeRows', () => {
 
 describe('typeNoun', () => {
   it('counts artifact rows in plain words', () => {
+    expect(typeNoun('Search', 1)).toBe('search');
+    expect(typeNoun('Search', 2)).toBe('searches');
     expect(typeNoun('Login', 1)).toBe('login');
     expect(typeNoun('Cookie', 3)).toBe('cookies');
     expect(typeNoun('Form', 1)).toBe('form entry');

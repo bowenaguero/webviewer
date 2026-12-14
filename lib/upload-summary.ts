@@ -35,6 +35,7 @@ export type SummaryRecord = StoredSummary & { id: string };
 const TYPE_PLURALS: Record<string, string> = {
   visit: 'visits',
   download: 'downloads',
+  search: 'searches',
   bookmark: 'bookmarks',
   autofill: 'autofills',
   keyword: 'keywords',
