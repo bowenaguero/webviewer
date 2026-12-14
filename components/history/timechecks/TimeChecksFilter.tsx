@@ -10,9 +10,9 @@ const TimeChecksFilter = memo(function TimeChecksFilter() {
   const summary = useTimeChecks();
   const { odd, setOdd } = useHistoryFilters();
 
-  if (!summary) return <p className="text-sm text-[#a1a1aa]">Checking timestamps…</p>;
+  if (!summary) return <p className="text-sm text-[#a1a1aa]">Checking times…</p>;
   if (!summary.kinds.length) {
-    return <p className="text-sm text-[#a1a1aa]">Every timestamp passed the checks.</p>;
+    return <p className="text-sm text-[#a1a1aa]">No times look wrong.</p>;
   }
 
   const present = summary.kinds.map(({ kind }) => kind);
@@ -23,9 +23,9 @@ const TimeChecksFilter = memo(function TimeChecksFilter() {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-[#a1a1aa]">
-        {summary.flagged.toLocaleString()} {summary.flagged === 1 ? 'row has' : 'rows have'} a timestamp worth a second look.
+        {summary.flagged.toLocaleString()} {summary.flagged === 1 ? 'row has a time' : 'rows have times'} that may be wrong.
       </p>
-      <div className="flex flex-col gap-1.5" role="group" aria-label="Timestamp warnings">
+      <div className="flex flex-col gap-1.5" role="group" aria-label="Times that may be wrong">
         {summary.kinds.map(({ kind, count }) => {
           const pressed = chosen.includes(kind);
           return (

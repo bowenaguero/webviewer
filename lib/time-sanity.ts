@@ -22,36 +22,36 @@ export const TIME_FLAG_KINDS = Object.keys(TIME_FLAG) as TimeFlagKind[];
 
 export const TIME_FLAG_INFO: Record<TimeFlagKind, { label: string; detail: string }> = {
   missing: {
-    label: 'No timestamp',
-    detail: 'The browser left the time empty or set it to zero, so there is no real time to show. The row sorts to the start.',
+    label: 'No time recorded',
+    detail: 'The browser saved no time for this row, so it is listed at the start.',
   },
   future: {
-    label: 'In the future',
-    detail: 'The time is more than a day after the moment this file was opened. A wrong clock or an edited record can do this.',
+    label: 'Time is in the future',
+    detail: 'This is dated more than a day after you opened the file. The computer clock may have been wrong, or the record was changed.',
   },
   early: {
-    label: 'Before the browser existed',
-    detail: 'The time is earlier than this browser could have written it.',
+    label: 'Older than the browser',
+    detail: 'This is dated before the browser existed, so the time is wrong or was changed.',
   },
   format: {
-    label: 'Odd timestamp format',
-    detail: 'Most records of this kind store time one way, and this one is stored another way. Edited rows often look like this.',
+    label: 'Time saved differently',
+    detail: 'Other rows like this one save their time one way, and this row saves it another way. That can mean the row was edited.',
   },
   server: {
-    label: 'Ahead of the visit time',
-    detail: 'A time inside the URL, set by the site, is more than an hour later than the recorded visit. The computer clock may have been set back, or the visit time was edited.',
+    label: 'Page time is after the visit',
+    detail: 'The web address holds a time set by the site that is over an hour later than the visit. The computer clock may have been set back, or the visit time was changed.',
   },
   backwards: {
-    label: 'Clock stepped back',
-    detail: 'Visits are numbered in the order the browser wrote them, and this one is more than a day older than the one before it. The clock was reset, or Sync or an import added older visits.',
+    label: 'Clock went backwards',
+    detail: 'The browser saved this visit after one that is more than a day newer. The clock may have been reset. Synced or imported visits can do this too.',
   },
   referrer: {
-    label: 'Before the page that led to it',
-    detail: 'The visit that opened this record happened later than the record itself.',
+    label: 'Earlier than the page that led here',
+    detail: 'The page that opened this one is dated later than this row, so one of the two times is wrong.',
   },
   download: {
     label: 'Finished before it started',
-    detail: 'The download is recorded as complete earlier than it began.',
+    detail: 'This download is recorded as complete before it began, so one of the two times is wrong.',
   },
 };
 

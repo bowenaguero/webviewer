@@ -3,7 +3,7 @@ import { timeFlagLabels } from '@/lib/time-sanity';
 
 export default function TimeFlagBadge({ flags }: { flags: number | undefined }) {
   if (!flags) return null;
-  const label = `Timestamp warning: ${timeFlagLabels(flags).join(', ')}`;
+  const label = `Time may be wrong: ${timeFlagLabels(flags).join(', ')}`;
   return (
     <span
       title={label}

@@ -17,12 +17,12 @@ const TimeWarningsButton = memo(function TimeWarningsButton({ variant }: { varia
     <button
       type="button"
       aria-pressed={pressed}
-      title={pressed ? 'Show every row again' : 'Show only rows with a timestamp worth a second look'}
+      title={pressed ? 'Show every row again' : 'Show only rows whose time may be wrong'}
       onClick={() => setOdd(pressed ? '' : 'any')}
       className={`${menuTriggerClass} ${variant === 'toolbar' ? 'max-md:hidden' : 'self-start md:hidden'} ${pressed ? 'bg-orange-300/10 text-orange-100' : 'text-orange-200'}`}
     >
       <ClockAlert className="size-4" aria-hidden="true" />
-      Timestamp warnings
+      Odd times
       <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-300/20 px-1.5 text-xs tabular-nums text-orange-50">
         {count}
       </span>
