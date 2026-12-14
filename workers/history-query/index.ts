@@ -20,6 +20,7 @@ import {
 } from '../../lib/history-index-query';
 import { buildIndexTimeline } from '../../lib/timeline';
 import { summarizeTimeFlags } from '../../lib/time-sanity';
+import { summarizeSources } from '../../lib/visit-source';
 
 type Summary = ReturnType<typeof summarizeIndex> & { stamp?: string };
 
@@ -172,6 +173,7 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
   if (criteria.mode === 'timechecks') {
     return { timeChecks: summarizeTimeFlags(index.columns.flags, index.columns.visitTime) };
   }
+  if (criteria.mode === 'sources') return { sources: summarizeSources(index.columns.source) };
   if (criteria.mode === 'marks') return { matched: matchedMarkKeys(index, criteria.marks || []) };
 
   const active = withSpan(criteria, summary.latest);

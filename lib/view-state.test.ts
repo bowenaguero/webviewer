@@ -10,6 +10,7 @@ describe('view state', () => {
       ioc: true,
       mark: 'tag:suspect',
       odd: 'future,early',
+      src: 'synced,imported',
       page: 3,
       per: 50,
       types: ['Download', 'Visit'],

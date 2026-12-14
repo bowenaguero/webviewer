@@ -1,5 +1,6 @@
 import { markRelatedFlags, rowTimeFlags } from './time-sanity';
 import type { EventType, LooseRow } from './types';
+import { sourceCode } from './visit-source';
 
 export const STAT_FIELDS = [
   'url_count',
@@ -41,6 +42,8 @@ export type IndexColumns = {
   browser: Uint8Array;
   entry: Uint32Array;
   flags: Uint8Array;
+  // Where the visit was made. See visit-source.
+  source: Uint8Array;
 } & Record<StatField, Uint32Array>;
 
 export interface HistoryIndex {
@@ -53,7 +56,7 @@ export type IndexRecord = { id: string } & Record<string, unknown>;
 
 type TypedArrayConstructor<T extends ArrayBufferView> = new (length: number) => T;
 
-const INDEX_VERSION = 2;
+const INDEX_VERSION = 3;
 const ENTRY_CHUNK = 20000;
 const ENTRY_FIELDS = [
   'url',
@@ -150,6 +153,7 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
   const browsers = growable(Uint8Array);
   const entryCodes = growable(Uint32Array);
   const flags = growable(Uint8Array);
+  const sources = growable(Uint8Array);
   // Kept only until finish(), which uses them to compare records with each other.
   const visitIds = growable(Uint32Array);
   const fromVisits = growable(Uint32Array);
@@ -176,6 +180,7 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
       ids.push(id);
       times.push(time);
       flags.push(rowTimeFlags(row, time, now));
+      sources.push(sourceCode(row.additionalFields?.visitSource));
       visitIds.push(positiveId(row.visitId));
       fromVisits.push(positiveId(row.fromVisit));
       // An unset time is a marker, not a format, so it takes no part in the format check.
@@ -211,6 +216,7 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
         browser: reorder(browserColumn, order),
         entry: reorder(entryCodes.finish(), order),
         flags: reorder(flagColumn, order),
+        source: reorder(sources.finish(), order),
       };
       for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
       return {
@@ -291,7 +297,7 @@ export function indexFromRecords(records: IndexRecord[]): HistoryIndex | null {
   const meta = byId.get('meta') as unknown as (IndexMeta & { entryChunks: number }) | undefined;
   if (!meta || meta.version !== INDEX_VERSION) return null;
   const columns: Record<string, unknown> = {};
-  for (const name of ['ids', 'visitTime', 'type', 'browser', 'entry', 'flags', ...STAT_FIELDS]) {
+  for (const name of ['ids', 'visitTime', 'type', 'browser', 'entry', 'flags', 'source', ...STAT_FIELDS]) {
     const record = byId.get(`col:${name}`);
     if (!record) return null;
     columns[name] = record.data;

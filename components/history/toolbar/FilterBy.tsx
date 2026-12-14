@@ -16,6 +16,8 @@ import type { ControlSize } from './Segmented';
 import NotesFilter from './NotesFilter';
 import SeenOnceSwitch from './SeenOnceSwitch';
 import { TimeChecksFilter } from '../timechecks';
+import VisitSourceFilter, { hasOtherSources } from './VisitSourceFilter';
+import { useVisitSources } from '@/hooks/useVisitSources';
 
 const SHEET_ID = 'mobile-filters';
 
@@ -31,6 +33,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function VisitSourceSection() {
+  const summary = useVisitSources();
+  if (!hasOtherSources(summary)) return null;
+  return (
+    <Section title="Visit source">
+      <VisitSourceFilter summary={summary} />
+    </Section>
+  );
+}
+
 function FilterBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
@@ -41,8 +53,10 @@ function FilterBadge({ count }: { count: number }) {
 }
 
 function useActiveFilterCount() {
-  const { filteredEventTypes, seen, mark, odd } = useHistoryFilters();
-  return (filteredEventTypes.value || []).length + (seen != null ? 1 : 0) + (mark ? 1 : 0) + (odd ? 1 : 0);
+  const { filteredEventTypes, seen, mark, odd, src } = useHistoryFilters();
+  return (
+    (filteredEventTypes.value || []).length + (seen != null ? 1 : 0) + (mark ? 1 : 0) + (odd ? 1 : 0) + (src ? 1 : 0)
+  );
 }
 
 const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'desktop' | 'mobile' | 'sheet' }) {
@@ -218,6 +232,7 @@ function FilterSections({
       <Section title="Notes">
         <NotesFilter size={size} />
       </Section>
+      <VisitSourceSection />
       <Section title="Timestamp warnings">
         <TimeChecksFilter />
       </Section>
