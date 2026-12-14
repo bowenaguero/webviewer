@@ -41,6 +41,7 @@
     "date-fns": "^4.1.0",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
+    "fflate": "^0.8.4",
     "geist": "^1.5.1",
     "lucide-react": "^0.562.0",
     "motion": "^15.0.1",

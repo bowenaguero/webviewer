@@ -35,7 +35,7 @@ test.describe('Chrome History Upload', () => {
     // Verify the upload icon or dropzone area exists
     const dropzone = page.locator('[class*="dropzone"], [class*="border-dashed"]');
     await expect(dropzone.first()).toBeVisible();
-    await expect(page.getByText('Drop a browser history file')).toBeVisible();
+    await expect(page.getByText('Drop a history file or profile folder')).toBeVisible();
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'GitHub' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Coffee' })).toBeVisible();
@@ -181,6 +181,7 @@ test.describe('Chrome History Upload', () => {
   test('loads the synthetic Chrome sample from the page', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Load a sample' }).click();
+    await page.getByRole('menuitem', { name: /Chrome history/ }).click();
     await expect(page.getByText('chrome-history.db')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Chrome' })).toBeVisible();
     await expect(page.getByText('records')).toBeVisible();
@@ -294,10 +295,10 @@ test.describe('Chrome History Upload', () => {
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
       await expect(page.getByText('Save cancelled.')).toBeVisible();
-      await expect(page.getByText('Drop a browser history file')).toBeVisible();
+      await expect(page.getByText('Drop a history file or profile folder')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Load a sample' })).toBeVisible();
       await page.reload();
-      await expect(page.getByText('Drop a browser history file')).toBeVisible();
+      await expect(page.getByText('Drop a history file or profile folder')).toBeVisible();
       await expect(page.getByText(/didn.t finish/)).toHaveCount(0);
     });
   });
@@ -355,7 +356,7 @@ test.describe('Chrome History Upload', () => {
       element.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: data }));
     });
     await expect(zone).toHaveAttribute('data-drag-active', 'true');
-    await expect(page.getByText('Release to read this file')).toBeVisible();
+    await expect(page.getByText('Release to read this')).toBeVisible();
   });
 
   test('opens Help from the question mark key', async ({ page }) => {

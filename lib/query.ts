@@ -25,7 +25,7 @@ const FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer):(?:"([^
 export const SEARCH_TAGS: { tag: string; description: string; example: string }[] = [
   { tag: 'host:', description: 'Site name, matched from the start.', example: 'host:example.com' },
   { tag: 'ext:', description: 'The download extension.', example: 'ext:zip' },
-  { tag: 'type:', description: 'Visit, Download, Bookmark, Keyword, Autofill, Login, Cookie, Form, or Extension.', example: 'type:Download' },
+  { tag: 'type:', description: 'Visit, Download, Bookmark, Keyword, Autofill, Login, Cookie, Form, Extension, or Setting.', example: 'type:Download' },
   { tag: 'title:', description: 'The page title or download name.', example: 'title:invoice' },
   { tag: 'url:', description: 'Any part of the address.', example: 'url:login' },
   { tag: 'apex:', description: 'The registered domain, matched from the start.', example: 'apex:example.com' },
