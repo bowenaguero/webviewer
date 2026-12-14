@@ -55,6 +55,41 @@ test.describe('Notes and tags', () => {
     expect(text).toContain('## suspect (1)');
     expect(text).toContain('> Looks like the dropper');
   });
+
+  test('puts notes, tags and chains in every export format', async ({ page }) => {
+    await annotateFirstRow(page);
+    const fs = await import('fs/promises');
+    const save = async (label: string) => {
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('button', { name: /^Export \d+ results?$/ }).click();
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: label }).click();
+      const file = await download;
+      return fs.readFile((await file.path()) as string);
+    };
+
+    const csv = (await save('CSV')).toString('utf8');
+    expect(csv.split('\n')[0]).toBe('time,type,url,title,host,apex,referrer,fileName,filePath,browser,flags,pinned,tags,note,chain');
+    expect(csv).toContain(',yes,suspect,Looks like the dropper,');
+
+    const json = JSON.parse((await save('JSON')).toString('utf8'));
+    const noted = json.find((record: { note: string }) => record.note);
+    expect(noted).toMatchObject({ pinned: true, tags: ['suspect'], note: 'Looks like the dropper' });
+    expect(json.some((record: { chain: string[] }) => record.chain.length > 1)).toBe(true);
+
+    const xlsx = await save('XLSX');
+    expect(xlsx.subarray(0, 2).toString()).toBe('PK');
+
+    const sqlite = await save('SQLite');
+    expect(sqlite.subarray(0, 15).toString()).toBe('SQLite format 3');
+    const count = await page.evaluate(async (bytes) => {
+      const init = (window as unknown as { initSqlJs?: (o: object) => Promise<{ Database: new (b: Uint8Array) => { exec(q: string): { values: number[][] }[] } }> }).initSqlJs!;
+      const SQL = await init({ locateFile: () => '/sql-wasm.wasm' });
+      const db = new SQL.Database(new Uint8Array(bytes));
+      return db.exec("SELECT COUNT(*) FROM history WHERE pinned = 1 AND tags = 'suspect' AND note <> ''")[0].values[0][0];
+    }, [...sqlite]);
+    expect(count).toBe(1);
+  });
 });
 
 async function openSaveDialog(page: Page) {

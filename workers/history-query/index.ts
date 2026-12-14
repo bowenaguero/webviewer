@@ -189,9 +189,15 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
   const toIds = (picked: number[]) => picked.map((position) => index.columns.ids[position]);
 
   if (criteria.mode === 'all') {
-    const ids = toIds(pickPositions(positions, active, ALL_ROWS_CAP));
+    const pickedAll = pickPositions(positions, active, ALL_ROWS_CAP);
+    const rows = (await readAllRows(db, toIds(pickedAll))) as (HistoryRow | undefined)[];
+    pickedAll.forEach((position, at) => {
+      const flags = index.columns.flags[position];
+      const row = rows[at];
+      if (flags && row) row.timeFlags = flags;
+    });
     return {
-      rows: await readAllRows(db, ids),
+      rows,
       total: positions.length,
       truncated: positions.length > ALL_ROWS_CAP,
     };
