@@ -172,9 +172,28 @@
     cache.set(item, term);
     return term;
   }
+  function queryParams(url) {
+    const parsed = parseWebUrl(url);
+    if (!parsed) return [];
+    const pairs = [];
+    parsed.searchParams.forEach((value, name) => pairs.push([name, value]));
+    if (/^#!?\??[^=/]+=/.test(parsed.hash)) fragmentParams(parsed).forEach((value, name) => pairs.push([name, value]));
+    return pairs;
+  }
+  var EARLIEST_MS = Date.UTC(2e3, 0, 1);
+  var LATEST_MS = Date.UTC(2100, 0, 1);
+  var paramText = /* @__PURE__ */ new WeakMap();
+  function paramsTextOf(item) {
+    if (!item) return "";
+    const hit = paramText.get(item);
+    if (hit !== void 0) return hit;
+    const text = queryParams(item.url).map(([name, value]) => `${name}=${value}`).join("\n");
+    paramText.set(item, text);
+    return text;
+  }
 
   // lib/query.ts
-  var FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer|search):(?:"([^"]*)"|(\\S+))';
+  var FIELD_SOURCE = '(-?)(domain|host|apex|url|title|type|ext|referrer|search|param):(?:"([^"]*)"|(\\S+))';
   function parseQuery(input) {
     const source = String(input || "");
     const clauses = [];
@@ -211,6 +230,7 @@
     if (field === "referrer") return item.referrer || item.additionalFields?.referrer || "";
     if (field === "url") return item.url || "";
     if (field === "search") return searchTermOf(item);
+    if (field === "param") return paramsTextOf(item);
     return "";
   }
   function matchesValue(haystack, needle, { regex = false, exact = false, prefix = false } = {}) {
@@ -459,6 +479,36 @@
     };
   }
 
+  // lib/visit-source.ts
+  var SOURCE_KINDS = ["device", "synced", "extension", "imported"];
+  function sourceKindOf(source) {
+    if (typeof source !== "string" || !source) return null;
+    if (source === "This device") return "device";
+    if (source === "Synced") return "synced";
+    if (source === "Extension") return "extension";
+    if (source.startsWith("Imported")) return "imported";
+    return null;
+  }
+  function sourceCode(source) {
+    const kind = sourceKindOf(source);
+    return kind ? SOURCE_KINDS.indexOf(kind) + 1 : 0;
+  }
+  function sourceMask(kinds) {
+    let mask = 0;
+    for (const kind of kinds) {
+      const at = SOURCE_KINDS.indexOf(kind);
+      if (at >= 0) mask |= 1 << at + 1;
+    }
+    return mask;
+  }
+  function summarizeSources(column) {
+    const counts = new Uint32Array(SOURCE_KINDS.length + 1);
+    for (let i = 0; i < column.length; i += 1) counts[column[i]] += 1;
+    return {
+      kinds: SOURCE_KINDS.flatMap((kind, at) => counts[at + 1] ? [{ kind, count: counts[at + 1] }] : [])
+    };
+  }
+
   // lib/history-index.ts
   var STAT_FIELDS = [
     "url_count",
@@ -468,7 +518,7 @@
     "apex_domain_unique_urls",
     "apex_domain_unique_subdomains"
   ];
-  var INDEX_VERSION = 2;
+  var INDEX_VERSION = 3;
   var ENTRY_CHUNK = 2e4;
   var ENTRY_FIELDS = [
     "url",
@@ -555,6 +605,7 @@
     const browsers = growable(Uint8Array);
     const entryCodes = growable(Uint32Array);
     const flags = growable(Uint8Array);
+    const sources = growable(Uint8Array);
     const visitIds = growable(Uint32Array);
     const fromVisits = growable(Uint32Array);
     const formats = growable(Uint8Array);
@@ -579,6 +630,7 @@
         ids.push(id);
         times.push(time);
         flags.push(rowTimeFlags(row, time, now));
+        sources.push(sourceCode(row.additionalFields?.visitSource));
         visitIds.push(positiveId(row.visitId));
         fromVisits.push(positiveId(row.fromVisit));
         formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);
@@ -612,7 +664,8 @@
           type: reorder(typeColumn, order),
           browser: reorder(browserColumn, order),
           entry: reorder(entryCodes.finish(), order),
-          flags: reorder(flagColumn, order)
+          flags: reorder(flagColumn, order),
+          source: reorder(sources.finish(), order)
         };
         for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
         return {
@@ -642,7 +695,7 @@
     const meta = byId.get("meta");
     if (!meta || meta.version !== INDEX_VERSION) return null;
     const columns = {};
-    for (const name of ["ids", "visitTime", "type", "browser", "entry", "flags", ...STAT_FIELDS]) {
+    for (const name of ["ids", "visitTime", "type", "browser", "entry", "flags", "source", ...STAT_FIELDS]) {
       const record = byId.get(`col:${name}`);
       if (!record) return null;
       columns[name] = record.data;
@@ -750,8 +803,9 @@
     return [...found];
   }
   function matchPositions(index, criteria, flags) {
-    const { visitTime, type, entry, flags: timeFlags } = index.columns;
+    const { visitTime, type, entry, flags: timeFlags, source } = index.columns;
     const oddMask = criteria.odd ? maskForKinds(criteria.odd.split(",")) : 0;
+    const sourceBits = criteria.src ? sourceMask(criteria.src.split(",")) : 0;
     let low = 0;
     let high = index.meta.count;
     if (criteria.start != null && criteria.end != null) {
@@ -769,6 +823,7 @@
       if (mask && !mask[type[i]]) continue;
       if (flags && !flags[entry[i]]) continue;
       if (oddMask && !(timeFlags[i] & oddMask)) continue;
+      if (sourceBits && !(sourceBits & 1 << source[i])) continue;
       if (marked && !marked.has(i)) continue;
       if (maxSeen != null && seenValues[i] > maxSeen) continue;
       let inRange = true;
@@ -1025,6 +1080,7 @@
     if (criteria.mode === "timechecks") {
       return { timeChecks: summarizeTimeFlags(index.columns.flags, index.columns.visitTime) };
     }
+    if (criteria.mode === "sources") return { sources: summarizeSources(index.columns.source) };
     if (criteria.mode === "marks") return { matched: matchedMarkKeys(index, criteria.marks || []) };
     const active = withSpan(criteria, summary.latest);
     active.iocMatcher = await iocMatcherFor(db, criteria.ioc);

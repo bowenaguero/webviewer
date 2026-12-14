@@ -10,6 +10,7 @@ import { CELL_CHARS, clip } from '@/lib/clip';
 import { clauseLabel, parseQuery, removeClause } from '@/lib/query';
 import { formatWindow } from '@/lib/timeline';
 import { TIME_FLAG_INFO, type TimeFlagKind } from '@/lib/time-sanity';
+import { SOURCE_LABELS, type SourceKind } from '@/lib/visit-source';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { X } from 'lucide-react';
 
@@ -42,6 +43,8 @@ export default function FilterChips() {
     setMark,
     odd,
     setOdd,
+    src,
+    setSrc,
     timeWindow,
     setDateBounds,
     timeZone,
@@ -51,7 +54,7 @@ export default function FilterChips() {
   const [parent] = useAutoAnimate({ duration: 180, easing: 'ease-out' });
   const clauses = parseQuery(search).clauses;
   const showIoc = iocOnly && iocTotal > 0;
-  if (!clauses.length && !showIoc && !timeWindow && !mark && (!odd || odd === 'any')) return null;
+  if (!clauses.length && !showIoc && !timeWindow && !mark && (!odd || odd === 'any') && !src) return null;
 
   return (
     <div
@@ -74,6 +77,12 @@ export default function FilterChips() {
         <Chip
           label={odd.split(',').map((kind) => TIME_FLAG_INFO[kind as TimeFlagKind].label).join(', ')}
           onRemove={() => setOdd('')}
+        />
+      )}
+      {src && (
+        <Chip
+          label={`Visit source: ${src.split(',').map((kind) => SOURCE_LABELS[kind as SourceKind]).join(', ')}`}
+          onRemove={() => setSrc('')}
         />
       )}
       {clauses.map((clause, index) => (

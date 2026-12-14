@@ -10629,6 +10629,8 @@
     if (!GENERIC_PATH.test(parsed.pathname)) return "";
     return firstParam(parsed.searchParams, GENERIC_PARAMS);
   }
+  var EARLIEST_MS = Date.UTC(2e3, 0, 1);
+  var LATEST_MS = Date.UTC(2100, 0, 1);
 
   // lib/browser-parser/collect.ts
   function* stepRows(sqlDb, query, fallback) {
@@ -11176,6 +11178,21 @@
     markFormats(columns, browsers, types);
   }
 
+  // lib/visit-source.ts
+  var SOURCE_KINDS = ["device", "synced", "extension", "imported"];
+  function sourceKindOf(source) {
+    if (typeof source !== "string" || !source) return null;
+    if (source === "This device") return "device";
+    if (source === "Synced") return "synced";
+    if (source === "Extension") return "extension";
+    if (source.startsWith("Imported")) return "imported";
+    return null;
+  }
+  function sourceCode(source) {
+    const kind = sourceKindOf(source);
+    return kind ? SOURCE_KINDS.indexOf(kind) + 1 : 0;
+  }
+
   // lib/history-index.ts
   var STAT_FIELDS = [
     "url_count",
@@ -11185,7 +11202,7 @@
     "apex_domain_unique_urls",
     "apex_domain_unique_subdomains"
   ];
-  var INDEX_VERSION = 2;
+  var INDEX_VERSION = 3;
   var ENTRY_FIELDS = [
     "url",
     "title",
@@ -11271,6 +11288,7 @@
     const browsers = growable(Uint8Array);
     const entryCodes = growable(Uint32Array);
     const flags = growable(Uint8Array);
+    const sources = growable(Uint8Array);
     const visitIds = growable(Uint32Array);
     const fromVisits = growable(Uint32Array);
     const formats = growable(Uint8Array);
@@ -11295,6 +11313,7 @@
         ids.push(id);
         times.push(time);
         flags.push(rowTimeFlags(row, time, now));
+        sources.push(sourceCode(row.additionalFields?.visitSource));
         visitIds.push(positiveId(row.visitId));
         fromVisits.push(positiveId(row.fromVisit));
         formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);
@@ -11328,7 +11347,8 @@
           type: reorder(typeColumn, order),
           browser: reorder(browserColumn, order),
           entry: reorder(entryCodes.finish(), order),
-          flags: reorder(flagColumn, order)
+          flags: reorder(flagColumn, order),
+          source: reorder(sources.finish(), order)
         };
         for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
         return {

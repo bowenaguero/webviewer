@@ -1,4 +1,7 @@
 import type { EventType, HistoryRow } from './types';
+import { sourceDetail } from './visit-source';
+
+export { THIS_DEVICE_NOTE } from './visit-source';
 
 interface ArtifactField {
   key: string;
@@ -127,22 +130,6 @@ export interface VisitSourceTag {
   title: string;
   // What the source means, for the note in the expanded row.
   detail: string;
-}
-
-export const THIS_DEVICE_NOTE = 'Visits made on this device have no tag.';
-
-function sourceDetail(source: string) {
-  if (source === 'Synced') {
-    return 'Copied from another device signed in to the same account. It was not browsed on this computer, so the time is from that device.';
-  }
-  if (source === 'Extension') {
-    return 'Added to the history by a browser extension, so the page may not have been opened by the person.';
-  }
-  if (source.startsWith('Imported')) {
-    const from = source.replace('Imported from ', '');
-    return `Brought in when history was imported from ${from}. It was browsed there, not in this browser.`;
-  }
-  return 'The browser recorded a source for this visit that is not one of the known kinds.';
 }
 
 // A visit made on this device needs no tag. Anything else says where it came from, which

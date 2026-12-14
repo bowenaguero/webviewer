@@ -28,6 +28,8 @@ export interface Criteria {
   marks?: string[] | null;
   // Timestamp check kinds to show, as view-state ids. Empty or missing shows every row.
   odd?: string | null;
+  // Visit source kinds to show, as view-state ids. Empty or missing shows every row.
+  src?: string | null;
   iocMatcher?: IocMatcher | null;
   parsed?: ParsedQuery;
   _regex?: RegExp | null;
