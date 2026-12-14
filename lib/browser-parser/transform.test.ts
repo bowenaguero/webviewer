@@ -10,6 +10,25 @@ describe('transformRow', () => {
     expect(parse(columns, ['https://example.com/a.zip', 1000000000000, 'Download', '']).fileHash).toBeUndefined();
   });
 
+  it('records which epoch the raw time was stored in', () => {
+    const columns = ['url', 'lastVisitTime', 'eventType'];
+    const format = (time: unknown) => parse(columns, ['https://example.com', time, 'Visit']).timeFormat;
+    expect(format(13350000000000000)).toBe(1);
+    expect(format(1700000000000000)).toBe(2);
+    expect(format(720000000)).toBe(3);
+    expect(format(1700000000)).toBe(4);
+    expect(format(null)).toBeUndefined();
+    // Zero and all ones are Chromium's "never set" markers, not dates.
+    expect(format(0)).toBe(5);
+    expect(format(18446744073709551615)).toBe(5);
+  });
+
+  it('turns an unset time into 0 instead of a made-up date', () => {
+    const columns = ['url', 'lastVisitTime', 'eventType'];
+    expect(parse(columns, ['https://example.com', 0, 'Visit']).visitTime).toBe(0);
+    expect(parse(columns, ['https://example.com', 18446744073709551615, 'Visit']).visitTime).toBe(0);
+  });
+
   describe('URL and domain processing', () => {
     it('extracts domain from valid URL', () => {
       const row = parse(

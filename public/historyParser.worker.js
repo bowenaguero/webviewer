@@ -190,6 +190,7 @@
       downloads: `
       SELECT
         downloads.start_time as lastVisitTime,
+        ${chromeTime("downloads.end_time")} AS endTime,
         downloads.target_path as filePath,
         downloads.target_path as eventEntity,
         COALESCE(
@@ -10377,20 +10378,32 @@
     const parts = domain.split(".");
     return parts.length <= 2 ? domain : parts.slice(-2).join(".");
   };
+  var TIME_FORMAT = { chrome: 1, firefox: 2, safari: 3, other: 4, unset: 5 };
+  var UNSET_ALL_ONES = 18e18;
+  var timestampFormat = (timestamp) => {
+    if (typeof timestamp !== "number") return 0;
+    if (timestamp === 0 || timestamp >= UNSET_ALL_ONES) return TIME_FORMAT.unset;
+    if (timestamp > CHROME_EPOCH_OFFSET) return TIME_FORMAT.chrome;
+    if (timestamp > 1e12) return TIME_FORMAT.firefox;
+    if (timestamp < 1e9) return TIME_FORMAT.safari;
+    return TIME_FORMAT.other;
+  };
   var processVisitTimestamp = (timestamp) => {
     if (typeof timestamp !== "number") {
       return timestamp;
     }
-    if (timestamp > CHROME_EPOCH_OFFSET) {
-      return (timestamp - CHROME_EPOCH_OFFSET) / 1e3;
+    switch (timestampFormat(timestamp)) {
+      case TIME_FORMAT.chrome:
+        return (timestamp - CHROME_EPOCH_OFFSET) / 1e3;
+      case TIME_FORMAT.firefox:
+        return timestamp / FIREFOX_PRECISION_DIVISOR;
+      case TIME_FORMAT.safari:
+        return (timestamp + SAFARI_EPOCH_OFFSET) * 1e3;
+      case TIME_FORMAT.unset:
+        return 0;
+      default:
+        return timestamp;
     }
-    if (timestamp > 1e12) {
-      return timestamp / FIREFOX_PRECISION_DIVISOR;
-    }
-    if (timestamp < 1e9) {
-      return (timestamp + SAFARI_EPOCH_OFFSET) * 1e3;
-    }
-    return timestamp;
   };
   var fileNameFromPath = (filePath) => {
     if (!filePath) return "";
@@ -10422,6 +10435,8 @@
         }
       } else if (column === "lastVisitTime") {
         historyObject.visitTime = processVisitTimestamp(value);
+        const format = timestampFormat(value);
+        if (format) historyObject.timeFormat = format;
       } else if (column === "referrer") {
         if (value) historyObject.referrer = value;
         return;
@@ -10522,6 +10537,59 @@
     return detectChromiumBrowser(urls);
   }
 
+  // lib/search-terms.ts
+  var ENGINES = [
+    { host: /(^|\.)google\.[a-z.]+$/, params: ["q"], path: /^\/(search|webhp|images|maps)?\/?$/ },
+    { host: /(^|\.)bing\.com$/, params: ["q"], path: /^\/(search|images|videos|news|maps)/ },
+    { host: /(^|\.)duckduckgo\.com$/, params: ["q"] },
+    { host: /(^|\.)search\.yahoo\.com$/, params: ["p", "q"] },
+    { host: /(^|\.)yandex\.[a-z.]+$/, params: ["text"] },
+    { host: /(^|\.)baidu\.com$/, params: ["wd", "word"] },
+    { host: /(^|\.)ecosia\.org$/, params: ["q"] },
+    { host: /(^|\.)brave\.com$/, params: ["q"] },
+    { host: /(^|\.)startpage\.com$/, params: ["query", "q"] },
+    { host: /(^|\.)qwant\.com$/, params: ["q"] },
+    { host: /(^|\.)(youtube|github|reddit|amazon|ebay|wikipedia)\.[a-z.]+$/, params: ["search_query", "q", "k", "_nkw", "search"] }
+  ];
+  var GENERIC_PATH = /(^|[/._-])(search|results?|find|query)([/._-]|$)/i;
+  var GENERIC_PARAMS = ["q", "query", "search", "search_query", "keyword", "keywords", "term", "s"];
+  var MAX_TERM = 300;
+  function clean(value) {
+    const text2 = (value || "").replace(/\s+/g, " ").trim();
+    return text2 ? text2.slice(0, MAX_TERM) : "";
+  }
+  function firstParam(params, names) {
+    for (const name of names) {
+      const value = clean(params.get(name));
+      if (value) return value;
+    }
+    return "";
+  }
+  function parseWebUrl(url) {
+    if (!url || url.length < 8 || !url.includes("?") && !url.includes("#")) return null;
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  function fragmentParams(parsed) {
+    return new URLSearchParams(parsed.hash.replace(/^#!?\??/, ""));
+  }
+  function searchTermFromUrl(url) {
+    const parsed = parseWebUrl(url);
+    if (!parsed) return "";
+    const host = parsed.hostname.toLowerCase();
+    const engine = ENGINES.find((item) => item.host.test(host));
+    if (engine) {
+      if (engine.path && !engine.path.test(parsed.pathname)) return "";
+      return firstParam(parsed.searchParams, engine.params) || firstParam(fragmentParams(parsed), engine.params);
+    }
+    if (!GENERIC_PATH.test(parsed.pathname)) return "";
+    return firstParam(parsed.searchParams, GENERIC_PARAMS);
+  }
+
   // lib/browser-parser/collect.ts
   function* stepRows(sqlDb, query) {
     const statement = sqlDb.prepare(query);
@@ -10536,6 +10604,7 @@
     const detected = detectChromiumBrowserFromDatabase(sqlDb);
     const chromiumBrowser2 = detected === "Chromium" && options.browser ? options.browser : detected;
     const cache = createTransformCache();
+    const searchVisits = /* @__PURE__ */ new Set();
     for (const [browserKey, queries] of Object.entries(BROWSER_QUERIES)) {
       for (const query of Object.values(queries)) {
         try {
@@ -10543,6 +10612,13 @@
             const transformed = transformRow(values, columns, { psl: na, cache });
             if (browserKey === "chrome") {
               transformed.browser = chromiumBrowser2;
+            }
+            if (transformed.eventType === "Visit" && searchTermFromUrl(transformed.url)) {
+              transformed.eventType = "Search";
+              searchVisits.add(`${transformed.visitTime}|${transformed.url}`);
+            } else if (transformed.eventType === "Keyword") {
+              if (searchVisits.has(`${transformed.visitTime}|${transformed.url}`)) continue;
+              transformed.eventType = "Search";
             }
             yield transformed;
           }
@@ -10665,9 +10741,207 @@
   function extensionRows(data, options = {}) {
     return valueRows(data, options.browser).map((values) => {
       const row = transformRow(values, COLUMNS, options);
-      if (!values[0]) row.visitTime = 0;
+      if (!values[0]) {
+        row.visitTime = 0;
+        delete row.timeFormat;
+      }
       return row;
     });
+  }
+
+  // lib/browser-parser/bookmarks.ts
+  var COLUMNS2 = [
+    "lastVisitTime",
+    "url",
+    "title",
+    "eventEntity",
+    "eventEntityType",
+    "eventType",
+    "browser",
+    "folder"
+  ];
+  var ROOT_LABELS = {
+    bookmark_bar: "Bookmarks bar",
+    other: "Other bookmarks",
+    synced: "Mobile bookmarks"
+  };
+  var MAX_DEPTH = 40;
+  function isBookmarksJson(data) {
+    return Boolean(data && typeof data.roots === "object" && data.roots && "bookmark_bar" in data.roots);
+  }
+  var chromeMicrosToMs = (micros3) => (micros3 - CHROME_EPOCH_OFFSET) / 1e3;
+  function micros(value) {
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : 0;
+  }
+  function* walk(node, trail, depth) {
+    if (!node || typeof node !== "object" || depth > MAX_DEPTH) return;
+    if (node.type === "url" || node.url && !node.children) {
+      yield [node, trail.join(" / ")];
+      return;
+    }
+    const next = node.name ? [...trail, node.name] : trail;
+    for (const child of node.children ?? []) yield* walk(child, next, depth + 1);
+  }
+  function bookmarkRows(data, options = {}) {
+    const cache = createTransformCache();
+    const rows = [];
+    for (const [key, root] of Object.entries(data.roots ?? {})) {
+      if (!root || typeof root !== "object") continue;
+      const label = ROOT_LABELS[key] || root.name || key;
+      for (const [node, folder] of walk({ ...root, name: label }, [], 0)) {
+        if (!node.url) continue;
+        const added = micros(node.date_added);
+        const used = micros(node.date_last_used);
+        const row = transformRow(
+          [
+            added,
+            node.url,
+            node.name || node.url,
+            node.name || node.url,
+            "Bookmark Name",
+            "Bookmark",
+            options.browser || "Chromium",
+            folder
+          ],
+          COLUMNS2,
+          { psl: na, cache }
+        );
+        if (!added) row.visitTime = 0;
+        if (used) row.additionalFields.lastUsed = new Date(chromeMicrosToMs(used)).toISOString().slice(0, 19).replace("T", " ");
+        rows.push(row);
+      }
+    }
+    return rows;
+  }
+
+  // lib/browser-parser/preferences.ts
+  var COLUMNS3 = ["lastVisitTime", "url", "title", "eventEntity", "eventEntityType", "eventType", "browser", "contentType", "state"];
+  var COLUMNS_NO_URL = COLUMNS3.filter((column) => column !== "url");
+  var PERMISSION_LABELS = {
+    notifications: "Notifications",
+    geolocation: "Location",
+    media_stream_camera: "Camera",
+    media_stream_mic: "Microphone",
+    clipboard: "Clipboard",
+    popups: "Pop-ups",
+    automatic_downloads: "Automatic downloads",
+    midi_sysex: "MIDI devices",
+    usb_guard: "USB devices",
+    serial_guard: "Serial ports",
+    sound: "Sound",
+    javascript: "JavaScript",
+    images: "Images",
+    cookies: "Cookies",
+    ads: "Ads",
+    background_sync: "Background sync",
+    payment_handler: "Payment handlers",
+    protocol_handlers: "Protocol handlers"
+  };
+  var SETTING_STATES = { 1: "Allowed", 2: "Blocked", 3: "Ask" };
+  var MAX_PERMISSION_ROWS = 2e4;
+  var isDict = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  var text = (value) => typeof value === "string" && value.trim() ? value.trim() : "";
+  var micros2 = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : 0;
+  };
+  function isPreferencesJson(data) {
+    if (!isDict(data)) return false;
+    return isDict(data.profile) || isDict(data.browser) || isDict(data.default_search_provider_data) || Array.isArray(data.account_info);
+  }
+  function preferencesInfo(data) {
+    const info = {};
+    const version = text(data.extensions?.last_chromium_version);
+    if (version) info.version = version;
+    const name = text(data.profile?.name);
+    if (name) info.profileName = name;
+    const accounts = (Array.isArray(data.account_info) ? data.account_info : []).map((account) => text(isDict(account) ? account.email : "")).filter(Boolean);
+    if (accounts.length) info.accounts = [...new Set(accounts)];
+    const engine = text(isDict(data.default_search_provider_data?.template_url_data) ? data.default_search_provider_data.template_url_data.short_name : "");
+    if (engine) info.searchEngine = engine;
+    const downloadDir = text(data.download?.default_directory);
+    if (downloadDir) info.downloadDir = downloadDir;
+    const cleared = micros2(data.browser?.last_clear_browsing_data_time);
+    if (cleared) info.lastCleared = chromeMicrosToMs(cleared);
+    return info;
+  }
+  function siteOf(pattern) {
+    const primary = pattern.split(",")[0] || "";
+    const match = primary.match(/^(https?):\/\/([^/:]+)(?::(\d+))?/i);
+    if (!match) return { label: primary.replace(/^\[\*\.\]/, "*."), url: void 0 };
+    const [, scheme, host, port] = match;
+    const defaultPort = scheme.toLowerCase() === "https" ? "443" : "80";
+    const suffix = port && port !== defaultPort ? `:${port}` : "";
+    const url = `${scheme.toLowerCase()}://${host}${suffix}/`;
+    return { label: url, url };
+  }
+  function* exceptions(data) {
+    const groups = data.profile?.content_settings?.exceptions;
+    if (!isDict(groups)) return;
+    for (const [type, entries] of Object.entries(groups)) {
+      if (!isDict(entries)) continue;
+      for (const [pattern, entry] of Object.entries(entries)) {
+        if (!isDict(entry)) continue;
+        const modified = micros2(entry.last_modified);
+        const state = typeof entry.setting === "number" ? entry.setting : void 0;
+        if (!modified || state == null) continue;
+        yield { type, pattern, modified, state };
+      }
+    }
+  }
+  function preferencesRows(data, options = {}) {
+    const browser = options.browser || "Chromium";
+    const rows = [];
+    const cleared = micros2(data.browser?.last_clear_browsing_data_time);
+    if (cleared) {
+      rows.push(
+        transformRow(
+          [cleared, "Browsing data cleared", "Browsing data cleared", "Event", "Setting", browser, "Browsing data", "Cleared"],
+          COLUMNS_NO_URL
+        )
+      );
+    }
+    let count = 0;
+    for (const { type, pattern, modified, state } of exceptions(data)) {
+      if (count >= MAX_PERMISSION_ROWS) break;
+      count += 1;
+      const site = siteOf(pattern);
+      const permission = PERMISSION_LABELS[type] || type.replace(/_/g, " ");
+      const stateLabel = SETTING_STATES[state] || `Setting ${state}`;
+      const title = `${permission}: ${stateLabel}`;
+      const values = [modified, site.url, title, site.label, "Site", "Setting", browser, permission, stateLabel];
+      rows.push(site.url ? transformRow(values, COLUMNS3) : transformRow([modified, title, site.label, "Site", "Setting", browser, permission, stateLabel], COLUMNS_NO_URL));
+    }
+    return rows;
+  }
+
+  // lib/browser-parser/json-sources.ts
+  function readJsonSource(data, options = {}) {
+    const value = data;
+    const rows = [];
+    let info = {};
+    if (isBookmarksJson(value)) rows.push(...bookmarkRows(value, options));
+    if (isExtensionJson(value)) rows.push(...extensionRows(value, options));
+    if (isPreferencesJson(value)) {
+      rows.push(...preferencesRows(value, options));
+      info = preferencesInfo(value);
+    }
+    const created = Number(value.created);
+    if (!rows.length && Number.isFinite(created) && created > 1e11) info = { ...info, created };
+    return { rows, info };
+  }
+  function readTextInfo(name, text2) {
+    const lower = name.toLowerCase();
+    if (lower === "last version") {
+      const version = text2.trim().split(/\s+/)[0];
+      return /^\d+(\.\d+)+$/.test(version) ? { version } : {};
+    }
+    if (lower === "compatibility.ini") {
+      const match = text2.match(/^LastVersion=(\d+(?:\.\d+)*)/m);
+      return match ? { version: match[1] } : {};
+    }
+    return {};
   }
 
   // lib/browser-parser/estimate.ts
@@ -10702,12 +10976,156 @@
     return Math.max(total, 1);
   }
 
+  // lib/profile/info.ts
+  var SCALAR_KEYS = ["version", "profileName", "searchEngine", "downloadDir", "created", "lastCleared", "folder"];
+  function mergeProfileInfo(base, next) {
+    const merged = { ...base || {} };
+    for (const key of SCALAR_KEYS) {
+      const value = next?.[key];
+      if (merged[key] == null && value != null) merged[key] = value;
+    }
+    const accounts = [.../* @__PURE__ */ new Set([...base?.accounts ?? [], ...next?.accounts ?? []])];
+    if (accounts.length) merged.accounts = accounts;
+    return merged;
+  }
+
   // lib/sqlite.ts
   var SQLITE_MAGIC = "SQLite format 3";
   function isSqliteHeader(bytes) {
     const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     const header = new TextDecoder().decode(view.slice(0, SQLITE_MAGIC.length));
     return header === SQLITE_MAGIC;
+  }
+
+  // lib/time-sanity.ts
+  var TIME_FLAG = {
+    missing: 64,
+    future: 1,
+    early: 2,
+    format: 32,
+    server: 128,
+    backwards: 16,
+    referrer: 4,
+    download: 8
+  };
+  var TIME_FLAG_KINDS = Object.keys(TIME_FLAG);
+  var FUTURE_SLACK_MS = 24 * 60 * 60 * 1e3;
+  var BACKWARD_JUMP_MS = 24 * 60 * 60 * 1e3;
+  var ORDER_SLACK_MS = 1e3;
+  var SERVER_AHEAD_MS = 60 * 60 * 1e3;
+  var GOOGLE_SITE_TIME = /google\..*&n=(\d{13})(?!\d)/;
+  var UNSET_FORMAT = 5;
+  var LAUNCH_MS = {
+    chromium: Date.UTC(2008, 8, 2),
+    firefox: Date.UTC(2007, 10, 19),
+    safari: Date.UTC(2003, 0, 7)
+  };
+  var FALLBACK_LAUNCH_MS = Date.UTC(1993, 0, 1);
+  var launchCache = /* @__PURE__ */ new Map();
+  function browserLaunch(browser) {
+    const key = (browser || "").toLowerCase();
+    let launch = launchCache.get(key);
+    if (launch === void 0) {
+      if (key.startsWith("firefox")) launch = LAUNCH_MS.firefox;
+      else if (key.startsWith("safari")) launch = LAUNCH_MS.safari;
+      else if (/^(chrom|edge|brave|opera|vivaldi)/.test(key)) launch = LAUNCH_MS.chromium;
+      else launch = FALLBACK_LAUNCH_MS;
+      launchCache.set(key, launch);
+    }
+    return launch;
+  }
+  function parseUtc(text2) {
+    if (typeof text2 !== "string" || !text2) return NaN;
+    return Date.parse(`${text2.replace(" ", "T")}Z`);
+  }
+  function rowTimeFlags(row, time, now) {
+    if (row.timeFormat === UNSET_FORMAT || time === 0 && row.eventType !== "Extension") {
+      return TIME_FLAG.missing;
+    }
+    let flags = 0;
+    if (time > now + FUTURE_SLACK_MS) flags |= TIME_FLAG.future;
+    if (time < browserLaunch(row.browser) && time !== 0) flags |= TIME_FLAG.early;
+    if (row.eventType === "Download") {
+      const end = parseUtc(row.additionalFields?.endTime);
+      if (Number.isFinite(end) && end < Math.floor(time / 1e3) * 1e3) flags |= TIME_FLAG.download;
+    }
+    if (row.eventType === "Visit" && row.url && row.url.includes("&n=")) {
+      const site = GOOGLE_SITE_TIME.exec(row.url);
+      if (site && Number(site[1]) - time > SERVER_AHEAD_MS) flags |= TIME_FLAG.server;
+    }
+    return flags;
+  }
+  function visitOrder(visitId) {
+    const positions = [];
+    for (let i = 0; i < visitId.length; i += 1) if (visitId[i] > 0) positions.push(i);
+    const order = Uint32Array.from(positions);
+    let ascending = true;
+    let descending = true;
+    for (let i = 1; i < order.length && (ascending || descending); i += 1) {
+      const step = visitId[order[i]] - visitId[order[i - 1]];
+      if (step < 0) ascending = false;
+      if (step > 0) descending = false;
+    }
+    if (ascending) return order;
+    if (descending) return order.reverse();
+    return order.sort((a, b) => visitId[a] - visitId[b] || a - b);
+  }
+  function firstAtOrAfter(order, visitId, target) {
+    let low = 0;
+    let high = order.length;
+    while (low < high) {
+      const mid = low + high >>> 1;
+      if (visitId[order[mid]] < target) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+  function markVisitOrder({ time, visitId, fromVisit, browser, flags }, browsers) {
+    const order = visitOrder(visitId);
+    const previous = new Float64Array(browsers).fill(NaN);
+    for (let at = 0; at < order.length; at += 1) {
+      const row = order[at];
+      const when = time[row];
+      if (!(when > 0)) continue;
+      if (previous[browser[row]] - when > BACKWARD_JUMP_MS) flags[row] |= TIME_FLAG.backwards;
+      previous[browser[row]] = when;
+    }
+    for (let row = 0; row < fromVisit.length; row += 1) {
+      const parent = fromVisit[row];
+      if (!parent || !(time[row] > 0)) continue;
+      for (let hit = firstAtOrAfter(order, visitId, parent); hit < order.length && visitId[order[hit]] === parent; hit += 1) {
+        const other = order[hit];
+        if (browser[other] === browser[row] && time[other] - time[row] > ORDER_SLACK_MS) {
+          flags[row] |= TIME_FLAG.referrer;
+          break;
+        }
+      }
+    }
+  }
+  function markFormats({ browser, type, format, flags }, browsers, types) {
+    const formats = 5;
+    const counts = new Uint32Array(browsers * types * formats);
+    const slot = (row) => (browser[row] * types + type[row]) * formats;
+    for (let i = 0; i < format.length; i += 1) if (format[i]) counts[slot(i) + format[i]] += 1;
+    const dominant = new Uint8Array(browsers * types);
+    for (let group = 0; group < dominant.length; group += 1) {
+      let total = 0;
+      let best = 0;
+      for (let code = 1; code < formats; code += 1) {
+        const count = counts[group * formats + code];
+        total += count;
+        if (count > counts[group * formats + best]) best = code;
+      }
+      if (best && counts[group * formats + best] * 2 > total) dominant[group] = best;
+    }
+    for (let i = 0; i < format.length; i += 1) {
+      const wanted = dominant[browser[i] * types + type[i]];
+      if (wanted && format[i] && format[i] !== wanted) flags[i] |= TIME_FLAG.format;
+    }
+  }
+  function markRelatedFlags(columns, browsers, types) {
+    markVisitOrder(columns, browsers);
+    markFormats(columns, browsers, types);
   }
 
   // lib/history-index.ts
@@ -10719,7 +11137,7 @@
     "apex_domain_unique_urls",
     "apex_domain_unique_subdomains"
   ];
-  var INDEX_VERSION = 1;
+  var INDEX_VERSION = 2;
   var ENTRY_FIELDS = [
     "url",
     "title",
@@ -10795,12 +11213,19 @@
     for (let i = 0; i < order.length; i += 1) next[i] = column[order[i]];
     return next;
   }
-  function createIndexBuilder() {
+  function positiveId(value) {
+    return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 4294967295 ? value : 0;
+  }
+  function createIndexBuilder({ now = Date.now() } = {}) {
     const ids = growable(Uint32Array);
     const times = growable(Float64Array);
     const types = growable(Uint8Array);
     const browsers = growable(Uint8Array);
     const entryCodes = growable(Uint32Array);
+    const flags = growable(Uint8Array);
+    const visitIds = growable(Uint32Array);
+    const fromVisits = growable(Uint32Array);
+    const formats = growable(Uint8Array);
     const stats = Object.fromEntries(
       STAT_FIELDS.map((field) => [field, growable(Uint32Array)])
     );
@@ -10818,8 +11243,13 @@
           entryCodesByKey.set(key, code);
           entries.push(entry);
         }
+        const time = typeof row.visitTime === "number" && Number.isFinite(row.visitTime) ? row.visitTime : 0;
         ids.push(id);
-        times.push(typeof row.visitTime === "number" && Number.isFinite(row.visitTime) ? row.visitTime : 0);
+        times.push(time);
+        flags.push(rowTimeFlags(row, time, now));
+        visitIds.push(positiveId(row.visitId));
+        fromVisits.push(positiveId(row.fromVisit));
+        formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);
         types.push(typeNames.code(row.eventType || "Visit"));
         browsers.push(browserNames.code(row.browser || ""));
         entryCodes.push(code);
@@ -10827,13 +11257,30 @@
       },
       finish(stamp) {
         const time = times.finish();
+        const flagColumn = flags.finish();
+        const typeColumn = types.finish();
+        const browserColumn = browsers.finish();
+        markRelatedFlags(
+          {
+            time,
+            visitId: visitIds.finish(),
+            fromVisit: fromVisits.finish(),
+            browser: browserColumn,
+            format: formats.finish(),
+            type: typeColumn,
+            flags: flagColumn
+          },
+          browserNames.names.length,
+          typeNames.names.length
+        );
         const order = sortedOrder(time);
         const columns = {
           ids: reorder(ids.finish(), order),
           visitTime: reorder(time, order),
-          type: reorder(types.finish(), order),
-          browser: reorder(browsers.finish(), order),
-          entry: reorder(entryCodes.finish(), order)
+          type: reorder(typeColumn, order),
+          browser: reorder(browserColumn, order),
+          entry: reorder(entryCodes.finish(), order),
+          flags: reorder(flagColumn, order)
         };
         for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
         return {
@@ -10971,67 +11418,135 @@
     scope.importScripts(new URL("/sql-wasm.js", scope.location.origin).href);
     SQL = await scope.initSqlJs({ locateFile: () => wasmUrl });
   };
-  var readJsonRows = (bytes, options) => {
-    const data = JSON.parse(new TextDecoder().decode(bytes));
-    return isExtensionJson(data) ? extensionRows(data, options) : [];
+  var TEXT_INFO_FILES = ["last version", "compatibility.ini"];
+  var openSource = async (loader, wasmUrl, options, onBrowser, seenExtensions) => {
+    const bytes = await loader.load();
+    const base = loader.name.split("/").pop().toLowerCase();
+    if (TEXT_INFO_FILES.includes(base)) {
+      return {
+        rows: () => [],
+        estimate: 0,
+        info: readTextInfo(base, new TextDecoder().decode(bytes)),
+        close() {
+        }
+      };
+    }
+    if (isSqliteHeader(bytes)) {
+      await loadSql(wasmUrl);
+      const db = new SQL.Database(bytes);
+      const detected = detectChromiumBrowserFromDatabase(db);
+      if (detected !== "Chromium") onBrowser(detected);
+      return {
+        rows: () => historyRows(db, { browser: options.browser }),
+        estimate: estimateTotalRows(db),
+        info: {},
+        close: () => db.close()
+      };
+    }
+    const { rows, info } = readJsonSource(JSON.parse(new TextDecoder().decode(bytes)), { browser: options.browser });
+    const unique2 = rows.filter((row) => {
+      const id = row.eventType === "Extension" ? String(row.additionalFields?.extensionId ?? "") : "";
+      if (!id) return true;
+      if (seenExtensions.has(id)) return false;
+      seenExtensions.add(id);
+      return true;
+    });
+    return { rows: () => unique2, estimate: Math.max(unique2.length, 1), info, close() {
+    } };
   };
-  var parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
-    const uint8Array = data instanceof Uint8Array ? data : new Uint8Array(data);
+  var failureNote = (error) => {
+    const message = error?.message ?? "";
+    if (error instanceof SyntaxError || /not a database|malformed|encrypted/i.test(message)) return "Not readable (not a database or JSON file)";
+    return "Could not be read";
+  };
+  var parseSources = async (loaders, wasmUrl, mode) => {
     try {
       scope.postMessage({
         type: "PROGRESS",
         payload: { stage: "init", message: "Initializing database engine...", percent: 0 }
       });
-      const isDatabase = isSqliteHeader(uint8Array);
-      if (isDatabase) await loadSql(wasmUrl);
-      const db = isDatabase ? new SQL.Database(uint8Array) : null;
-      const jsonRows = isDatabase ? null : readJsonRows(uint8Array, { browser });
-      const rowSource = () => db ? historyRows(db, { browser }) : jsonRows;
+      let profileBrowser;
+      const options = { browser: mode.browser };
+      const resolveOptions = () => ({ ...options, browser: profileBrowser ?? mode.browser });
+      const open = (loader, seen2) => openSource(loader, wasmUrl, resolveOptions(), (name) => {
+        profileBrowser ?? (profileBrowser = name);
+      }, seen2);
       scope.postMessage({
         type: "PROGRESS",
         payload: { stage: "counting", message: "Analyzing database...", percent: 2 }
       });
-      const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows.length, 1);
-      scope.postMessage({
-        type: "PROGRESS",
-        payload: {
-          stage: "collecting",
-          message: "Collecting history data...",
-          percent: 5,
-          totalRows
-        }
-      });
       const stats = createStats();
+      const notes = /* @__PURE__ */ new Map();
+      const counts = loaders.map(() => 0);
+      let info = {};
       let collected = 0;
-      for (const row of rowSource()) {
-        addRowStats(stats, row);
-        collected += 1;
-        if (collected % PASS_YIELD_ROWS === 0) {
+      let seen = /* @__PURE__ */ new Set();
+      for (const [index2, loader] of loaders.entries()) {
+        let source;
+        try {
+          source = await open(loader, seen);
+        } catch (error) {
+          if (mode.strict) throw error;
+          notes.set(index2, failureNote(error));
+          continue;
+        }
+        info = mergeProfileInfo(info, source.info);
+        try {
+          const estimate = Math.max(source.estimate, 1);
+          let inSource = 0;
+          for (const row of source.rows()) {
+            addRowStats(stats, row);
+            collected += 1;
+            inSource += 1;
+            if (collected % PASS_YIELD_ROWS === 0) {
+              scope.postMessage({
+                type: "PROGRESS",
+                payload: {
+                  stage: "collecting",
+                  message: "Collecting history data...",
+                  percent: Math.min(45, 5 + Math.round((index2 + Math.min(inSource / estimate, 1)) / loaders.length * 40)),
+                  processedRows: collected,
+                  totalRows: Math.max(collected, estimate),
+                  file: loader.name
+                }
+              });
+              await yieldToMessages();
+              if (cancelRequested) return;
+            }
+          }
+          counts[index2] = inSource;
+        } catch (error) {
+          if (mode.strict) throw error;
+          notes.set(index2, failureNote(error));
+        } finally {
+          source.close();
+        }
+        if (loaders.length > 1) {
           scope.postMessage({
             type: "PROGRESS",
             payload: {
               stage: "collecting",
               message: "Collecting history data...",
-              percent: Math.min(45, 5 + Math.round(collected / totalRows * 40)),
-              processedRows: collected,
-              totalRows
+              percent: Math.min(45, 5 + Math.round((index2 + 1) / loaders.length * 40)),
+              file: loader.name
             }
           });
-          await yieldToMessages();
-          if (cancelRequested) return;
         }
       }
       const builder = createIndexBuilder();
       const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const idOffset = mode.idOffset ?? 0;
+      const browsers = loaders.map(() => null);
       let streamedRows = 0;
       let chunk = [];
+      seen = /* @__PURE__ */ new Set();
       const flush = async () => {
         inflight += 1;
         scope.postMessage({
           type: "CHUNK",
           payload: {
             items: chunk,
-            progress: Math.min(99, 50 + Math.round(streamedRows / collected * 49)),
+            progress: Math.min(99, 50 + Math.round(streamedRows / Math.max(collected, 1) * 49)),
             processedRows: streamedRows,
             totalRows: collected
           }
@@ -11039,26 +11554,48 @@
         chunk = [];
         await waitForRoom();
       };
-      for (const row of rowSource()) {
-        attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
-        streamedRows += 1;
-        row.id = idOffset + streamedRows;
-        builder.add(row, row.id);
-        chunk.push(row);
-        if (chunk.length >= WORKER_CHUNK_SIZE) {
-          await flush();
-          if (cancelRequested) return;
+      for (const [index2, loader] of loaders.entries()) {
+        if (notes.has(index2)) continue;
+        const source = await open(loader, seen);
+        try {
+          for (const row of source.rows()) {
+            attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
+            streamedRows += 1;
+            row.id = idOffset + streamedRows;
+            browsers[index2] ?? (browsers[index2] = row.browser ?? null);
+            builder.add(row, row.id);
+            chunk.push(row);
+            if (chunk.length >= WORKER_CHUNK_SIZE) {
+              await flush();
+              if (cancelRequested) return;
+            }
+          }
+        } finally {
+          source.close();
         }
       }
       if (chunk.length > 0) await flush();
       if (cancelRequested) return;
-      db?.close();
       const index = builder.finish(stamp);
       const summary = summarizeIndex(index);
+      const files = loaders.map((loader, position) => ({
+        name: loader.name,
+        size: loader.size,
+        kind: loader.label,
+        browser: browsers[position],
+        total: counts[position],
+        ...notes.has(position) && { note: notes.get(position) }
+      }));
       scope.postMessage(
         {
           type: "COMPLETE",
-          payload: { totalProcessed: streamedRows, summary: { ...summary, stamp }, index }
+          payload: {
+            totalProcessed: streamedRows,
+            summary: { ...summary, stamp },
+            index,
+            ...!mode.strict && { files, profile: info },
+            ...mode.strict && Object.keys(info).length > 0 && { profile: info }
+          }
         },
         indexTransferables(index)
       );
@@ -11078,6 +11615,20 @@
       });
     }
   };
+  var parseHistory = (data, wasmUrl, { idOffset = 0, browser } = {}) => {
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const loader = { name: "history", label: "History", size: bytes.length, load: async () => bytes };
+    return parseSources([loader], wasmUrl, { strict: true, idOffset, browser });
+  };
+  var parseProfile = (sources, wasmUrl, { browser } = {}) => {
+    const loaders = sources.map((source) => ({
+      name: source.name,
+      label: source.label,
+      size: source.file.size,
+      load: async () => new Uint8Array(await source.file.arrayBuffer())
+    }));
+    return parseSources(loaders, wasmUrl, { strict: false, browser });
+  };
   var cancelRequested = false;
   scope.onmessage = function(event) {
     const request = event.data;
@@ -11090,6 +11641,18 @@
       inflight = 0;
       roomWaiter = null;
       parseHistory(payload.data, payload.wasmUrl, payload.options).catch((err) => {
+        if (cancelRequested) return;
+        scope.postMessage({
+          type: "ERROR",
+          payload: { message: err.message, stack: err.stack }
+        });
+      });
+    } else if (request.type === "PARSE_PROFILE") {
+      const { payload } = request;
+      cancelRequested = false;
+      inflight = 0;
+      roomWaiter = null;
+      parseProfile(payload.sources, payload.wasmUrl, payload.options).catch((err) => {
         if (cancelRequested) return;
         scope.postMessage({
           type: "ERROR",

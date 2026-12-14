@@ -3,6 +3,7 @@
 import { Chip, Disclosure } from '../DetailParts';
 import RowContext, { RowNearby } from '../RowContext';
 import IocBanner from './IocBanner';
+import { TimeFlagBanner } from '../../timechecks';
 import UrlLine from './UrlLine';
 import NotesDrawer from './NotesDrawer';
 import { RowActions } from './RowActions';
@@ -53,8 +54,9 @@ export default function ColumnsDetail({
 
   return (
     <div className="flex flex-col text-gray-100">
-      <div className="empty:hidden [&>p]:mb-3 [&>p]:mt-0">
+      <div className="empty:hidden [&>*]:mb-3 [&>*]:mt-0">
         <IocBanner hit={iocHit} />
+        <TimeFlagBanner flags={item.timeFlags} />
       </div>
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
         <div className="hidden min-w-0 flex-1 md:block">

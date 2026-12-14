@@ -182,7 +182,10 @@ export function extensionRows(
 ): HistoryRow[] {
   return valueRows(data, options.browser).map((values) => {
     const row = transformRow(values, COLUMNS, options);
-    if (!values[0]) row.visitTime = 0;
+    if (!values[0]) {
+      row.visitTime = 0;
+      delete row.timeFormat;
+    }
     return row;
   });
 }

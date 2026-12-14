@@ -20,6 +20,7 @@ export const EVENT_TYPE_COLORS: Record<EventType, string> = {
   Cookie: '#bef264',
   Form: '#a5b4fc',
   Extension: '#86efac',
+  Setting: '#f0abfc',
 };
 
 // Icon size mappings

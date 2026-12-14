@@ -24,6 +24,22 @@ export const HELP_FILES = [
   { browsers: 'Safari', file: 'History.db' },
 ];
 
+export const HELP_PROFILE_INTRO =
+  'Instead of picking files one by one, give Backtrack the whole profile folder. It finds the history, downloads, bookmarks, cookies, form history, saved logins, extensions and preferences inside and puts them on one timeline.';
+
+export const HELP_PROFILE_STEPS = [
+  { label: 'Close', desc: 'the browser, then copy the profile folder (Default, Profile 1, or the Firefox profile) to your Desktop.' },
+  { label: 'Choose', desc: 'Choose folder on the home page, or drop the folder or a zip of it.' },
+];
+
+export const HELP_PROFILE_SKIPPED =
+  'Only the files listed below are read. Caches, site data, and extension code are skipped. Passwords and cookie values are never read.';
+
+export const HELP_PROFILE_FILES = [
+  'History, Bookmarks, Preferences, Secure Preferences, Login Data, Web Data, Network/Cookies (Chrome, Edge, Brave, Opera, Vivaldi)',
+  'places.sqlite, cookies.sqlite, formhistory.sqlite, extensions.json (Firefox)',
+];
+
 export const HELP_ADD_PRIVACY =
   'Passwords and cookie values are never read. Backtrack shows the site, the name, and the dates.';
 
@@ -34,6 +50,8 @@ export const HELP_ADD_FILES = [
   { what: 'Form history', browsers: 'Chrome, Edge', file: 'Web Data' },
   { what: 'Form history', browsers: 'Firefox', file: 'formhistory.sqlite' },
   { what: 'Extensions', browsers: 'Chrome, Edge', file: 'Secure Preferences' },
+  { what: 'Bookmarks', browsers: 'Chrome, Edge', file: 'Bookmarks' },
+  { what: 'Site permissions, profile facts', browsers: 'Chrome, Edge', file: 'Preferences' },
   { what: 'Extensions', browsers: 'Firefox', file: 'extensions.json' },
 ];
 

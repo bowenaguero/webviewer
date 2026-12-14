@@ -75,7 +75,7 @@ Close the browser before copying a file, or the copy may be locked or incomplete
 ## Quick start
 
 1. Close your browser and copy its history file (see above) somewhere easy.
-2. Open [backtrack.websec.tools](https://backtrack.websec.tools) and drop the file on the page. No file handy? Choose **Load a sample**.
+2. Open [backtrack.websec.tools](https://backtrack.websec.tools) and drop the file on the page. No file handy? Choose **Load a sample** and pick a whole Chrome profile or a single history file.
 3. Search, filter, expand rows, and pin or note what matters.
 
 <table>

@@ -8,7 +8,8 @@ export type EventType =
   | 'Login'
   | 'Cookie'
   | 'Form'
-  | 'Extension';
+  | 'Extension'
+  | 'Setting';
 
 export type BrowserKind = 'chrome' | 'firefox' | 'safari' | 'edge' | 'opera' | 'brave' | 'vivaldi';
 
@@ -30,6 +31,10 @@ export interface HistoryRow {
   apexDomain?: string;
   referrer?: string;
   fromVisit?: number;
+  // How visitTime was stored in the file: 1 Chrome, 2 Firefox, 3 Safari, 4 other.
+  timeFormat?: number;
+  // Set on a page of results when a timestamp check flagged the row. See time-sanity.
+  timeFlags?: number;
   transition?: string;
   fileName?: string;
   filePath?: string;

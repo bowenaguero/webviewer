@@ -49,6 +49,17 @@ describe('Chromium download query', () => {
     expect(invoice.filePath).toContain('invoice-attachment.zip');
     expect(invoice.fileHash).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it('reads the end time as a UTC string, and leaves an unfinished download empty', () => {
+    const chromeFixture = fileURLToPath(new URL('../../samples/chrome-history.db', import.meta.url));
+    const db = new Database(chromeFixture, { readonly: true, fileMustExist: true });
+    const rows = db.prepare(BROWSER_QUERIES.chrome.downloads).all() as Record<string, unknown>[];
+    db.close();
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.endTime === null || /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(row.endTime))).toBe(true);
+    }
+  });
 });
 
 describe('collectHistoryRows', () => {
