@@ -81,3 +81,33 @@ describe('showsSearches', () => {
     expect(showsSearches('', ['Search', 'Visit'])).toBe(false);
   });
 });
+
+describe('embedded times and param: filter', () => {
+  it('decodes Unix seconds, milliseconds and Chrome microseconds', async () => {
+    const { embeddedTime } = await import('./search-terms');
+    const want = Date.UTC(2026, 0, 12, 14, 0, 0);
+    expect(embeddedTime(String(want / 1000))).toBe(want);
+    expect(embeddedTime(String(want))).toBe(want);
+    expect(embeddedTime(String((want + 11644473600000) * 1000))).toBe(want);
+    expect(embeddedTime(String(want * 1000))).toBe(want);
+    expect(embeddedTime('9999999999999999')).toBeNull();
+    expect(embeddedTime('1234567')).toBeNull();
+    expect(embeddedTime('0000000001')).toBeNull();
+  });
+
+  it('matches a parameter name or name=value', () => {
+    const row = { eventType: 'Visit' as const, url: 'https://login.example.com/auth?redirect_uri=https%3A%2F%2Fapp.test%2Fcb&state=abc' };
+    expect(itemMatchesQuery(row, 'param:redirect_uri')).toBe(true);
+    expect(itemMatchesQuery(row, 'param:state=abc')).toBe(true);
+    expect(itemMatchesQuery(row, 'param:state=zzz')).toBe(false);
+    expect(itemMatchesQuery(row, '-param:state')).toBe(false);
+    expect(itemMatchesQuery({ eventType: 'Visit', url: 'https://example.com/' }, 'param:state')).toBe(false);
+  });
+
+  it('adds Hindsight\'s other Google options', () => {
+    const url = 'https://www.google.com/search?q=x&sourceid=chrome&safe=active&num=50&pws=0&filter=0&btnl=1&biw=1280&bih=720';
+    expect(searchDetails(url).map((d) => d.label)).toEqual([
+      'Started from', 'SafeSearch', 'Results per page', 'Personalization', 'Similar results filter', 'Button used', 'Window size',
+    ]);
+  });
+});
