@@ -6,6 +6,8 @@ import WipeDataButton from '@/components/history/toolbar/WipeDataButton';
 import FileSummary from '@/components/fileupload/FileSummary';
 import TrackProgress from '@/components/fileupload/TrackProgress';
 import HelpMenu from '@/components/fileupload/HelpMenu';
+import SampleMenu, { type SampleChoice } from '@/components/fileupload/SampleMenu';
+import ProfileChooser from '@/components/fileupload/ProfileChooser';
 import InvestigationDialogs from '@/components/history/toolbar/InvestigationDialogs';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
@@ -19,8 +21,25 @@ import { pickQuip } from '@/lib/start-over-quips';
 import { getUploadStatus } from '@/lib/upload-status';
 import { cn } from '@/lib/utils';
 import { formatFileSize, guessBrowserLabel, stageLabel } from '@/lib/upload-summary';
+import {
+  type DetectedProfile,
+  type ProfileEntry,
+  canPickDirectory,
+  detectProfiles,
+  entriesFromFileList,
+  entriesFromFiles,
+  entriesFromZip,
+  filesFromDrop,
+  isPickAborted,
+  isZipHeader,
+  loadSampleProfile,
+  pickDirectory,
+  pickWithInput,
+  profileLabel,
+  describeProfile,
+} from '@/lib/profile';
 import { useDropzone } from 'react-dropzone';
-import { ArrowRight, FilePlus2, FileWarning, FlaskConical, FolderOpen, Upload } from 'lucide-react';
+import { ArrowRight, FilePlus2, FileWarning, FolderOpen, FolderSearch, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RecentSessions } from '@/components/sessions';
@@ -80,6 +99,7 @@ function useDisplayedPercent(target: number, active: boolean) {
 const FileUpload = memo(function FileUpload() {
   const {
     parseHistory,
+    parseProfile,
     progress,
     error,
     summary,
@@ -96,6 +116,8 @@ const FileUpload = memo(function FileUpload() {
   });
   const viewRef = useRef<HTMLAnchorElement>(null);
   const addInputRef = useRef<HTMLInputElement>(null);
+  const droppedFolder = useRef(false);
+  const [choices, setChoices] = useState<DetectedProfile[] | null>(null);
   const addingRef = useRef(false);
   const [fileMeta, setFileMeta] = useState<{ name: string; size: number; browser: string | null } | null>(null);
   const [localError, setLocalError] = useState<{ title: string; detail: string } | null>(null);
@@ -206,20 +228,127 @@ const FileUpload = memo(function FileUpload() {
     [parseHistory, openSaved],
   );
 
-  const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
-      if (acceptedFiles.length === 0) {
-        setNotice('');
+  const loadProfile = useCallback(
+    async (profile: DetectedProfile) => {
+      setChoices(null);
+      setNotice('');
+      setLocalError(null);
+      addingRef.current = false;
+      setFileMeta({
+        name: profileLabel(profile),
+        size: profile.sources.reduce((sum, source) => sum + source.file.size, 0),
+        browser: describeProfile(profile).family,
+      });
+      await parseProfile(profile);
+    },
+    [parseProfile],
+  );
+
+  const readProfile = useCallback(
+    async (entries: ProfileEntry[]) => {
+      setNotice('');
+      setLocalError(null);
+      setChoices(null);
+      const profiles = detectProfiles(entries);
+      if (profiles.length === 0) {
         setLocalError({
-          title: 'No file selected',
-          detail: 'Choose a History, places.sqlite, or History.db file.',
+          title: 'No browser profile found',
+          detail:
+            'Choose the profile folder itself (Default, Profile 1, or the Firefox profile) or a zip of it. Backtrack looks for History, places.sqlite, Cookies, Bookmarks and similar files.',
         });
         return;
       }
-      await readFile(acceptedFiles[0]);
+      if (profiles.length === 1) await loadProfile(profiles[0]);
+      else setChoices(profiles);
     },
-    [readFile],
+    [loadProfile],
   );
+
+  const readPicked = useCallback(
+    async (files: File[]) => {
+      setNotice('Looking for browser files…');
+      try {
+        const entries: ProfileEntry[] = [];
+        for (const file of files) {
+          const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+          if (isZipHeader(header)) entries.push(...(await entriesFromZip(file)));
+          else entries.push(...entriesFromFiles([file]));
+        }
+        await readProfile(entries);
+      } catch {
+        setNotice('');
+        setLocalError({ title: 'That zip could not be read', detail: 'Choose a zip of the profile folder, or the folder itself.' });
+      }
+    },
+    [readProfile],
+  );
+
+  const onDrop = useCallback(
+    async (acceptedFiles: File[]) => {
+      const folder = droppedFolder.current;
+      droppedFolder.current = false;
+      if (acceptedFiles.length === 0) {
+        setNotice('');
+        setLocalError(
+          folder
+            ? {
+                title: 'No browser profile found',
+                detail:
+                  'That folder has no History, places.sqlite, Cookies, Bookmarks or similar files. Drop the profile folder itself.',
+              }
+            : { title: 'No file selected', detail: 'Choose a History, places.sqlite, or History.db file.' },
+        );
+        return;
+      }
+      if (!folder && acceptedFiles.length === 1) {
+        const [file] = acceptedFiles;
+        const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+        if (!isZipHeader(header)) {
+          await readFile(file);
+          return;
+        }
+      }
+      if (folder) await readProfile(entriesFromFiles(acceptedFiles));
+      else await readPicked(acceptedFiles);
+    },
+    [readFile, readProfile, readPicked],
+  );
+
+  // Only the drop event carries folder entries, and they must be read before anything awaits.
+  const getFilesFromEvent = useCallback(async (event: unknown) => {
+    const evt = event as Event & { dataTransfer?: DataTransfer | null; target?: EventTarget | null };
+    if (evt.type === 'drop' && evt.dataTransfer) {
+      const dropped = await filesFromDrop(evt.dataTransfer);
+      droppedFolder.current = dropped.folder;
+      return dropped.files;
+    }
+    if (evt.type === 'change') return Array.from((evt.target as HTMLInputElement).files ?? []);
+    return [];
+  }, []);
+
+  const chooseFolder = useCallback(async () => {
+    setNotice('');
+    setLocalError(null);
+    let entries: ProfileEntry[];
+    try {
+      if (canPickDirectory()) entries = await pickDirectory();
+      else {
+        const files = await pickWithInput();
+        if (files.length === 0) return;
+        entries = entriesFromFileList(files);
+      }
+    } catch (error) {
+      if (isPickAborted(error)) return;
+      setLocalError({
+        title: 'That folder could not be opened',
+        detail:
+          'Browsers block their own live profile folder. Close the browser, copy the profile folder to your Desktop, then choose the copy.',
+      });
+      return;
+    }
+    await readProfile(entries);
+  }, [readProfile]);
+
 
   const onAddFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const [file] = event.target.files ?? [];
@@ -245,7 +374,8 @@ const FileUpload = memo(function FileUpload() {
   });
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
-    multiple: false,
+    getFilesFromEvent,
+    multiple: true,
     disabled: locked,
     noClick: false,
   });
@@ -256,17 +386,18 @@ const FileUpload = memo(function FileUpload() {
     else open();
   };
 
-  const loadSample = async () => {
+  const loadSample = async (sample: SampleChoice) => {
     setNotice('');
     setLocalError(null);
     try {
-      const response = await fetch('/samples/chrome-history.db');
+      if (sample.profile) {
+        await loadProfile(await loadSampleProfile());
+        return;
+      }
+      const response = await fetch(`/samples/${sample.file}`);
       if (!response.ok) throw new Error('Sample unavailable');
       const blob = await response.blob();
-      const file = new File([blob], 'chrome-history.db', {
-        type: 'application/vnd.sqlite3',
-      });
-      await onDrop([file]);
+      await readFile(new File([blob], sample.file, { type: 'application/vnd.sqlite3' }));
     } catch {
       setLocalError({
         title: 'The sample could not be loaded',
@@ -311,7 +442,7 @@ const FileUpload = memo(function FileUpload() {
   return (
     <div className="flex w-full max-w-[340px] flex-col items-center gap-4 sm:max-w-[400px] md:max-w-[720px]">
       <m.div
-        {...getRootProps({ 'aria-label': 'Upload browser history file' })}
+        {...getRootProps({ 'aria-label': 'Upload browser history file or profile folder' })}
         data-drag-active={isDragActive ? 'true' : 'false'}
         animate={{ scale: isDragActive ? 1.015 : 1, y: isDragActive ? -2 : 0 }}
         transition={{ type: 'spring', duration: 0.2, bounce: 0.16 }}
@@ -328,7 +459,7 @@ const FileUpload = memo(function FileUpload() {
         )}
         aria-disabled={locked || undefined}
       >
-        <input {...getInputProps({ 'aria-label': 'Upload browser history file' })} />
+        <input {...getInputProps({ 'aria-label': 'Upload browser history file or profile folder' })} />
         <m.div
           key={parsing ? 'parsing' : showingFile ? 'ready' : 'idle'}
           initial={{ opacity: 0, y: 4 }}
@@ -358,7 +489,11 @@ const FileUpload = memo(function FileUpload() {
                   style={{ transform: `scaleX(${Math.max(shownPercent, 2) / 100})` }}
                 />
               </div>
-              <p className="mt-2 text-sm text-gray-400">{stageLabel(shownProgress?.stage ?? '')}</p>
+              <p className="mt-2 truncate text-sm text-gray-400">
+                {shownProgress && 'file' in shownProgress && shownProgress.file
+                  ? `Reading ${shownProgress.file}…`
+                  : stageLabel(shownProgress?.stage ?? '')}
+              </p>
             </div>
           ) : failed || empty ? (
             <>
@@ -369,8 +504,8 @@ const FileUpload = memo(function FileUpload() {
             <>
               <Upload className="size-10 text-gray-300" aria-hidden="true" />
               <p className="text-sm text-gray-400">
-                {isDragActive ? 'Release to read this file' : 'Drop a browser history file'}
-                <span className="mt-1 block text-xs text-gray-500">or a saved session</span>
+                {isDragActive ? 'Release to read this' : 'Drop a history file or profile folder'}
+                <span className="mt-1 block text-xs text-gray-500">or a zip of one, or a saved session</span>
               </p>
             </>
           )}
@@ -388,12 +523,13 @@ const FileUpload = memo(function FileUpload() {
             <HelpMenu appearance="soft" />
             <button
               type="button"
-              onClick={loadSample}
-              className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98]"
+              onClick={chooseFolder}
+              className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-gray-400 hover:bg-white/[0.06] hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:outline-none motion-safe:transition-colors motion-safe:active:scale-[0.98] [@media(pointer:coarse)]:hidden"
             >
-              <FlaskConical className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5" aria-hidden="true" />
-              Load a sample
+              <FolderSearch className="size-4" aria-hidden="true" />
+              Choose folder
             </button>
+            <SampleMenu onChoose={loadSample} />
           </div>
         )}
         {saving && (
@@ -459,6 +595,10 @@ const FileUpload = memo(function FileUpload() {
         </div>
       )}
 
+      {choices && !parsing && (
+        <ProfileChooser profiles={choices} onChoose={loadProfile} onCancel={() => setChoices(null)} />
+      )}
+
       <InvestigationDialogs />
 
       <div aria-live="polite" className="min-h-6 text-center">
@@ -501,10 +641,16 @@ const FileUpload = memo(function FileUpload() {
                 error?.message ||
                 'Choose a History, places.sqlite, or History.db file.'}
             </p>
-            <Button variant="secondary" onClick={chooseAnother} className="h-11">
-              <FolderOpen className="size-4" aria-hidden="true" />
-              Choose another file
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="secondary" onClick={chooseAnother} className="h-11">
+                <FolderOpen className="size-4" aria-hidden="true" />
+                Choose another file
+              </Button>
+              <Button variant="ghost" onClick={chooseFolder} className="h-11 text-gray-300 [@media(pointer:coarse)]:hidden">
+                <FolderSearch className="size-4" aria-hidden="true" />
+                Choose folder
+              </Button>
+            </div>
           </div>
         )}
       </div>

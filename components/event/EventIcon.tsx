@@ -10,6 +10,7 @@ import {
   FaCookieBite,
   FaWpforms,
   FaPuzzlePiece,
+  FaSlidersH,
 } from 'react-icons/fa';
 import Image from 'next/image';
 import type { IconType } from 'react-icons';
@@ -25,6 +26,7 @@ const EVENT_TYPE_ICONS: Record<string, IconType> = {
   Cookie: FaCookieBite,
   Form: FaWpforms,
   Extension: FaPuzzlePiece,
+  Setting: FaSlidersH,
 };
 
 const BROWSER_LOGOS: Record<string, { src: string; alt: string }> = {

@@ -13,7 +13,7 @@ import { createHash } from 'crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { assertCleanSampleText } from '../lib/sample-scan.js';
+import { assertCleanSampleText } from '../lib/sample-scan.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'samples');
@@ -556,6 +556,76 @@ const FIREFOX_ADDONS = [
   { id: '{8b3e4f50-6c7d-4e8f-a091-2c3d4e5f6071}', name: 'Invoice Helper', version: '0.3.0', days: 9, location: 'app-temporary', source: '' },
 ];
 
+// Chromium Bookmarks and Preferences. Both are JSON files beside History in a profile.
+function writeChromiumProfileFiles() {
+  const bookmark = (id, name, url, days, hours, usedDays) => ({
+    date_added: chromeTime(days, hours),
+    ...(usedDays == null ? {} : { date_last_used: chromeTime(usedDays, 1) }),
+    guid: `00000000-0000-4000-8000-0000000000${String(id).padStart(2, '0')}`,
+    id: String(id),
+    name,
+    type: 'url',
+    url,
+  });
+  const bookmarks = {
+    checksum: '00000000000000000000000000000000',
+    roots: {
+      bookmark_bar: {
+        children: [
+          bookmark(5, 'GitHub', 'https://github.com/', 19, 3, 2),
+          {
+            children: [
+              bookmark(7, 'OWASP Cheat Sheet Series', 'https://github.com/owasp/cheatsheetseries', 12, 6, 1),
+              bookmark(8, 'Phishing - Wikipedia', 'https://www.wikipedia.org/wiki/Phishing', 20, 2),
+            ],
+            date_added: chromeTime(12, 6),
+            id: '6',
+            name: 'Security reading',
+            type: 'folder',
+          },
+        ],
+        id: '1',
+        name: 'Bookmarks bar',
+        type: 'folder',
+      },
+      other: {
+        children: [bookmark(9, 'Secure invoice portal', 'https://example.com/invoice-portal', 10, 4)],
+        id: '2',
+        name: 'Other bookmarks',
+        type: 'folder',
+      },
+      synced: { children: [], id: '3', name: 'Mobile bookmarks', type: 'folder' },
+    },
+    version: 1,
+  };
+  writeFileSync(path.join(artifactDir, 'chrome-bookmarks.json'), `${JSON.stringify(bookmarks, null, 2)}\n`);
+
+  const preferences = {
+    browser: { last_clear_browsing_data_time: chromeTime(6, 3) },
+    default_search_provider_data: { template_url_data: { short_name: 'Example Search' } },
+    download: { default_directory: 'C:\\Users\\analyst\\Downloads' },
+    extensions: { last_chromium_version: '131.0.6778.86' },
+    profile: {
+      name: 'Analyst workstation',
+      content_settings: {
+        exceptions: {
+          notifications: {
+            'https://example.com:443,*': { last_modified: chromeTime(10, 5), setting: 1 },
+            'https://news.ycombinator.com:443,*': { last_modified: chromeTime(5, 3), setting: 2 },
+          },
+          geolocation: {
+            'https://www.bbc.com:443,*': { last_modified: chromeTime(16, 5), setting: 2 },
+          },
+          popups: {
+            '[*.]example.com,*': { last_modified: chromeTime(10, 4), setting: 1 },
+          },
+        },
+      },
+    },
+  };
+  writeFileSync(path.join(artifactDir, 'chrome-preferences.json'), `${JSON.stringify(preferences, null, 2)}\n`);
+}
+
 function writeArtifacts() {
   mkdirSync(artifactDir, { recursive: true });
 
@@ -758,6 +828,8 @@ function writeArtifacts() {
     path.join(artifactDir, 'chrome-secure-preferences.json'),
     `${JSON.stringify({ extensions: { settings: chromeExtensionSettings() } }, null, 2)}\n`,
   );
+
+  writeChromiumProfileFiles();
 
   const addons = FIREFOX_ADDONS.map((addon) => ({
     id: addon.id,

@@ -10,6 +10,9 @@ import db from '@/lib/db';
 import { type HistoryIndex, indexFromRecords, indexRecords, mergeIndexes } from '@/lib/history-index';
 import { summarizeIndex } from '@/lib/history-index-query';
 import { type SaveSnapshot, createWriteQueue } from '@/lib/save-queue';
+import { type DetectedProfile } from '@/lib/profile/detect';
+import { mergeProfileInfo } from '@/lib/profile/info';
+import { profileLabel } from '@/lib/profile/label';
 import type { HistoryRow } from '@/lib/types';
 import { type StoredSummary, describeFile, summaryFiles } from '@/lib/upload-summary';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -39,6 +42,8 @@ const mergeStored = async (extra: HistoryIndex, stamp: string) => {
   return base ? mergeIndexes(base, extra, stamp) : extra;
 };
 
+const wasmUrl = () => `${window.location.origin}/sql-wasm.wasm`;
+
 const joinNames = (first?: string | null, second?: string | null) => [first, second].filter(Boolean).join(' + ') || null;
 
 export function useHistoryWorker() {
@@ -65,6 +70,7 @@ export function useHistoryWorker() {
         stamp: next.stamp,
         fileName: joinNames(baseSummary.fileName, next.fileName),
         files: [...summaryFiles(baseSummary), ...(next.files ?? [])],
+        ...((baseSummary.profile || next.profile) && { profile: mergeProfileInfo(baseSummary.profile, next.profile) }),
       };
       await db.summary.put({ id: 'current', ...combined });
       appendRef.current = null;
@@ -125,7 +131,7 @@ export function useHistoryWorker() {
           const { payload } = message;
           if (appendRef.current && !payload.totalProcessed) {
             appendRef.current = null;
-            setError({ message: 'This file has no history, login, cookie, form, or extension rows.' });
+            setError({ message: 'This file has no history, login, cookie, form, bookmark, or extension rows.' });
             setIsProcessing(false);
             break;
           }
@@ -134,7 +140,8 @@ export function useHistoryWorker() {
           const nextSummary = {
             ...parsed,
             fileName: name || null,
-            files: [describeFile({ name, size, summary: parsed })],
+            files: payload.files ?? [describeFile({ name, size, summary: parsed })],
+            ...(payload.profile && Object.keys(payload.profile).length > 0 && { profile: payload.profile }),
           };
           summaryRef.current = nextSummary;
           indexRef.current = (payload.index as HistoryIndex) || null;
@@ -174,10 +181,8 @@ export function useHistoryWorker() {
     };
   }, [queue]);
 
-  const parseHistory = useCallback(async (file: File, { append = false } = {}) => {
-    if (!workerRef.current) return;
-
-    fileRef.current = { name: file?.name || '', size: file?.size ?? null };
+  const begin = useCallback(async (label: { name: string; size: number | null }, append: boolean) => {
+    fileRef.current = label;
     summaryRef.current = null;
     appendRef.current = null;
     setSummaryStored(false);
@@ -200,16 +205,36 @@ export function useHistoryWorker() {
       await clearStores();
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-    const wasmUrl = `${window.location.origin}/sql-wasm.wasm`;
+    return options;
+  }, [queue]);
 
+  const parseHistory = useCallback(async (file: File, { append = false } = {}) => {
+    if (!workerRef.current) return;
+    const options = await begin({ name: file?.name || '', size: file?.size ?? null }, append);
+    const uint8Array = new Uint8Array(await file.arrayBuffer());
     const request: ParserRequest = {
       type: 'PARSE_HISTORY',
-      payload: { data: uint8Array, wasmUrl, options },
+      payload: { data: uint8Array, wasmUrl: wasmUrl(), options },
     };
     workerRef.current.postMessage(request);
-  }, [queue]);
+  }, [begin]);
+
+  // A whole profile is one import: every artifact file is read in the worker, one at a
+  // time, into a single index.
+  const parseProfile = useCallback(async (profile: DetectedProfile) => {
+    if (!workerRef.current) return;
+    const total = profile.sources.reduce((sum, source) => sum + source.file.size, 0);
+    await begin({ name: profileLabel(profile), size: total }, false);
+    const request: ParserRequest = {
+      type: 'PARSE_PROFILE',
+      payload: {
+        sources: profile.sources.map(({ name, label, file }) => ({ name, label, file })),
+        wasmUrl: wasmUrl(),
+        options: { browser: profile.brand },
+      },
+    };
+    workerRef.current.postMessage(request);
+  }, [begin]);
 
   const cancel = useCallback(() => {
     workerRef.current?.postMessage({ type: 'CANCEL' });
@@ -242,6 +267,7 @@ export function useHistoryWorker() {
 
   return {
     parseHistory,
+    parseProfile,
     cancel,
     cancelSave,
     reset,

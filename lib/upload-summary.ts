@@ -1,3 +1,4 @@
+import type { ProfileInfo } from './profile/info';
 import type { LooseRow } from './types';
 
 export interface EventTypeCount {
@@ -11,6 +12,7 @@ export interface UploadedFile {
   kind?: string | null;
   browser?: string | null;
   total?: number;
+  note?: string;
 }
 
 export interface RowsSummary {
@@ -23,6 +25,7 @@ export interface RowsSummary {
 
 export type StoredSummary = Partial<RowsSummary> & {
   fileName?: string | null;
+  profile?: ProfileInfo;
   files?: UploadedFile[];
   stamp?: string;
 };
@@ -36,6 +39,7 @@ const TYPE_PLURALS: Record<string, string> = {
   autofill: 'autofills',
   keyword: 'keywords',
   form: 'form entries',
+  setting: 'settings',
 };
 
 export function typeNoun(type: unknown, count: number) {
@@ -144,6 +148,8 @@ const SOURCE_KINDS: Record<string, string> = {
   Cookie: 'Cookies',
   Form: 'Form history',
   Extension: 'Extensions',
+  Bookmark: 'Bookmarks',
+  Setting: 'Preferences',
 };
 
 export function describeFile({

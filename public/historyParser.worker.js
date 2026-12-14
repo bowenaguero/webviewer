@@ -10670,6 +10670,201 @@
     });
   }
 
+  // lib/browser-parser/bookmarks.ts
+  var COLUMNS2 = [
+    "lastVisitTime",
+    "url",
+    "title",
+    "eventEntity",
+    "eventEntityType",
+    "eventType",
+    "browser",
+    "folder"
+  ];
+  var ROOT_LABELS = {
+    bookmark_bar: "Bookmarks bar",
+    other: "Other bookmarks",
+    synced: "Mobile bookmarks"
+  };
+  var MAX_DEPTH = 40;
+  function isBookmarksJson(data) {
+    return Boolean(data && typeof data.roots === "object" && data.roots && "bookmark_bar" in data.roots);
+  }
+  var chromeMicrosToMs = (micros3) => (micros3 - CHROME_EPOCH_OFFSET) / 1e3;
+  function micros(value) {
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : 0;
+  }
+  function* walk(node, trail, depth) {
+    if (!node || typeof node !== "object" || depth > MAX_DEPTH) return;
+    if (node.type === "url" || node.url && !node.children) {
+      yield [node, trail.join(" / ")];
+      return;
+    }
+    const next = node.name ? [...trail, node.name] : trail;
+    for (const child of node.children ?? []) yield* walk(child, next, depth + 1);
+  }
+  function bookmarkRows(data, options = {}) {
+    const cache = createTransformCache();
+    const rows = [];
+    for (const [key, root] of Object.entries(data.roots ?? {})) {
+      if (!root || typeof root !== "object") continue;
+      const label = ROOT_LABELS[key] || root.name || key;
+      for (const [node, folder] of walk({ ...root, name: label }, [], 0)) {
+        if (!node.url) continue;
+        const added = micros(node.date_added);
+        const used = micros(node.date_last_used);
+        const row = transformRow(
+          [
+            added,
+            node.url,
+            node.name || node.url,
+            node.name || node.url,
+            "Bookmark Name",
+            "Bookmark",
+            options.browser || "Chromium",
+            folder
+          ],
+          COLUMNS2,
+          { psl: na, cache }
+        );
+        if (!added) row.visitTime = 0;
+        if (used) row.additionalFields.lastUsed = new Date(chromeMicrosToMs(used)).toISOString().slice(0, 19).replace("T", " ");
+        rows.push(row);
+      }
+    }
+    return rows;
+  }
+
+  // lib/browser-parser/preferences.ts
+  var COLUMNS3 = ["lastVisitTime", "url", "title", "eventEntity", "eventEntityType", "eventType", "browser", "contentType", "state"];
+  var COLUMNS_NO_URL = COLUMNS3.filter((column) => column !== "url");
+  var PERMISSION_LABELS = {
+    notifications: "Notifications",
+    geolocation: "Location",
+    media_stream_camera: "Camera",
+    media_stream_mic: "Microphone",
+    clipboard: "Clipboard",
+    popups: "Pop-ups",
+    automatic_downloads: "Automatic downloads",
+    midi_sysex: "MIDI devices",
+    usb_guard: "USB devices",
+    serial_guard: "Serial ports",
+    sound: "Sound",
+    javascript: "JavaScript",
+    images: "Images",
+    cookies: "Cookies",
+    ads: "Ads",
+    background_sync: "Background sync",
+    payment_handler: "Payment handlers",
+    protocol_handlers: "Protocol handlers"
+  };
+  var SETTING_STATES = { 1: "Allowed", 2: "Blocked", 3: "Ask" };
+  var MAX_PERMISSION_ROWS = 2e4;
+  var isDict = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  var text = (value) => typeof value === "string" && value.trim() ? value.trim() : "";
+  var micros2 = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : 0;
+  };
+  function isPreferencesJson(data) {
+    if (!isDict(data)) return false;
+    return isDict(data.profile) || isDict(data.browser) || isDict(data.default_search_provider_data) || Array.isArray(data.account_info);
+  }
+  function preferencesInfo(data) {
+    const info = {};
+    const version = text(data.extensions?.last_chromium_version);
+    if (version) info.version = version;
+    const name = text(data.profile?.name);
+    if (name) info.profileName = name;
+    const accounts = (Array.isArray(data.account_info) ? data.account_info : []).map((account) => text(isDict(account) ? account.email : "")).filter(Boolean);
+    if (accounts.length) info.accounts = [...new Set(accounts)];
+    const engine = text(isDict(data.default_search_provider_data?.template_url_data) ? data.default_search_provider_data.template_url_data.short_name : "");
+    if (engine) info.searchEngine = engine;
+    const downloadDir = text(data.download?.default_directory);
+    if (downloadDir) info.downloadDir = downloadDir;
+    const cleared = micros2(data.browser?.last_clear_browsing_data_time);
+    if (cleared) info.lastCleared = chromeMicrosToMs(cleared);
+    return info;
+  }
+  function siteOf(pattern) {
+    const primary = pattern.split(",")[0] || "";
+    const match = primary.match(/^(https?):\/\/([^/:]+)(?::(\d+))?/i);
+    if (!match) return { label: primary.replace(/^\[\*\.\]/, "*."), url: void 0 };
+    const [, scheme, host, port] = match;
+    const defaultPort = scheme.toLowerCase() === "https" ? "443" : "80";
+    const suffix = port && port !== defaultPort ? `:${port}` : "";
+    const url = `${scheme.toLowerCase()}://${host}${suffix}/`;
+    return { label: url, url };
+  }
+  function* exceptions(data) {
+    const groups = data.profile?.content_settings?.exceptions;
+    if (!isDict(groups)) return;
+    for (const [type, entries] of Object.entries(groups)) {
+      if (!isDict(entries)) continue;
+      for (const [pattern, entry] of Object.entries(entries)) {
+        if (!isDict(entry)) continue;
+        const modified = micros2(entry.last_modified);
+        const state = typeof entry.setting === "number" ? entry.setting : void 0;
+        if (!modified || state == null) continue;
+        yield { type, pattern, modified, state };
+      }
+    }
+  }
+  function preferencesRows(data, options = {}) {
+    const browser = options.browser || "Chromium";
+    const rows = [];
+    const cleared = micros2(data.browser?.last_clear_browsing_data_time);
+    if (cleared) {
+      rows.push(
+        transformRow(
+          [cleared, "Browsing data cleared", "Browsing data cleared", "Event", "Setting", browser, "Browsing data", "Cleared"],
+          COLUMNS_NO_URL
+        )
+      );
+    }
+    let count = 0;
+    for (const { type, pattern, modified, state } of exceptions(data)) {
+      if (count >= MAX_PERMISSION_ROWS) break;
+      count += 1;
+      const site = siteOf(pattern);
+      const permission = PERMISSION_LABELS[type] || type.replace(/_/g, " ");
+      const stateLabel = SETTING_STATES[state] || `Setting ${state}`;
+      const title = `${permission}: ${stateLabel}`;
+      const values = [modified, site.url, title, site.label, "Site", "Setting", browser, permission, stateLabel];
+      rows.push(site.url ? transformRow(values, COLUMNS3) : transformRow([modified, title, site.label, "Site", "Setting", browser, permission, stateLabel], COLUMNS_NO_URL));
+    }
+    return rows;
+  }
+
+  // lib/browser-parser/json-sources.ts
+  function readJsonSource(data, options = {}) {
+    const value = data;
+    const rows = [];
+    let info = {};
+    if (isBookmarksJson(value)) rows.push(...bookmarkRows(value, options));
+    if (isExtensionJson(value)) rows.push(...extensionRows(value, options));
+    if (isPreferencesJson(value)) {
+      rows.push(...preferencesRows(value, options));
+      info = preferencesInfo(value);
+    }
+    const created = Number(value.created);
+    if (!rows.length && Number.isFinite(created) && created > 1e11) info = { ...info, created };
+    return { rows, info };
+  }
+  function readTextInfo(name, text2) {
+    const lower = name.toLowerCase();
+    if (lower === "last version") {
+      const version = text2.trim().split(/\s+/)[0];
+      return /^\d+(\.\d+)+$/.test(version) ? { version } : {};
+    }
+    if (lower === "compatibility.ini") {
+      const match = text2.match(/^LastVersion=(\d+(?:\.\d+)*)/m);
+      return match ? { version: match[1] } : {};
+    }
+    return {};
+  }
+
   // lib/browser-parser/estimate.ts
   var EVENT_COUNT_QUERIES = [
     "SELECT COUNT(*) FROM moz_historyvisits",
@@ -10700,6 +10895,19 @@
       }
     }
     return Math.max(total, 1);
+  }
+
+  // lib/profile/info.ts
+  var SCALAR_KEYS = ["version", "profileName", "searchEngine", "downloadDir", "created", "lastCleared", "folder"];
+  function mergeProfileInfo(base, next) {
+    const merged = { ...base || {} };
+    for (const key of SCALAR_KEYS) {
+      const value = next?.[key];
+      if (merged[key] == null && value != null) merged[key] = value;
+    }
+    const accounts = [.../* @__PURE__ */ new Set([...base?.accounts ?? [], ...next?.accounts ?? []])];
+    if (accounts.length) merged.accounts = accounts;
+    return merged;
   }
 
   // lib/sqlite.ts
@@ -10971,67 +11179,135 @@
     scope.importScripts(new URL("/sql-wasm.js", scope.location.origin).href);
     SQL = await scope.initSqlJs({ locateFile: () => wasmUrl });
   };
-  var readJsonRows = (bytes, options) => {
-    const data = JSON.parse(new TextDecoder().decode(bytes));
-    return isExtensionJson(data) ? extensionRows(data, options) : [];
+  var TEXT_INFO_FILES = ["last version", "compatibility.ini"];
+  var openSource = async (loader, wasmUrl, options, onBrowser, seenExtensions) => {
+    const bytes = await loader.load();
+    const base = loader.name.split("/").pop().toLowerCase();
+    if (TEXT_INFO_FILES.includes(base)) {
+      return {
+        rows: () => [],
+        estimate: 0,
+        info: readTextInfo(base, new TextDecoder().decode(bytes)),
+        close() {
+        }
+      };
+    }
+    if (isSqliteHeader(bytes)) {
+      await loadSql(wasmUrl);
+      const db = new SQL.Database(bytes);
+      const detected = detectChromiumBrowserFromDatabase(db);
+      if (detected !== "Chromium") onBrowser(detected);
+      return {
+        rows: () => historyRows(db, { browser: options.browser }),
+        estimate: estimateTotalRows(db),
+        info: {},
+        close: () => db.close()
+      };
+    }
+    const { rows, info } = readJsonSource(JSON.parse(new TextDecoder().decode(bytes)), { browser: options.browser });
+    const unique2 = rows.filter((row) => {
+      const id = row.eventType === "Extension" ? String(row.additionalFields?.extensionId ?? "") : "";
+      if (!id) return true;
+      if (seenExtensions.has(id)) return false;
+      seenExtensions.add(id);
+      return true;
+    });
+    return { rows: () => unique2, estimate: Math.max(unique2.length, 1), info, close() {
+    } };
   };
-  var parseHistory = async (data, wasmUrl, { idOffset = 0, browser } = {}) => {
-    const uint8Array = data instanceof Uint8Array ? data : new Uint8Array(data);
+  var failureNote = (error) => {
+    const message = error?.message ?? "";
+    if (error instanceof SyntaxError || /not a database|malformed|encrypted/i.test(message)) return "Not readable (not a database or JSON file)";
+    return "Could not be read";
+  };
+  var parseSources = async (loaders, wasmUrl, mode) => {
     try {
       scope.postMessage({
         type: "PROGRESS",
         payload: { stage: "init", message: "Initializing database engine...", percent: 0 }
       });
-      const isDatabase = isSqliteHeader(uint8Array);
-      if (isDatabase) await loadSql(wasmUrl);
-      const db = isDatabase ? new SQL.Database(uint8Array) : null;
-      const jsonRows = isDatabase ? null : readJsonRows(uint8Array, { browser });
-      const rowSource = () => db ? historyRows(db, { browser }) : jsonRows;
+      let profileBrowser;
+      const options = { browser: mode.browser };
+      const resolveOptions = () => ({ ...options, browser: profileBrowser ?? mode.browser });
+      const open = (loader, seen2) => openSource(loader, wasmUrl, resolveOptions(), (name) => {
+        profileBrowser ?? (profileBrowser = name);
+      }, seen2);
       scope.postMessage({
         type: "PROGRESS",
         payload: { stage: "counting", message: "Analyzing database...", percent: 2 }
       });
-      const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows.length, 1);
-      scope.postMessage({
-        type: "PROGRESS",
-        payload: {
-          stage: "collecting",
-          message: "Collecting history data...",
-          percent: 5,
-          totalRows
-        }
-      });
       const stats = createStats();
+      const notes = /* @__PURE__ */ new Map();
+      const counts = loaders.map(() => 0);
+      let info = {};
       let collected = 0;
-      for (const row of rowSource()) {
-        addRowStats(stats, row);
-        collected += 1;
-        if (collected % PASS_YIELD_ROWS === 0) {
+      let seen = /* @__PURE__ */ new Set();
+      for (const [index2, loader] of loaders.entries()) {
+        let source;
+        try {
+          source = await open(loader, seen);
+        } catch (error) {
+          if (mode.strict) throw error;
+          notes.set(index2, failureNote(error));
+          continue;
+        }
+        info = mergeProfileInfo(info, source.info);
+        try {
+          const estimate = Math.max(source.estimate, 1);
+          let inSource = 0;
+          for (const row of source.rows()) {
+            addRowStats(stats, row);
+            collected += 1;
+            inSource += 1;
+            if (collected % PASS_YIELD_ROWS === 0) {
+              scope.postMessage({
+                type: "PROGRESS",
+                payload: {
+                  stage: "collecting",
+                  message: "Collecting history data...",
+                  percent: Math.min(45, 5 + Math.round((index2 + Math.min(inSource / estimate, 1)) / loaders.length * 40)),
+                  processedRows: collected,
+                  totalRows: Math.max(collected, estimate),
+                  file: loader.name
+                }
+              });
+              await yieldToMessages();
+              if (cancelRequested) return;
+            }
+          }
+          counts[index2] = inSource;
+        } catch (error) {
+          if (mode.strict) throw error;
+          notes.set(index2, failureNote(error));
+        } finally {
+          source.close();
+        }
+        if (loaders.length > 1) {
           scope.postMessage({
             type: "PROGRESS",
             payload: {
               stage: "collecting",
               message: "Collecting history data...",
-              percent: Math.min(45, 5 + Math.round(collected / totalRows * 40)),
-              processedRows: collected,
-              totalRows
+              percent: Math.min(45, 5 + Math.round((index2 + 1) / loaders.length * 40)),
+              file: loader.name
             }
           });
-          await yieldToMessages();
-          if (cancelRequested) return;
         }
       }
       const builder = createIndexBuilder();
       const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const idOffset = mode.idOffset ?? 0;
+      const browsers = loaders.map(() => null);
       let streamedRows = 0;
       let chunk = [];
+      seen = /* @__PURE__ */ new Set();
       const flush = async () => {
         inflight += 1;
         scope.postMessage({
           type: "CHUNK",
           payload: {
             items: chunk,
-            progress: Math.min(99, 50 + Math.round(streamedRows / collected * 49)),
+            progress: Math.min(99, 50 + Math.round(streamedRows / Math.max(collected, 1) * 49)),
             processedRows: streamedRows,
             totalRows: collected
           }
@@ -11039,26 +11315,48 @@
         chunk = [];
         await waitForRoom();
       };
-      for (const row of rowSource()) {
-        attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
-        streamedRows += 1;
-        row.id = idOffset + streamedRows;
-        builder.add(row, row.id);
-        chunk.push(row);
-        if (chunk.length >= WORKER_CHUNK_SIZE) {
-          await flush();
-          if (cancelRequested) return;
+      for (const [index2, loader] of loaders.entries()) {
+        if (notes.has(index2)) continue;
+        const source = await open(loader, seen);
+        try {
+          for (const row of source.rows()) {
+            attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
+            streamedRows += 1;
+            row.id = idOffset + streamedRows;
+            browsers[index2] ?? (browsers[index2] = row.browser ?? null);
+            builder.add(row, row.id);
+            chunk.push(row);
+            if (chunk.length >= WORKER_CHUNK_SIZE) {
+              await flush();
+              if (cancelRequested) return;
+            }
+          }
+        } finally {
+          source.close();
         }
       }
       if (chunk.length > 0) await flush();
       if (cancelRequested) return;
-      db?.close();
       const index = builder.finish(stamp);
       const summary = summarizeIndex(index);
+      const files = loaders.map((loader, position) => ({
+        name: loader.name,
+        size: loader.size,
+        kind: loader.label,
+        browser: browsers[position],
+        total: counts[position],
+        ...notes.has(position) && { note: notes.get(position) }
+      }));
       scope.postMessage(
         {
           type: "COMPLETE",
-          payload: { totalProcessed: streamedRows, summary: { ...summary, stamp }, index }
+          payload: {
+            totalProcessed: streamedRows,
+            summary: { ...summary, stamp },
+            index,
+            ...!mode.strict && { files, profile: info },
+            ...mode.strict && Object.keys(info).length > 0 && { profile: info }
+          }
         },
         indexTransferables(index)
       );
@@ -11078,6 +11376,20 @@
       });
     }
   };
+  var parseHistory = (data, wasmUrl, { idOffset = 0, browser } = {}) => {
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const loader = { name: "history", label: "History", size: bytes.length, load: async () => bytes };
+    return parseSources([loader], wasmUrl, { strict: true, idOffset, browser });
+  };
+  var parseProfile = (sources, wasmUrl, { browser } = {}) => {
+    const loaders = sources.map((source) => ({
+      name: source.name,
+      label: source.label,
+      size: source.file.size,
+      load: async () => new Uint8Array(await source.file.arrayBuffer())
+    }));
+    return parseSources(loaders, wasmUrl, { strict: false, browser });
+  };
   var cancelRequested = false;
   scope.onmessage = function(event) {
     const request = event.data;
@@ -11090,6 +11402,18 @@
       inflight = 0;
       roomWaiter = null;
       parseHistory(payload.data, payload.wasmUrl, payload.options).catch((err) => {
+        if (cancelRequested) return;
+        scope.postMessage({
+          type: "ERROR",
+          payload: { message: err.message, stack: err.stack }
+        });
+      });
+    } else if (request.type === "PARSE_PROFILE") {
+      const { payload } = request;
+      cancelRequested = false;
+      inflight = 0;
+      roomWaiter = null;
+      parseProfile(payload.sources, payload.wasmUrl, payload.options).catch((err) => {
         if (cancelRequested) return;
         scope.postMessage({
           type: "ERROR",
