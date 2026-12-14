@@ -44,28 +44,28 @@ test.describe('Homepage', () => {
     await expect(page.getByText('This file is not a SQLite database')).toBeVisible();
   });
 
-  test.describe('help pane', () => {
-    test('closes when the backdrop is clicked', async ({ page }) => {
-      await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
-      const help = page.getByRole('dialog', { name: 'Getting started' });
-      await expect(help).toBeVisible();
-      await page.mouse.click(80, 300);
-      await expect(help).toBeHidden();
+  test.describe('getting started page', () => {
+    test('opens from the start page and goes back home', async ({ page }) => {
+      await page.getByRole('main').getByRole('link', { name: 'Getting started' }).click();
+      await expect(page).toHaveURL(/\/getting-started$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
+      await page.getByRole('main').getByRole('link', { name: 'I have my file, open Backtrack' }).click();
+      await expect(page).toHaveURL(/\/$/);
     });
 
     test('lists only the paths for the chosen system', async ({ page }) => {
-      await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
-      const help = page.getByRole('dialog', { name: 'Getting started' });
+      await page.goto('/getting-started');
+      const guide = page.getByRole('main');
 
-      await help.getByRole('button', { name: 'Linux', exact: true }).click();
-      await expect(help.getByText('~/.config/google-chrome/Default/History')).toBeVisible();
-      await expect(help.getByText('~/Library/Safari/History.db')).toHaveCount(0);
-      await expect(help.getByText('Safari keeps its history on macOS only.')).toBeVisible();
+      await guide.getByRole('button', { name: 'Linux', exact: true }).click();
+      await expect(guide.getByText('~/.config/google-chrome/Default/History')).toBeVisible();
+      await expect(guide.getByText('~/Library/Safari/History.db')).toHaveCount(0);
+      await expect(guide.getByText('Safari keeps its history on macOS only.')).toBeVisible();
 
-      await help.getByRole('button', { name: 'macOS', exact: true }).click();
-      await expect(help.getByText('~/Library/Safari/History.db')).toBeVisible();
-      await expect(help.getByText('~/.config/google-chrome/Default/History')).toHaveCount(0);
-      await expect(help.getByText('Safari keeps its history on macOS only.')).toHaveCount(0);
+      await guide.getByRole('button', { name: 'macOS', exact: true }).click();
+      await expect(guide.getByText('~/Library/Safari/History.db')).toBeVisible();
+      await expect(guide.getByText('~/.config/google-chrome/Default/History')).toHaveCount(0);
+      await expect(guide.getByText('Safari keeps its history on macOS only.')).toHaveCount(0);
     });
 
     test('starts on the visitor system', async ({ browser }) => {
@@ -75,20 +75,28 @@ test.describe('Homepage', () => {
       ]) {
         const context = await browser.newContext({ userAgent });
         const page = await context.newPage();
-        await page.goto('/');
-        await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
-        const help = page.getByRole('dialog', { name: 'Getting started' });
-        await expect(help.getByRole('button', { name: button, exact: true })).toHaveAttribute('aria-pressed', 'true');
+        await page.goto('/getting-started');
+        await expect(page.getByRole('button', { name: button, exact: true })).toHaveAttribute('aria-pressed', 'true');
         await context.close();
       }
     });
 
-    test('fills the width of a phone screen', async ({ page }) => {
+    test('jumps to a section from the menu and marks it current', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/getting-started');
+      const menu = page.getByRole('navigation', { name: 'On this page' }).filter({ visible: true });
+      await menu.getByRole('link', { name: 'Timestamp warnings' }).click();
+      await expect(page).toHaveURL(/#time-warnings$/);
+      await expect(menu.getByRole('link', { name: 'Timestamp warnings' })).toHaveAttribute('aria-current', 'true');
+    });
+
+    test('has no sideways scroll on a phone', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.getByRole('main').getByRole('button', { name: 'Getting started' }).click();
-      const help = page.getByRole('dialog', { name: 'Getting started' });
-      await expect(help).toBeVisible();
-      await expect.poll(async () => Math.round((await help.boundingBox())!.width)).toBe(390);
+      await page.goto('/getting-started');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      const strip = page.getByRole('navigation', { name: 'On this page' }).filter({ visible: true });
+      await expect(strip.getByRole('link', { name: 'Export' })).toBeAttached();
     });
   });
 });

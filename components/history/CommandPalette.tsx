@@ -3,7 +3,9 @@
 import { Command } from 'cmdk';
 import type { LucideIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { GUIDE_PATH } from '@/components/guide';
 import { type ExportKind, exportHistory } from '@/lib/export-history';
 import { useHistoryFilters, useHistoryPagination } from './context/HistoryContext';
 import { openIocSheet } from './ioc';
@@ -30,6 +32,7 @@ export default function CommandPalette() {
   const { clearFilters, setSortBy, setSeen, seen, timeZone, showField } = useHistoryFilters();
   const { page, setPage } = useHistoryPagination();
   const { density, setDensity } = useDensity();
+  const router = useRouter();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -113,7 +116,7 @@ export default function CommandPalette() {
           <PaletteItem
             icon={CircleQuestionMark}
             onSelect={() =>
-              run(() => document.querySelector<HTMLElement>('button[aria-label="Getting started"]')?.click())
+              run(() => router.push(GUIDE_PATH))
             }
           >
             Open getting started
