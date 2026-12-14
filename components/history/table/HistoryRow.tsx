@@ -19,6 +19,7 @@ import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
+import VisitSourceBadge from './VisitSourceBadge';
 import type { HistoryRow as HistoryRowData } from '@/lib/types';
 
 const HistoryRow = memo(function HistoryRow({
@@ -100,6 +101,7 @@ const HistoryRow = memo(function HistoryRow({
               title={clip(target, TIP_CHARS)}
               className={`block min-w-0 flex-1 truncate text-[13px] text-gray-100 ${GeistMono.className}`}
             />
+            <VisitSourceBadge item={item} />
             <TimeFlagBadge flags={item.timeFlags} />
             <NoteBadge annotation={annotation} />
             <IocBadge hit={iocHit} />

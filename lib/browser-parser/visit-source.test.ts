@@ -6,7 +6,7 @@ import path from 'path';
 import { collectHistoryRows } from './collect';
 import { sqlJsFromFile } from './test-support';
 import type { TransformedRow } from './processing';
-import { visitFields } from '../artifacts';
+import { visitFields, visitSourceTag } from '../artifacts';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -59,8 +59,7 @@ describe('Chromium visit source', () => {
     expect(first.additionalFields.visitCount).toBe(12);
     expect(first.additionalFields.typedCount).toBe(3);
     expect(visitFields(first)).toEqual([
-      { label: 'Visit source', value: 'This device', tier: 'main' },
-      { label: 'Page visits', value: '12 visits, 3 typed', tier: 'main' },
+      { label: 'Page visits', value: '12 visits, 3 typed', tier: 'main', visits: 12, typed: 3 },
       { label: 'Time on page', value: '1m 5s', tier: 'more' },
     ]);
   });
@@ -71,6 +70,22 @@ describe('Chromium visit source', () => {
     expect(found[0].additionalFields.visitSource).toBeUndefined();
     expect(found[0].additionalFields.typedCount).toBe(3);
     expect(visitFields(found[0]).map((field) => field.label)).toEqual(['Page visits']);
+  });
+});
+
+describe('visitSourceTag', () => {
+  const tag = (visitSource?: string) => visitSourceTag({ additionalFields: { visitSource } });
+
+  it('gives no tag for this device or a file with no source', () => {
+    expect(tag('This device')).toBeNull();
+    expect(tag(undefined)).toBeNull();
+    expect(visitSourceTag({})).toBeNull();
+  });
+
+  it('tags synced, extension, and imported visits', () => {
+    expect(tag('Synced')).toEqual({ label: 'Synced', title: 'Visit source: Synced' });
+    expect(tag('Extension')!.label).toBe('Extension');
+    expect(tag('Imported from Firefox')).toEqual({ label: 'Imported', title: 'Visit source: Imported from Firefox' });
   });
 });
 

@@ -1,4 +1,5 @@
 import FileKind from '../FileKind';
+import VisitCounts from '../VisitCounts';
 import { artifactFields, isArtifact, visitFields } from '@/lib/artifacts';
 import type { ArtifactDetail } from '@/lib/artifacts';
 import { queryParams, searchDetails, searchTermOf } from '@/lib/search-terms';
@@ -114,7 +115,11 @@ export function buildDetail(
   }
 
   if (!artifact && !download)
-    for (const field of visitFields(item)) facts.push(field);
+    for (const { visits, typed, ...field } of visitFields(item))
+      facts.push({
+        ...field,
+        node: visits ? <VisitCounts visits={visits} typed={typed ?? 0} /> : undefined,
+      });
 
   const searched = searchTermOf(item);
   if (searched)

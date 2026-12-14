@@ -6,6 +6,7 @@ import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import UrlLine from './detail/UrlLine';
 import TypeBadge from './TypeBadge';
+import VisitSourceBadge from './VisitSourceBadge';
 import type { HistoryRow as HistoryRowData } from '@/lib/types';
 import { useIocMatch } from '@/hooks/useIocs';
 import { useAnnotation } from '@/hooks/useAnnotations';
@@ -80,7 +81,8 @@ const HistoryCard = memo(function HistoryCard({
           <span className={`truncate text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>{when}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <TimeFlagBadge flags={item.timeFlags} />
+          <VisitSourceBadge item={item} />
+            <TimeFlagBadge flags={item.timeFlags} />
           <NoteBadge annotation={annotation} />
           <IocBadge hit={iocHit} />
         </div>

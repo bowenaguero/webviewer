@@ -119,21 +119,40 @@ export interface VisitDetail {
   label: string;
   value: string;
   tier: 'main' | 'more';
+  // Set on the page visits fact so it can draw how many of the visits were typed.
+  visits?: number;
+  typed?: number;
 }
 
-// Where a visit came from, how often the page was visited, and how often it was typed.
-// Source says "This device" or "Synced", which separates local browsing from another device.
+export interface VisitSourceTag {
+  label: string;
+  title: string;
+}
+
+// A visit made on this device needs no tag. Anything else says where it came from, which
+// separates local browsing from a synced device, an extension, or another browser's import.
+export function visitSourceTag(item: Item): VisitSourceTag | null {
+  const source = item?.additionalFields?.visitSource;
+  if (typeof source !== 'string' || !source || source === 'This device') return null;
+  const label = source.startsWith('Imported') ? 'Imported' : source;
+  return { label, title: `Visit source: ${source}` };
+}
+
+// How often the page was visited and typed, and time on the page.
 export function visitFields(item: Item): VisitDetail[] {
   const extra = item?.additionalFields || {};
   const fields: VisitDetail[] = [];
-  if (typeof extra.visitSource === 'string' && extra.visitSource) {
-    fields.push({ label: 'Visit source', value: extra.visitSource, tier: 'main' });
-  }
   const visits = Number(extra.visitCount);
   if (Number.isFinite(visits) && visits > 0) {
-    const typed = Number(extra.typedCount);
-    const typedText = Number.isFinite(typed) && typed > 0 ? `, ${typed.toLocaleString()} typed` : '';
-    fields.push({ label: 'Page visits', value: `${plural(visits, 'visit')}${typedText}`, tier: 'main' });
+    const typed = Math.min(Number(extra.typedCount) || 0, visits);
+    const typedText = typed > 0 ? `, ${typed.toLocaleString()} typed` : '';
+    fields.push({
+      label: 'Page visits',
+      value: `${plural(visits, 'visit')}${typedText}`,
+      tier: 'main',
+      visits,
+      typed,
+    });
   }
   const time = durationText(Number(extra.visitDuration));
   if (time) fields.push({ label: 'Time on page', value: time, tier: 'more' });
