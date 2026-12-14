@@ -87,7 +87,11 @@ export const domainToApex = (domain: string, pslInstance: PslLike | null = null)
   return parts.length <= 2 ? domain : parts.slice(-2).join('.');
 };
 
-export const TIME_FORMAT = { chrome: 1, firefox: 2, safari: 3, other: 4 } as const;
+export const TIME_FORMAT = { chrome: 1, firefox: 2, safari: 3, other: 4, unset: 5 } as const;
+
+// Chromium writes 0 or all ones (UINT64_MAX) where a time was never set. These are
+// markers, not dates, and reading them as dates gives 2001 or the year 586524.
+const UNSET_ALL_ONES = 1.8e19;
 
 /**
  * Which epoch a raw timestamp is stored in, judged by its size.
@@ -95,6 +99,7 @@ export const TIME_FORMAT = { chrome: 1, firefox: 2, safari: 3, other: 4 } as con
  */
 export const timestampFormat = (timestamp: unknown): number => {
   if (typeof timestamp !== 'number') return 0;
+  if (timestamp === 0 || timestamp >= UNSET_ALL_ONES) return TIME_FORMAT.unset;
   // Chrome/Edge: Windows FILETIME epoch (microseconds since Jan 1, 1601)
   if (timestamp > CHROME_EPOCH_OFFSET) return TIME_FORMAT.chrome;
   // Firefox: Unix timestamp in microseconds
@@ -120,6 +125,8 @@ export const processVisitTimestamp = <T>(timestamp: T): T | number => {
       return timestamp / FIREFOX_PRECISION_DIVISOR;
     case TIME_FORMAT.safari:
       return (timestamp + SAFARI_EPOCH_OFFSET) * 1000;
+    case TIME_FORMAT.unset:
+      return 0;
     default:
       return timestamp;
   }

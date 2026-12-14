@@ -178,7 +178,8 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
       flags.push(rowTimeFlags(row, time, now));
       visitIds.push(positiveId(row.visitId));
       fromVisits.push(positiveId(row.fromVisit));
-      formats.push(row.timeFormat || 0);
+      // An unset time is a marker, not a format, so it takes no part in the format check.
+      formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);
       types.push(typeNames.code(row.eventType || 'Visit'));
       browsers.push(browserNames.code(row.browser || ''));
       entryCodes.push(code);

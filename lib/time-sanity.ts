@@ -4,32 +4,42 @@ import type { LooseRow } from './types';
 // one byte per row, so a multi-million row history stays cheap to scan and filter.
 
 export const TIME_FLAG = {
+  missing: 64,
   future: 1,
   early: 2,
+  format: 32,
+  server: 128,
+  backwards: 16,
   referrer: 4,
   download: 8,
-  backwards: 16,
-  format: 32,
 } as const;
 
 export type TimeFlagKind = keyof typeof TIME_FLAG;
 
-export const ALL_TIME_FLAGS = 63;
+export const ALL_TIME_FLAGS = 255;
 
 export const TIME_FLAG_KINDS = Object.keys(TIME_FLAG) as TimeFlagKind[];
 
 export const TIME_FLAG_INFO: Record<TimeFlagKind, { label: string; detail: string }> = {
+  missing: {
+    label: 'No timestamp',
+    detail: 'The browser left the time empty or set it to zero, so there is no real time to show. The row sorts to the start.',
+  },
   future: {
     label: 'In the future',
     detail: 'The time is more than a day after the moment this file was opened. A wrong clock or an edited record can do this.',
   },
   early: {
     label: 'Before the browser existed',
-    detail: 'The time is earlier than this browser could have written it, or the record has no time at all.',
+    detail: 'The time is earlier than this browser could have written it.',
   },
   format: {
     label: 'Odd timestamp format',
     detail: 'Most records of this kind store time one way, and this one is stored another way. Edited rows often look like this.',
+  },
+  server: {
+    label: 'Ahead of the visit time',
+    detail: 'A time inside the URL, set by the site, is more than an hour later than the recorded visit. The computer clock may have been set back, or the visit time was edited.',
   },
   backwards: {
     label: 'Clock stepped back',
@@ -48,6 +58,13 @@ export const TIME_FLAG_INFO: Record<TimeFlagKind, { label: string; detail: strin
 export const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
 export const BACKWARD_JUMP_MS = 24 * 60 * 60 * 1000;
 export const ORDER_SLACK_MS = 1000;
+export const SERVER_AHEAD_MS = 60 * 60 * 1000;
+
+// Hindsight's Time Discrepancy Finder reads a site's own timestamp out of a Google URL
+// and compares it with the local one. Only a site time that is later than the visit is
+// flagged: reopening an old link puts an older time in a newer visit, which is normal.
+const GOOGLE_SITE_TIME = /google\..*&n=(\d{13})(?!\d)/;
+const UNSET_FORMAT = 5;
 
 // First moment each browser could have written a history database.
 const LAUNCH_MS = {
@@ -102,16 +119,21 @@ function parseUtc(text: unknown) {
 
 // Checks that need only the row itself.
 export function rowTimeFlags(row: LooseRow, time: number, now: number) {
+  // An extension with no install date is stored as 0 and is not a bad time.
+  if (row.timeFormat === UNSET_FORMAT || (time === 0 && row.eventType !== 'Extension')) {
+    return TIME_FLAG.missing;
+  }
   let flags = 0;
   if (time > now + FUTURE_SLACK_MS) flags |= TIME_FLAG.future;
-  // An extension with no install date is stored as 0 and is not a bad time.
-  if (time < browserLaunch(row.browser) && !(time === 0 && row.eventType === 'Extension')) {
-    flags |= TIME_FLAG.early;
-  }
+  if (time < browserLaunch(row.browser) && time !== 0) flags |= TIME_FLAG.early;
   if (row.eventType === 'Download') {
     const end = parseUtc(row.additionalFields?.endTime);
     // The end time is stored in whole seconds and the start keeps its fraction.
     if (Number.isFinite(end) && end < Math.floor(time / 1000) * 1000) flags |= TIME_FLAG.download;
+  }
+  if (row.eventType === 'Visit' && row.url && row.url.includes('&n=')) {
+    const site = GOOGLE_SITE_TIME.exec(row.url);
+    if (site && Number(site[1]) - time > SERVER_AHEAD_MS) flags |= TIME_FLAG.server;
   }
   return flags;
 }
@@ -182,7 +204,7 @@ function markVisitOrder({ time, visitId, fromVisit, browser, flags }: RelatedCol
 
 // Within one browser and event type every record normally stores time the same way.
 function markFormats({ browser, type, format, flags }: RelatedColumns, browsers: number, types: number) {
-  const formats = 5;
+  const formats = 5; // codes 1 to 4; an unset time is not counted
   const counts = new Uint32Array(browsers * types * formats);
   const slot = (row: number) => (browser[row] * types + type[row]) * formats;
   for (let i = 0; i < format.length; i += 1) if (format[i]) counts[slot(i) + format[i]] += 1;

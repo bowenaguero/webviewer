@@ -45,9 +45,21 @@ describe('rowTimeFlags', () => {
     expect(rowTimeFlags({ browser: 'Chromium' }, Date.UTC(2009, 0, 1), NOW)).toBe(0);
   });
 
-  it('flags a missing time, except on an extension with no install date', () => {
-    expect(rowTimeFlags({ browser: 'Chromium', eventType: 'Visit' }, 0, NOW)).toBe(TIME_FLAG.early);
+  it('calls a zero or unset time missing, not early, except on an extension with no install date', () => {
+    expect(rowTimeFlags({ browser: 'Chromium', eventType: 'Visit' }, 0, NOW)).toBe(TIME_FLAG.missing);
+    expect(rowTimeFlags({ browser: 'Chromium', eventType: 'Visit', timeFormat: 5 }, 0, NOW)).toBe(TIME_FLAG.missing);
     expect(rowTimeFlags({ browser: 'Chromium', eventType: 'Extension' }, 0, NOW)).toBe(0);
+  });
+
+  it('flags a site time inside a Google URL that is more than an hour after the visit', () => {
+    const visit = (url: string) => ({ browser: 'Chromium', eventType: 'Visit', url });
+    const at = (offset: number) => `https://www.google.com/search?q=x&n=${OK + offset}`;
+    expect(rowTimeFlags(visit(at(2 * 3600000)), OK, NOW)).toBe(TIME_FLAG.server);
+    expect(rowTimeFlags(visit(at(60000)), OK, NOW)).toBe(0);
+    // An old link opened again carries an older time than the visit, which is normal.
+    expect(rowTimeFlags(visit(at(-5 * DAY)), OK, NOW)).toBe(0);
+    expect(rowTimeFlags(visit(`https://example.com/?n=${OK + 2 * 3600000}`), OK, NOW)).toBe(0);
+    expect(rowTimeFlags(visit('https://example.com/google.&n=12345'), OK, NOW)).toBe(0);
   });
 
   it('flags a download that finished before it started', () => {
@@ -144,6 +156,15 @@ describe('related records', () => {
       { eventType: 'Form', visitTime: OK + 3, timeFormat: 2 },
     ]);
     expect(flags).toEqual([0, 0, 0, 0]);
+  });
+
+  it('leaves an unset time out of the format check', () => {
+    const flags = flagsOf([
+      { visitTime: OK, timeFormat: 1 },
+      { visitTime: OK + 1, timeFormat: 1 },
+      { visitTime: 0, timeFormat: 5 },
+    ]);
+    expect(flags).toEqual([0, 0, TIME_FLAG.missing]);
   });
 
   it('names no odd one out when no format has a majority', () => {

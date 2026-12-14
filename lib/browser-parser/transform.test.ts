@@ -18,6 +18,15 @@ describe('transformRow', () => {
     expect(format(720000000)).toBe(3);
     expect(format(1700000000)).toBe(4);
     expect(format(null)).toBeUndefined();
+    // Zero and all ones are Chromium's "never set" markers, not dates.
+    expect(format(0)).toBe(5);
+    expect(format(18446744073709551615)).toBe(5);
+  });
+
+  it('turns an unset time into 0 instead of a made-up date', () => {
+    const columns = ['url', 'lastVisitTime', 'eventType'];
+    expect(parse(columns, ['https://example.com', 0, 'Visit']).visitTime).toBe(0);
+    expect(parse(columns, ['https://example.com', 18446744073709551615, 'Visit']).visitTime).toBe(0);
   });
 
   describe('URL and domain processing', () => {

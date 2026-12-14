@@ -10378,9 +10378,11 @@
     const parts = domain.split(".");
     return parts.length <= 2 ? domain : parts.slice(-2).join(".");
   };
-  var TIME_FORMAT = { chrome: 1, firefox: 2, safari: 3, other: 4 };
+  var TIME_FORMAT = { chrome: 1, firefox: 2, safari: 3, other: 4, unset: 5 };
+  var UNSET_ALL_ONES = 18e18;
   var timestampFormat = (timestamp) => {
     if (typeof timestamp !== "number") return 0;
+    if (timestamp === 0 || timestamp >= UNSET_ALL_ONES) return TIME_FORMAT.unset;
     if (timestamp > CHROME_EPOCH_OFFSET) return TIME_FORMAT.chrome;
     if (timestamp > 1e12) return TIME_FORMAT.firefox;
     if (timestamp < 1e9) return TIME_FORMAT.safari;
@@ -10397,6 +10399,8 @@
         return timestamp / FIREFOX_PRECISION_DIVISOR;
       case TIME_FORMAT.safari:
         return (timestamp + SAFARI_EPOCH_OFFSET) * 1e3;
+      case TIME_FORMAT.unset:
+        return 0;
       default:
         return timestamp;
     }
@@ -10726,17 +10730,22 @@
 
   // lib/time-sanity.ts
   var TIME_FLAG = {
+    missing: 64,
     future: 1,
     early: 2,
-    referrer: 4,
-    download: 8,
+    format: 32,
+    server: 128,
     backwards: 16,
-    format: 32
+    referrer: 4,
+    download: 8
   };
   var TIME_FLAG_KINDS = Object.keys(TIME_FLAG);
   var FUTURE_SLACK_MS = 24 * 60 * 60 * 1e3;
   var BACKWARD_JUMP_MS = 24 * 60 * 60 * 1e3;
   var ORDER_SLACK_MS = 1e3;
+  var SERVER_AHEAD_MS = 60 * 60 * 1e3;
+  var GOOGLE_SITE_TIME = /google\..*&n=(\d{13})(?!\d)/;
+  var UNSET_FORMAT = 5;
   var LAUNCH_MS = {
     chromium: Date.UTC(2008, 8, 2),
     firefox: Date.UTC(2007, 10, 19),
@@ -10761,14 +10770,19 @@
     return Date.parse(`${text.replace(" ", "T")}Z`);
   }
   function rowTimeFlags(row, time, now) {
+    if (row.timeFormat === UNSET_FORMAT || time === 0 && row.eventType !== "Extension") {
+      return TIME_FLAG.missing;
+    }
     let flags = 0;
     if (time > now + FUTURE_SLACK_MS) flags |= TIME_FLAG.future;
-    if (time < browserLaunch(row.browser) && !(time === 0 && row.eventType === "Extension")) {
-      flags |= TIME_FLAG.early;
-    }
+    if (time < browserLaunch(row.browser) && time !== 0) flags |= TIME_FLAG.early;
     if (row.eventType === "Download") {
       const end = parseUtc(row.additionalFields?.endTime);
       if (Number.isFinite(end) && end < Math.floor(time / 1e3) * 1e3) flags |= TIME_FLAG.download;
+    }
+    if (row.eventType === "Visit" && row.url && row.url.includes("&n=")) {
+      const site = GOOGLE_SITE_TIME.exec(row.url);
+      if (site && Number(site[1]) - time > SERVER_AHEAD_MS) flags |= TIME_FLAG.server;
     }
     return flags;
   }
@@ -10966,7 +10980,7 @@
         flags.push(rowTimeFlags(row, time, now));
         visitIds.push(positiveId(row.visitId));
         fromVisits.push(positiveId(row.fromVisit));
-        formats.push(row.timeFormat || 0);
+        formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);
         types.push(typeNames.code(row.eventType || "Visit"));
         browsers.push(browserNames.code(row.browser || ""));
         entryCodes.push(code);
