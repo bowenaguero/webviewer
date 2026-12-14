@@ -170,7 +170,6 @@ test.describe('Saved investigations', () => {
     await waitForTableLoad(page);
     await expect(rows(page).first().getByTitle(/Pinned/)).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByLabel('Open investigation file').setInputFiles(path);
     await expect(page.getByText(/Loaded 1 note, 1 indicator\. 1 of 1 match events in this file\./)).toBeVisible();
     await expect(rows(page).first().getByTitle(/Pinned · #suspect · Has a note/)).toBeVisible();
@@ -209,7 +208,6 @@ test.describe('Saved investigations', () => {
     await dialog.getByRole('button', { name: 'Download a file instead' }).click();
     const path = (await (await download).path()) as string;
 
-    await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByLabel('Open investigation file').setInputFiles(path);
     const confirm = page.getByRole('dialog', { name: 'Open this session?' });
     await expect(confirm).toContainText('Opening it replaces the history loaded now.');
@@ -219,7 +217,6 @@ test.describe('Saved investigations', () => {
 
   test('explains a file that is not an investigation', async ({ page }) => {
     await loadSample(page);
-    await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByLabel('Open investigation file').setInputFiles({
       name: 'other.json',
       mimeType: 'application/json',

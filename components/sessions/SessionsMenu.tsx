@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useDismiss } from '@/hooks/useDismiss';
 import Link from 'next/link';
-import { Archive, Plus } from 'lucide-react';
+import { Archive, FolderOpen, Plus } from 'lucide-react';
 import { useSavedSessions } from '@/hooks/useSavedSessions';
-import { requestSaveInvestigation } from '@/components/history/toolbar/InvestigationDialogs';
+import { requestOpenInvestigation, requestSaveInvestigation } from '@/components/history/toolbar/InvestigationDialogs';
 import { openSavedSession } from './openSaved';
 import SessionList from './SessionList';
 
@@ -15,6 +15,7 @@ export default function SessionsMenu() {
   const sessions = useSavedSessions();
   const [open, setOpen] = useState(false);
   const root = useDismiss(open, () => setOpen(false));
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const recents = (sessions ?? []).slice(0, RECENTS);
   const total = sessions?.length ?? 0;
@@ -34,7 +35,7 @@ export default function SessionsMenu() {
       {open && (
         <div
           id="saved-sessions-menu"
-          className="absolute right-0 top-full z-40 mt-1 w-[min(22rem,calc(100vw-1.5rem))] rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl"
+          className="absolute right-0 top-full z-40 mt-1 w-[min(22rem,calc(100vw-1.5rem))] max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:w-auto rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl"
         >
           <p className="px-3 pb-1 pt-2 text-xs font-medium text-gray-400">Recent sessions</p>
           {recents.length ? (
@@ -63,6 +64,14 @@ export default function SessionsMenu() {
               <Plus className="size-4" aria-hidden="true" />
               Save this session
             </button>
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm text-gray-100 hover:bg-white/10 md:min-h-9"
+            >
+              <FolderOpen className="size-4" aria-hidden="true" />
+              Open a file
+            </button>
             {total > 0 && (
               <Link
                 href="/sessions"
@@ -74,6 +83,19 @@ export default function SessionsMenu() {
           </div>
         </div>
       )}
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".wvi,.json,application/json,application/gzip"
+        aria-label="Open investigation file"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          setOpen(false);
+          if (file) requestOpenInvestigation(file);
+        }}
+      />
     </div>
   );
 }
