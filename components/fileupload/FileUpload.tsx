@@ -616,7 +616,7 @@ const FileUpload = memo(function FileUpload() {
             <span className="text-gray-500">
               {' '}
               {formatFileSize(fileMeta.size)}
-              {browserLabel ? `, ${browserLabel}` : ''}
+              {fileMeta.browser ? `, ${fileMeta.browser}` : ''}
             </span>
           </p>
         )}
