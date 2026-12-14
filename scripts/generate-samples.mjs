@@ -33,7 +33,7 @@ const storyDraft = [
   { days: 18, hours: 4, url: 'https://github.com/github/docs', title: 'GitHub Docs', transition: 0, referrer: 'https://github.com/' },
   { days: 16, hours: 6, url: 'https://stackoverflow.com/', title: 'Stack Overflow', transition: 0, referrer: '' },
   { days: 16, hours: 5, url: 'https://www.bbc.com/news', title: 'BBC News', transition: 1, referrer: '' },
-  { days: 14, hours: 4, url: 'https://apnews.com/', title: 'Associated Press News', transition: 0, referrer: 'https://www.bbc.com/news' },
+  { days: 14, hours: 4, url: 'https://apnews.com/', title: 'Associated Press News', transition: 0, source: 0, referrer: 'https://www.bbc.com/news' },
   { days: 12, hours: 3, url: 'https://www.reuters.com/', title: 'Reuters', transition: 0, referrer: '' },
   { days: 11, hours: 2, url: 'https://www.google.com/', title: 'Google', transition: 1, referrer: '' },
   { days: 10, hours: 6, url: 'https://example.com/', title: 'Example Domain', transition: 1, referrer: '' },
@@ -166,6 +166,10 @@ const CHROMIUM_SCHEMA = `
     incremented_omnibox_typed_score INTEGER DEFAULT 0,
     external_referrer_url TEXT
   );
+  CREATE TABLE visit_source (
+    id INTEGER PRIMARY KEY,
+    source INTEGER NOT NULL
+  );
   CREATE TABLE downloads (
     id INTEGER PRIMARY KEY,
     guid TEXT NOT NULL,
@@ -225,6 +229,10 @@ function writeChromium(fileName, internalUrls) {
   };
 
   const visitIdsByUrl = new Map();
+  const visitCounts = new Map();
+  const typedCounts = new Map();
+  // Chromium writes a visit_source row only for a visit made somewhere else (0 is synced).
+  const insertSource = db.prepare('INSERT INTO visit_source (id, source) VALUES (?, ?)');
   const timeline = [
     ...[...internalUrls.map((page) => ({ ...page, transition: 1, referrer: '' })), ...story.filter((visit) => !visit.outOfOrder)].sort(byTime),
     ...story.filter((visit) => visit.outOfOrder),
@@ -239,7 +247,12 @@ function writeChromium(fileName, internalUrls) {
       visit.referrer,
     );
     remember(visitIdsByUrl, visit, Number(info.lastInsertRowid));
+    visitCounts.set(id, (visitCounts.get(id) || 0) + 1);
+    if (chromeTransition(visit) === 1) typedCounts.set(id, (typedCounts.get(id) || 0) + 1);
+    if (visit.source) insertSource.run(Number(info.lastInsertRowid), visit.source);
   }
+  const updateCounts = db.prepare('UPDATE urls SET visit_count = ?, typed_count = ? WHERE id = ?');
+  for (const [id, count] of visitCounts) updateCounts.run(count, typedCounts.get(id) || 0, id);
 
   const insertTerm = db.prepare(
     'INSERT INTO keyword_search_terms (keyword_id, url_id, term, normalized_term) VALUES (1, ?, ?, ?)',

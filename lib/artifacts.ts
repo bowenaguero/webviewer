@@ -101,3 +101,41 @@ export function rowTitle(item: Item) {
   if (item?.eventType === 'Login' && item.additionalFields?.neverSave) return 'Never save for this site';
   return 'Untitled';
 }
+
+const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+
+function durationText(micros: number) {
+  const seconds = Math.round(micros / 1e6);
+  if (!(seconds >= 1)) return '';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  if (hours) return `${hours}h ${minutes}m`;
+  if (minutes) return `${minutes}m ${rest}s`;
+  return `${rest}s`;
+}
+
+export interface VisitDetail {
+  label: string;
+  value: string;
+  tier: 'main' | 'more';
+}
+
+// Where a visit came from, how often the page was visited, and how often it was typed.
+// Source says "This device" or "Synced", which separates local browsing from another device.
+export function visitFields(item: Item): VisitDetail[] {
+  const extra = item?.additionalFields || {};
+  const fields: VisitDetail[] = [];
+  if (typeof extra.visitSource === 'string' && extra.visitSource) {
+    fields.push({ label: 'Visit source', value: extra.visitSource, tier: 'main' });
+  }
+  const visits = Number(extra.visitCount);
+  if (Number.isFinite(visits) && visits > 0) {
+    const typed = Number(extra.typedCount);
+    const typedText = Number.isFinite(typed) && typed > 0 ? `, ${typed.toLocaleString()} typed` : '';
+    fields.push({ label: 'Page visits', value: `${plural(visits, 'visit')}${typedText}`, tier: 'main' });
+  }
+  const time = durationText(Number(extra.visitDuration));
+  if (time) fields.push({ label: 'Time on page', value: time, tier: 'more' });
+  return fields;
+}

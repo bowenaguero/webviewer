@@ -1,5 +1,5 @@
 import FileKind from '../FileKind';
-import { artifactFields, isArtifact } from '@/lib/artifacts';
+import { artifactFields, isArtifact, visitFields } from '@/lib/artifacts';
 import type { ArtifactDetail } from '@/lib/artifacts';
 import { queryParams, searchDetails, searchTermOf } from '@/lib/search-terms';
 import { hostOf, lookupsByGroup, sendToLinks } from '@/lib/send-to';
@@ -112,6 +112,9 @@ export function buildDetail(
           : 'main',
     });
   }
+
+  if (!artifact && !download)
+    for (const field of visitFields(item)) facts.push(field);
 
   const searched = searchTermOf(item);
   if (searched)
