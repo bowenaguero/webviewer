@@ -182,3 +182,45 @@ describe('Navigation chain columns', () => {
     expect(download!.visitId).toBeUndefined();
   });
 });
+
+describe('Search events', () => {
+  it('labels search pages Search and drops the Keyword row for the same visit', async () => {
+    const db = new Database(':memory:');
+    db.exec(`
+      CREATE TABLE urls (id INTEGER PRIMARY KEY, url TEXT, title TEXT, visit_count INTEGER, typed_count INTEGER, last_visit_time INTEGER, hidden INTEGER);
+      CREATE TABLE visits (id INTEGER PRIMARY KEY, url INTEGER, visit_time INTEGER, from_visit INTEGER, transition INTEGER, segment_id INTEGER, visit_duration INTEGER, external_referrer_url TEXT);
+      CREATE TABLE content_annotations (visit_id INTEGER, search_terms TEXT);
+      INSERT INTO urls VALUES (1, 'https://www.google.com/search?q=tor+browser', 'tor browser - Google', 1, 0, 13412700000000000, 0),
+                              (2, 'https://example.com/', 'Example', 1, 0, 13412700100000000, 0),
+                              (3, 'https://intranet.corp/lookup?id=9', 'Find', 1, 0, 13412700200000000, 0);
+      INSERT INTO visits VALUES (1, 1, 13412700000000000, 0, 0, 0, 0, ''), (2, 2, 13412700100000000, 0, 0, 0, 0, ''), (3, 3, 13412700200000000, 0, 0, 0, 0, '');
+      INSERT INTO content_annotations VALUES (1, 'tor browser'), (3, 'internal lookup');
+    `);
+    const { historyRows } = await import('./collect');
+    const wrapped = {
+      prepare(sql: string) {
+        const stmt = db.prepare(sql);
+        const cols = stmt.columns().map((c) => c.name);
+        const iter = stmt.raw().iterate();
+        let row: unknown[] | undefined;
+        return {
+          getColumnNames: () => cols,
+          step: () => ((row = iter.next().value as unknown[] | undefined) !== undefined),
+          get: () => row,
+          free: () => undefined,
+        };
+      },
+    };
+    const rows = [...historyRows(wrapped as never)].filter((r) => /google|example|intranet/.test(String(r.url)));
+    db.close();
+    const kinds = rows.map((r) => `${r.eventType}:${r.url}`).sort();
+    expect(kinds).toEqual([
+      'Search:https://intranet.corp/lookup?id=9',
+      'Search:https://www.google.com/search?q=tor+browser',
+      'Visit:https://example.com/',
+      'Visit:https://intranet.corp/lookup?id=9',
+    ]);
+    const kept = rows.find((r) => r.eventType === 'Search' && String(r.url).includes('intranet'))!;
+    expect(kept.eventEntity).toBe('internal lookup');
+  });
+});

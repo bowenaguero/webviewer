@@ -79,8 +79,8 @@ describe('synthetic history samples', () => {
 
   it('parses each sample into the events that browser records', () => {
     const expectations = {
-      'chrome-history.db': { browser: 'Chrome', types: ['Visit', 'Download', 'Keyword'] },
-      'edge-history.db': { browser: 'Edge', types: ['Visit', 'Download', 'Keyword'] },
+      'chrome-history.db': { browser: 'Chrome', types: ['Visit', 'Download', 'Search'] },
+      'edge-history.db': { browser: 'Edge', types: ['Visit', 'Download', 'Search'] },
       'firefox-places.sqlite': {
         browser: 'Firefox',
         types: ['Visit', 'Download', 'Bookmark', 'Autofill'],

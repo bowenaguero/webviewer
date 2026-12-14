@@ -12,7 +12,7 @@ import type { DetailModel } from './model';
 import { FactBody, FactTools, factCount } from './parts';
 import { rowTitle } from '@/lib/artifacts';
 import { useIocMatch } from '@/hooks/useIocs';
-import type { HistoryRow } from '@/lib/types';
+import { type HistoryRow, isVisitLike } from '@/lib/types';
 
 function Stat({ fact, lead }: { fact: DetailFact; lead: boolean }) {
   const count = factCount(fact);
@@ -50,7 +50,7 @@ export default function ColumnsDetail({
   const rest = model.facts.filter((fact) => fact.tier === 'more');
   const hasFacts = main.length > 0 || model.flags.length > 0;
   const title = rowTitle(item);
-  const pathFirst = item.eventType === 'Visit' || item.eventType === 'Download';
+  const pathFirst = isVisitLike(item.eventType) || item.eventType === 'Download';
 
   return (
     <div className="flex flex-col text-gray-100">

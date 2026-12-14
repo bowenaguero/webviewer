@@ -48,6 +48,19 @@ export function annotationKey(row: KeyRow) {
   return `${row.eventType || ''}|${row.visitTime ?? 0}|${annotationIdentity(row)}`;
 }
 
+// Notes made before Search became a type sit under the type the row had then.
+const LEGACY_TYPES: Record<string, string[]> = { Search: ['Visit', 'Keyword'] };
+
+export function annotationKeys(row: KeyRow) {
+  const keys = [annotationKey(row)];
+  for (const type of LEGACY_TYPES[row.eventType || ''] || []) keys.push(annotationKey({ ...row, eventType: type }));
+  return keys;
+}
+
+export function keyTypeMatches(rowType: string, keyType: string) {
+  return rowType === keyType || Boolean(LEGACY_TYPES[rowType]?.includes(keyType));
+}
+
 export function parseAnnotationKey(key: string) {
   const first = key.indexOf('|');
   const second = key.indexOf('|', first + 1);

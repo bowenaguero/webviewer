@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { type AnnotatedRow, annotationKey } from '@/lib/annotations';
+import { useEffect, useSyncExternalStore } from 'react';
+import type { AnnotatedRow } from '@/lib/annotations';
 import {
-  getAnnotation,
+  findAnnotation,
   getAnnotationState,
   loadStoredAnnotations,
   subscribeAnnotations,
@@ -22,10 +22,9 @@ export function useLoadAnnotations() {
 }
 
 export function useAnnotation(item: AnnotatedRow) {
-  const key = useMemo(() => annotationKey(item), [item]);
   return useSyncExternalStore(
     subscribeAnnotations,
-    () => getAnnotation(key),
+    () => findAnnotation(item),
     () => undefined,
   );
 }

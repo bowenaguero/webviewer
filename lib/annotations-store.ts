@@ -3,7 +3,7 @@ import {
   type AnnotatedRow,
   type Annotation,
   type AnnotationPatch,
-  annotationKey,
+  annotationKeys,
   applyPatch,
   findingsMarkdown,
   isEmptyAnnotation,
@@ -43,6 +43,14 @@ export function getAnnotation(key: string) {
   return byKey.get(key);
 }
 
+export function findAnnotation(row: AnnotatedRow) {
+  for (const key of annotationKeys(row)) {
+    const found = byKey.get(key);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 export async function loadStoredAnnotations() {
   if (state.ready) return;
   try {
@@ -54,8 +62,8 @@ export async function loadStoredAnnotations() {
 }
 
 export async function annotateRow(row: AnnotatedRow, patch: AnnotationPatch) {
-  const key = annotationKey(row);
-  const next = applyPatch(byKey.get(key), row, patch, Date.now());
+  const next = applyPatch(findAnnotation(row), row, patch, Date.now());
+  const key = next.key;
   const map = new Map(byKey);
   if (isEmptyAnnotation(next)) {
     map.delete(key);

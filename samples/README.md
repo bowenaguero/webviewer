@@ -2,7 +2,7 @@
 
 Every file in this folder is synthetic. The rows were written by [`scripts/generate-samples.mjs`](../scripts/generate-samples.mjs) from a fixed story. They are not copies of anyone's browser profile.
 
-The story covers about three weeks, ending 20 January 2026. It includes ordinary reference sites, a lookalike invoice page on `example.com`, a downloaded archive, and a couple of search terms. Profile paths use the placeholder account `analyst`.
+The story covers about three weeks, ending 20 January 2026. It includes ordinary reference sites, a lookalike invoice page on `example.com`, a downloaded archive, and two searches. Profile paths use the placeholder account `analyst`.
 
 | File | Browser the parser reports | What it contains |
 | --- | --- | --- |

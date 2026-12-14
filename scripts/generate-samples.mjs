@@ -22,8 +22,12 @@ const ANCHOR_MS = Date.UTC(2026, 0, 20, 15, 0, 0);
 const CHROME_EPOCH_OFFSET = 11644473600000000n;
 const SAFARI_EPOCH_OFFSET = 978307200;
 
-const story = [
-  { days: 20, hours: 3, url: 'https://www.wikipedia.org/wiki/Phishing', title: 'Phishing - Wikipedia', transition: 0, referrer: 'https://www.wikipedia.org/' },
+const phishingSearch = 'https://www.google.com/search?q=how+to+report+a+phishing+site';
+const invoiceSearch = 'https://www.bing.com/search?q=invoice+payment+portal&form=QBLH';
+
+const storyDraft = [
+  { days: 20, hours: 3, minutes: 2, url: phishingSearch, title: 'how to report a phishing site - Google Search', transition: 1, referrer: '' },
+  { days: 20, hours: 3, url: 'https://www.wikipedia.org/wiki/Phishing', title: 'Phishing - Wikipedia', transition: 0, referrer: phishingSearch },
   { days: 20, hours: 2, url: 'https://developer.mozilla.org/en-US/docs/Web/Security', title: 'Web security | MDN Web Docs', transition: 0, referrer: 'https://developer.mozilla.org/' },
   { days: 18, hours: 5, url: 'https://github.com/', title: 'GitHub', transition: 1, referrer: '' },
   { days: 18, hours: 4, url: 'https://github.com/github/docs', title: 'GitHub Docs', transition: 0, referrer: 'https://github.com/' },
@@ -33,6 +37,7 @@ const story = [
   { days: 12, hours: 3, url: 'https://www.reuters.com/', title: 'Reuters', transition: 0, referrer: '' },
   { days: 11, hours: 2, url: 'https://www.google.com/', title: 'Google', transition: 1, referrer: '' },
   { days: 10, hours: 6, url: 'https://example.com/', title: 'Example Domain', transition: 1, referrer: '' },
+  { days: 10, hours: 5, minutes: 5, url: invoiceSearch, title: 'invoice payment portal - Bing', transition: 1, referrer: '' },
   { days: 10, hours: 5, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 0, referrer: 'https://example.com/' },
   { days: 9, hours: 4, url: 'https://www.wikipedia.org/wiki/Computer_security', title: 'Computer security - Wikipedia', transition: 0, referrer: 'https://www.wikipedia.org/wiki/Phishing' },
   { days: 7, hours: 2, url: 'https://developer.mozilla.org/', title: 'MDN Web Docs', transition: 1, referrer: '' },
@@ -42,12 +47,22 @@ const story = [
   { days: 1, hours: 2, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 1, referrer: '' },
   { days: 0, hours: 4, url: 'https://www.bbc.com/news/technology', title: 'Technology - BBC News', transition: 0, referrer: 'https://www.bbc.com/news' },
   { days: 10, hours: 5, minutes: -1, url: 'https://example.com/go/invoice', title: 'Redirecting', transition: 0, redirect: true, referrer: 'https://example.com/invoice-portal' },
-  { days: 18, hours: 5, minutes: -10, url: 'https://github.com/', title: 'GitHub', transition: 8, reload: true, referrer: 'https://github.com/' },
+  { days: 18, hours: 5, minutes: -10, url: 'https://github.com/', title: 'GitHub', transition: 8, reload: true, referrer: 'https://github.com/', outOfOrder: true },
 ];
 
+const byTime = (a, b) => whenMs(a.days, a.hours, a.minutes) - whenMs(b.days, b.hours, b.minutes);
+
+// Visit ids follow the order rows are written, and the timestamp checks read an id that
+// runs behind a newer one as a clock that went backwards. Everything is written oldest
+// first so the sample stays quiet, apart from the one row marked outOfOrder. It is saved
+// last on purpose, so Timestamp warnings has exactly one "Clock went backwards" row to show.
+const story = [...storyDraft.filter((visit) => !visit.outOfOrder).sort(byTime), ...storyDraft.filter((visit) => visit.outOfOrder)];
+
+// Chromium records search terms on the results page that the search opened, not on
+// the page someone clicked afterward.
 const searches = [
-  { url: 'https://example.com/invoice-portal', days: 10, hours: 5, term: 'invoice payment portal' },
-  { url: 'https://www.wikipedia.org/wiki/Phishing', days: 20, hours: 3, term: 'how to report a phishing site' },
+  { url: invoiceSearch, days: 10, hours: 5, term: 'invoice payment portal' },
+  { url: phishingSearch, days: 20, hours: 3, term: 'how to report a phishing site' },
 ];
 
 const downloads = [
@@ -209,13 +224,12 @@ function writeChromium(fileName, internalUrls) {
     return urlIds.get(url);
   };
 
-  for (const page of internalUrls) {
-    const id = ensureUrl(page.url, page.title, page.days, page.hours);
-    insertVisit.run(id, chromeTime(page.days, page.hours), 0, 1, '');
-  }
-
   const visitIdsByUrl = new Map();
-  for (const visit of story) {
+  const timeline = [
+    ...[...internalUrls.map((page) => ({ ...page, transition: 1, referrer: '' })), ...story.filter((visit) => !visit.outOfOrder)].sort(byTime),
+    ...story.filter((visit) => visit.outOfOrder),
+  ];
+  for (const visit of timeline) {
     const id = ensureUrl(visit.url, visit.title, visit.days, visit.hours);
     const info = insertVisit.run(
       id,
