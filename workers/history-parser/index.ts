@@ -2,13 +2,21 @@
 // This is the source file that gets bundled to public/historyParser.worker.js
 
 import { WORKER_CHUNK_SIZE } from '../../lib/constants/browser';
-import { estimateTotalRows, extensionRows, historyRows, isExtensionJson } from '../../lib/browser-parser';
+import { detectChromiumBrowserFromDatabase, estimateTotalRows, historyRows } from '../../lib/browser-parser';
+import { readJsonSource, readTextInfo } from '../../lib/browser-parser/json-sources';
+import { mergeProfileInfo, type ProfileInfo } from '../../lib/profile/info';
 import { isSqliteHeader } from '../../lib/sqlite';
 import { createIndexBuilder, indexTransferables } from '../../lib/history-index';
 import { summarizeIndex } from '../../lib/history-index-query';
-import type { SqlDatabase } from '../../lib/browser-parser/types';
 import type { HistoryRow } from '../../lib/types';
-import type { ParseRequestOptions, ParserRequest, ParserResponse } from './protocol';
+import type { SqlDatabase } from '../../lib/browser-parser/types';
+import type {
+  ParseRequestOptions,
+  ParserRequest,
+  ParserResponse,
+  ProfileFileResult,
+  ProfileSourceRequest,
+} from './protocol';
 import { addRowStats, attachStats, createStats } from './stats';
 
 interface ClosableDatabase extends SqlDatabase {
@@ -61,75 +69,169 @@ const loadSql = async (wasmUrl: string) => {
   SQL = await scope.initSqlJs({ locateFile: () => wasmUrl });
 };
 
-const readJsonRows = (bytes: Uint8Array, options: ParseRequestOptions) => {
-  const data = JSON.parse(new TextDecoder().decode(bytes));
-  return isExtensionJson(data) ? extensionRows(data, options) : [];
+interface SourceLoader {
+  name: string;
+  label: string;
+  size: number;
+  load: () => Promise<Uint8Array>;
+}
+
+interface OpenSource {
+  rows: () => Iterable<HistoryRow>;
+  estimate: number;
+  info: ProfileInfo;
+  close: () => void;
+}
+
+const TEXT_INFO_FILES = ['last version', 'compatibility.ini'];
+
+// Opens one file as a row source. A database streams rows from SQLite. A JSON file
+// (extensions, bookmarks, preferences) is small enough to read at once.
+const openSource = async (
+  loader: SourceLoader,
+  wasmUrl: string,
+  options: ParseRequestOptions,
+  onBrowser: (name: string) => void,
+  seenExtensions: Set<string>,
+): Promise<OpenSource> => {
+  const bytes = await loader.load();
+  const base = loader.name.split('/').pop()!.toLowerCase();
+
+  if (TEXT_INFO_FILES.includes(base)) {
+    return {
+      rows: () => [],
+      estimate: 0,
+      info: readTextInfo(base, new TextDecoder().decode(bytes)),
+      close() {},
+    };
+  }
+
+  if (isSqliteHeader(bytes)) {
+    await loadSql(wasmUrl);
+    const db = new SQL!.Database(bytes);
+    const detected = detectChromiumBrowserFromDatabase(db);
+    if (detected !== 'Chromium') onBrowser(detected);
+    return {
+      rows: () => historyRows(db, { browser: options.browser }),
+      estimate: estimateTotalRows(db),
+      info: {},
+      close: () => db.close(),
+    };
+  }
+
+  const { rows, info } = readJsonSource(JSON.parse(new TextDecoder().decode(bytes)), { browser: options.browser });
+  const unique = rows.filter((row) => {
+    const id = row.eventType === 'Extension' ? String(row.additionalFields?.extensionId ?? '') : '';
+    if (!id) return true;
+    if (seenExtensions.has(id)) return false;
+    seenExtensions.add(id);
+    return true;
+  });
+  return { rows: () => unique, estimate: Math.max(unique.length, 1), info, close() {} };
 };
 
-// Main parsing function
-const parseHistory = async (
-  data: ArrayBuffer | Uint8Array,
-  wasmUrl: string,
-  { idOffset = 0, browser }: ParseRequestOptions = {},
-) => {
-  const uint8Array = data instanceof Uint8Array ? data : new Uint8Array(data);
+const failureNote = (error: unknown) => {
+  const message = (error as Error)?.message ?? '';
+  if (error instanceof SyntaxError || /not a database|malformed|encrypted/i.test(message)) return 'Not readable (not a database or JSON file)';
+  return 'Could not be read';
+};
 
+interface ParseMode {
+  /** One file: errors stop the import. A profile skips the files it cannot read. */
+  strict: boolean;
+  idOffset?: number;
+  browser?: string;
+}
+
+const parseSources = async (loaders: SourceLoader[], wasmUrl: string, mode: ParseMode) => {
   try {
     scope.postMessage({
       type: 'PROGRESS',
       payload: { stage: 'init', message: 'Initializing database engine...', percent: 0 },
     });
 
-    const isDatabase = isSqliteHeader(uint8Array);
-    if (isDatabase) await loadSql(wasmUrl);
-    const db = isDatabase ? new SQL!.Database(uint8Array) : null;
-    const jsonRows = isDatabase ? null : readJsonRows(uint8Array, { browser });
-    const rowSource = (): Iterable<HistoryRow> => (db ? historyRows(db, { browser }) : jsonRows!);
+    let profileBrowser: string | undefined;
+    const options: ParseRequestOptions = { browser: mode.browser };
+    const resolveOptions = (): ParseRequestOptions => ({ ...options, browser: profileBrowser ?? mode.browser });
+    const open = (loader: SourceLoader, seen: Set<string>) =>
+      openSource(loader, wasmUrl, resolveOptions(), (name) => {
+        profileBrowser ??= name;
+      }, seen);
 
     scope.postMessage({
       type: 'PROGRESS',
       payload: { stage: 'counting', message: 'Analyzing database...', percent: 2 },
     });
 
-    const totalRows = db ? estimateTotalRows(db) : Math.max(jsonRows!.length, 1);
-
-    scope.postMessage({
-      type: 'PROGRESS',
-      payload: {
-        stage: 'collecting',
-        message: 'Collecting history data...',
-        percent: 5,
-        totalRows,
-      },
-    });
-
     // Pass 1 only counts. Rows are never held, so memory stays flat on huge files.
     const stats = createStats();
+    const notes = new Map<number, string>();
+    const counts: number[] = loaders.map(() => 0);
+    let info: ProfileInfo = {};
     let collected = 0;
-    for (const row of rowSource()) {
-      addRowStats(stats, row);
-      collected += 1;
-      if (collected % PASS_YIELD_ROWS === 0) {
+    let seen = new Set<string>();
+
+    for (const [index, loader] of loaders.entries()) {
+      let source: OpenSource;
+      try {
+        source = await open(loader, seen);
+      } catch (error) {
+        if (mode.strict) throw error;
+        notes.set(index, failureNote(error));
+        continue;
+      }
+      info = mergeProfileInfo(info, source.info);
+      try {
+        const estimate = Math.max(source.estimate, 1);
+        let inSource = 0;
+        for (const row of source.rows()) {
+          addRowStats(stats, row);
+          collected += 1;
+          inSource += 1;
+          if (collected % PASS_YIELD_ROWS === 0) {
+            scope.postMessage({
+              type: 'PROGRESS',
+              payload: {
+                stage: 'collecting',
+                message: 'Collecting history data...',
+                percent: Math.min(45, 5 + Math.round(((index + Math.min(inSource / estimate, 1)) / loaders.length) * 40)),
+                processedRows: collected,
+                totalRows: Math.max(collected, estimate),
+                file: loader.name,
+              },
+            });
+            await yieldToMessages();
+            if (cancelRequested) return;
+          }
+        }
+        counts[index] = inSource;
+      } catch (error) {
+        if (mode.strict) throw error;
+        notes.set(index, failureNote(error));
+      } finally {
+        source.close();
+      }
+      if (loaders.length > 1) {
         scope.postMessage({
           type: 'PROGRESS',
           payload: {
             stage: 'collecting',
             message: 'Collecting history data...',
-            percent: Math.min(45, 5 + Math.round((collected / totalRows) * 40)),
-            processedRows: collected,
-            totalRows,
+            percent: Math.min(45, 5 + Math.round(((index + 1) / loaders.length) * 40)),
+            file: loader.name,
           },
         });
-        await yieldToMessages();
-        if (cancelRequested) return;
       }
     }
 
-    // Pass 2 re-reads the file, attaches the counts, and streams chunks to be saved.
+    // Pass 2 re-reads each file, attaches the counts, and streams chunks to be saved.
     const builder = createIndexBuilder();
     const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const idOffset = mode.idOffset ?? 0;
+    const browsers: (string | null)[] = loaders.map(() => null);
     let streamedRows = 0;
     let chunk: HistoryRow[] = [];
+    seen = new Set<string>();
 
     const flush = async () => {
       inflight += 1;
@@ -137,7 +239,7 @@ const parseHistory = async (
         type: 'CHUNK',
         payload: {
           items: chunk,
-          progress: Math.min(99, 50 + Math.round((streamedRows / collected) * 49)),
+          progress: Math.min(99, 50 + Math.round((streamedRows / Math.max(collected, 1)) * 49)),
           processedRows: streamedRows,
           totalRows: collected,
         },
@@ -146,28 +248,49 @@ const parseHistory = async (
       await waitForRoom();
     };
 
-    for (const row of rowSource()) {
-      attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
-      streamedRows += 1;
-      row.id = idOffset + streamedRows;
-      builder.add(row, row.id);
-      chunk.push(row);
-      if (chunk.length >= WORKER_CHUNK_SIZE) {
-        await flush();
-        if (cancelRequested) return;
+    for (const [index, loader] of loaders.entries()) {
+      if (notes.has(index)) continue;
+      const source = await open(loader, seen);
+      try {
+        for (const row of source.rows()) {
+          attachStats(row, stats.urlStats, stats.domainStats, stats.apexDomainStats, stats.referrerStats);
+          streamedRows += 1;
+          row.id = idOffset + streamedRows;
+          browsers[index] ??= row.browser ?? null;
+          builder.add(row, row.id);
+          chunk.push(row);
+          if (chunk.length >= WORKER_CHUNK_SIZE) {
+            await flush();
+            if (cancelRequested) return;
+          }
+        }
+      } finally {
+        source.close();
       }
     }
     if (chunk.length > 0) await flush();
     if (cancelRequested) return;
 
-    db?.close();
-
     const index = builder.finish(stamp);
     const summary = summarizeIndex(index);
+    const files: ProfileFileResult[] = loaders.map((loader, position) => ({
+      name: loader.name,
+      size: loader.size,
+      kind: loader.label,
+      browser: browsers[position],
+      total: counts[position],
+      ...(notes.has(position) && { note: notes.get(position) }),
+    }));
     scope.postMessage(
       {
         type: 'COMPLETE',
-        payload: { totalProcessed: streamedRows, summary: { ...summary, stamp }, index },
+        payload: {
+          totalProcessed: streamedRows,
+          summary: { ...summary, stamp },
+          index,
+          ...(!mode.strict && { files, profile: info }),
+          ...(mode.strict && Object.keys(info).length > 0 && { profile: info }),
+        },
       },
       indexTransferables(index),
     );
@@ -190,6 +313,26 @@ const parseHistory = async (
   }
 };
 
+const parseHistory = (
+  data: ArrayBuffer | Uint8Array,
+  wasmUrl: string,
+  { idOffset = 0, browser }: ParseRequestOptions = {},
+) => {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const loader: SourceLoader = { name: 'history', label: 'History', size: bytes.length, load: async () => bytes };
+  return parseSources([loader], wasmUrl, { strict: true, idOffset, browser });
+};
+
+const parseProfile = (sources: ProfileSourceRequest[], wasmUrl: string, { browser }: ParseRequestOptions = {}) => {
+  const loaders = sources.map<SourceLoader>((source) => ({
+    name: source.name,
+    label: source.label,
+    size: source.file.size,
+    load: async () => new Uint8Array(await source.file.arrayBuffer()),
+  }));
+  return parseSources(loaders, wasmUrl, { strict: false, browser });
+};
+
 let cancelRequested = false;
 
 // Message handler
@@ -205,6 +348,19 @@ scope.onmessage = function (event) {
     inflight = 0;
     roomWaiter = null;
     parseHistory(payload.data, payload.wasmUrl, payload.options)
+      .catch((err: Error) => {
+        if (cancelRequested) return;
+        scope.postMessage({
+          type: 'ERROR',
+          payload: { message: err.message, stack: err.stack },
+        });
+      });
+  } else if (request.type === 'PARSE_PROFILE') {
+    const { payload } = request;
+    cancelRequested = false;
+    inflight = 0;
+    roomWaiter = null;
+    parseProfile(payload.sources, payload.wasmUrl, payload.options)
       .catch((err: Error) => {
         if (cancelRequested) return;
         scope.postMessage({

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { copyFileSync, mkdtempSync } from 'fs';
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import Database from 'better-sqlite3';
@@ -17,7 +17,40 @@ export const fixtures = {
   chromeFormHistory: path.join(samplesDir, 'artifacts', 'chrome-web-data'),
   chromeExtensions: path.join(samplesDir, 'artifacts', 'chrome-secure-preferences.json'),
   firefoxExtensions: path.join(samplesDir, 'artifacts', 'firefox-extensions.json'),
+  chromeBookmarks: path.join(samplesDir, 'artifacts', 'chrome-bookmarks.json'),
+  chromePreferences: path.join(samplesDir, 'artifacts', 'chrome-preferences.json'),
 };
+
+const PROFILE_FILES: [string, string][] = [
+  ['History', fixtures.chromeHistory],
+  ['Bookmarks', fixtures.chromeBookmarks],
+  ['Preferences', fixtures.chromePreferences],
+  ['Secure Preferences', fixtures.chromeExtensions],
+  ['Login Data', fixtures.chromeLogins],
+  ['Web Data', fixtures.chromeFormHistory],
+  ['Network/Cookies', fixtures.chromeCookies],
+];
+
+/**
+ * Builds a Chrome "User Data" folder from the samples: a full Default profile,
+ * a History-only second profile, and a cache folder that must never be opened.
+ */
+export function makeUserDataFolder(options: { second?: boolean } = {}) {
+  const root = path.join(mkdtempSync(path.join(os.tmpdir(), 'backtrack-profile-')), 'User Data');
+  const profile = path.join(root, 'Default');
+  for (const [name, source] of PROFILE_FILES) {
+    mkdirSync(path.dirname(path.join(profile, name)), { recursive: true });
+    copyFileSync(source, path.join(profile, name));
+  }
+  mkdirSync(path.join(profile, 'Cache', 'Cache_Data'), { recursive: true });
+  writeFileSync(path.join(profile, 'Cache', 'Cache_Data', 'f_000001'), 'not a browser file');
+  writeFileSync(path.join(root, 'Last Version'), '131.0.6778.86');
+  if (options.second) {
+    mkdirSync(path.join(root, 'Profile 1'), { recursive: true });
+    copyFileSync(fixtures.edgeHistory, path.join(root, 'Profile 1', 'History'));
+  }
+  return { root, profile };
+}
 
 /**
  * Helper to wait for navigation after file upload

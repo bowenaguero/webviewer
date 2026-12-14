@@ -54,7 +54,7 @@ test.describe('browser artifacts', () => {
       mimeType: 'application/json',
       buffer: Buffer.from('{"hello":"world"}'),
     });
-    await expect(page.getByText(/no history, login, cookie, form, or extension rows/)).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText(/no history, login, cookie, form, bookmark, or extension rows/)).toBeVisible({ timeout: 30000 });
     await expect(page.locator('main')).toContainText('chrome-history.db');
     await page.getByRole('link', { name: 'View saved history' }).or(page.getByRole('link', { name: 'View history' })).first().click();
     await page.waitForURL(/\/viewer/);

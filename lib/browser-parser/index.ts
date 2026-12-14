@@ -8,6 +8,9 @@ export {
   detectChromiumBrowserFromDatabase,
 } from './detect';
 export { extensionRows, isExtensionJson } from './extensions';
+export { bookmarkRows, isBookmarksJson } from './bookmarks';
+export { isPreferencesJson, preferencesInfo, preferencesRows } from './preferences';
+export { hasJsonRows, readJsonSource, readTextInfo } from './json-sources';
 export { estimateTotalRows, EVENT_COUNT_QUERIES } from './estimate';
 export {
   COLUMN_MAP,

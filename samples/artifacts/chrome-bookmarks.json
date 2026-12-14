@@ -1,0 +1,68 @@
+{
+  "checksum": "00000000000000000000000000000000",
+  "roots": {
+    "bookmark_bar": {
+      "children": [
+        {
+          "date_added": "13411742400000000",
+          "date_last_used": "13413218400000000",
+          "guid": "00000000-0000-4000-8000-000000000005",
+          "id": "5",
+          "name": "GitHub",
+          "type": "url",
+          "url": "https://github.com/"
+        },
+        {
+          "children": [
+            {
+              "date_added": "13412336400000000",
+              "date_last_used": "13413304800000000",
+              "guid": "00000000-0000-4000-8000-000000000007",
+              "id": "7",
+              "name": "OWASP Cheat Sheet Series",
+              "type": "url",
+              "url": "https://github.com/owasp/cheatsheetseries"
+            },
+            {
+              "date_added": "13411659600000000",
+              "guid": "00000000-0000-4000-8000-000000000008",
+              "id": "8",
+              "name": "Phishing - Wikipedia",
+              "type": "url",
+              "url": "https://www.wikipedia.org/wiki/Phishing"
+            }
+          ],
+          "date_added": "13412336400000000",
+          "id": "6",
+          "name": "Security reading",
+          "type": "folder"
+        }
+      ],
+      "id": "1",
+      "name": "Bookmarks bar",
+      "type": "folder"
+    },
+    "other": {
+      "children": [
+        {
+          "date_added": "13412516400000000",
+          "guid": "00000000-0000-4000-8000-000000000009",
+          "id": "9",
+          "name": "Secure invoice portal",
+          "type": "url",
+          "url": "https://example.com/invoice-portal"
+        }
+      ],
+      "id": "2",
+      "name": "Other bookmarks",
+      "type": "folder"
+    },
+    "synced": {
+      "children": [],
+      "id": "3",
+      "name": "Mobile bookmarks",
+      "type": "folder"
+    }
+  },
+  "version": 1
+}

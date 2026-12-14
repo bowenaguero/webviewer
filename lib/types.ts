@@ -7,7 +7,8 @@ export type EventType =
   | 'Login'
   | 'Cookie'
   | 'Form'
-  | 'Extension';
+  | 'Extension'
+  | 'Setting';
 
 export type BrowserKind = 'chrome' | 'firefox' | 'safari' | 'edge' | 'opera' | 'brave' | 'vivaldi';
 

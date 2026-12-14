@@ -1,0 +1,45 @@
+{
+  "browser": {
+    "last_clear_browsing_data_time": "13412865600000000"
+  },
+  "default_search_provider_data": {
+    "template_url_data": {
+      "short_name": "Example Search"
+    }
+  },
+  "download": {
+    "default_directory": "C:\\Users\\analyst\\Downloads"
+  },
+  "extensions": {
+    "last_chromium_version": "131.0.6778.86"
+  },
+  "profile": {
+    "name": "Analyst workstation",
+    "content_settings": {
+      "exceptions": {
+        "notifications": {
+          "https://example.com:443,*": {
+            "last_modified": "13412512800000000",
+            "setting": 1
+          },
+          "https://news.ycombinator.com:443,*": {
+            "last_modified": "13412952000000000",
+            "setting": 2
+          }
+        },
+        "geolocation": {
+          "https://www.bbc.com:443,*": {
+            "last_modified": "13411994400000000",
+            "setting": 2
+          }
+        },
+        "popups": {
+          "[*.]example.com,*": {
+            "last_modified": "13412516400000000",
+            "setting": 1
+          }
+        }
+      }
+    }
+  }
+}

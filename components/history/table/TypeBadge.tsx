@@ -11,6 +11,7 @@ const TONES: Record<string, string> = {
   Cookie: 'border-lime-300/40 text-lime-100',
   Form: 'border-indigo-300/40 text-indigo-100',
   Extension: 'border-green-300/40 text-green-100',
+  Setting: 'border-fuchsia-300/40 text-fuchsia-100',
 };
 
 export default function TypeBadge({ eventType }: { eventType?: string }) {

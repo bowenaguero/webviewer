@@ -12,6 +12,10 @@ import {
   HELP_LOOKUP_PRIVACY,
   HELP_OS,
   HELP_PRIVACY,
+  HELP_PROFILE_FILES,
+  HELP_PROFILE_INTRO,
+  HELP_PROFILE_SKIPPED,
+  HELP_PROFILE_STEPS,
   HELP_STEPS,
 } from './config';
 import Segmented from '@/components/history/toolbar/Segmented';
@@ -290,6 +294,29 @@ export default function HelpMenu({
             </span>
             .{os !== 'macOS' && ' Safari keeps its history on macOS only.'}
           </p>
+        </section>
+
+        <section className="border-t border-white/10 px-5 py-6">
+          <h3 className={SECTION_HEADING}>Open a whole profile</h3>
+          <p className="mt-3 text-base leading-7 text-gray-100">{HELP_PROFILE_INTRO}</p>
+          <ol className="mt-3 space-y-2">
+            {HELP_PROFILE_STEPS.map((step) => (
+              <li key={step.label} className="text-base leading-7 text-gray-100">
+                <span className="font-semibold text-gray-50">{step.label}</span> {step.desc}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 flex items-start gap-2 text-base leading-7 text-gray-100">
+            <Lock className="mt-1.5 size-4 shrink-0 text-gray-300" aria-hidden="true" />
+            <span>{HELP_PROFILE_SKIPPED}</span>
+          </p>
+          <ul className="mt-3 space-y-1 text-sm leading-6 text-gray-300">
+            {HELP_PROFILE_FILES.map((line) => (
+              <li key={line} translate="no">
+                {line}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="border-t border-white/10 px-5 py-6">
