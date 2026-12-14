@@ -6,7 +6,6 @@ import Timeline from '../timeline/Timeline';
 import { TimeWarningsButton } from '../timechecks';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
-import InvestigationActions from './InvestigationActions';
 import InvestigationDialogs from './InvestigationDialogs';
 import ItemsPerPage from './ItemsPerPage';
 import RangeMenu from './RangeMenu';
@@ -216,7 +215,6 @@ function MoreMenu() {
             ? `Match IOCs (${iocMatches.toLocaleString()})`
             : 'Match IOCs'}
         </button>
-        <InvestigationActions onDone={() => setOpen(false)} />
         <WipeDataButton className="w-full" onWiped={() => setOpen(false)} />
       </div>
     </div>

@@ -373,10 +373,11 @@ export default function Sections() {
             also listed on the start page.
           </Row>
           <Row term="Session file">
-            Under More actions, choose Session file, then Save session. Tick{' '}
-            <B>Include the history</B> and you get a <Code>.wvi</Code> file that
-            opens on its own, without the original history file. Without it, you
-            get just your notes, IOC list and filters.
+            In the Sessions menu, choose Save this session, then download a file
+            instead. Tick <B>Include the history</B> and you get a{' '}
+            <Code>.wvi</Code> file that opens on its own, without the original
+            history file. Without it, you get just your notes, IOC list and
+            filters. Choose Open a file in the same menu to load one.
           </Row>
           <Row term="Start over">
             Clears the history from this browser. Saved sessions stay.
