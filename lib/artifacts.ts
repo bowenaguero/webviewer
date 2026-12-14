@@ -129,18 +129,18 @@ export interface VisitSourceTag {
   detail: string;
 }
 
-export const THIS_DEVICE_NOTE = 'A visit made on this device has no tag.';
+export const THIS_DEVICE_NOTE = 'Visits made on this device have no tag.';
 
 function sourceDetail(source: string) {
   if (source === 'Synced') {
-    return 'Copied from another device signed in to the same account. It was not browsed on this computer, and its time comes from that device.';
+    return 'Copied from another device signed in to the same account. It was not browsed on this computer, so the time is from that device.';
   }
   if (source === 'Extension') {
-    return 'Added to the history by a browser extension. The page may not have been opened by the person.';
+    return 'Added to the history by a browser extension, so the page may not have been opened by the person.';
   }
   if (source.startsWith('Imported')) {
     const from = source.replace('Imported from ', '');
-    return `Brought in when history was imported from ${from}. It was browsed there, not in this browser, at the time shown.`;
+    return `Brought in when history was imported from ${from}. It was browsed there, not in this browser.`;
   }
   return 'The browser recorded a source for this visit that is not one of the known kinds.';
 }

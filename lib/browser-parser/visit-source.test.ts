@@ -103,10 +103,11 @@ describe('visitFields', () => {
 });
 
 describe('Chrome sample file', () => {
-  it('has one synced visit and the rest on this device', () => {
+  it('has one synced visit, one imported visit, and the rest on this device', () => {
     const found = rows(path.resolve(process.cwd(), 'samples/chrome-history.db')).filter((row) => row.eventType !== 'Download');
     const synced = found.filter((row) => row.additionalFields.visitSource === 'Synced');
     expect(synced.map((row) => row.url)).toEqual(['https://apnews.com/']);
+    expect(found.filter((row) => row.additionalFields.visitSource === 'Imported from Firefox')).toHaveLength(1);
     expect(found.some((row) => row.additionalFields.visitSource === 'This device')).toBe(true);
   });
 });

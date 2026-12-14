@@ -47,7 +47,7 @@ const storyDraft = [
   { days: 1, hours: 2, url: 'https://example.com/invoice-portal', title: 'Secure invoice portal', transition: 1, referrer: '' },
   { days: 0, hours: 4, url: 'https://www.bbc.com/news/technology', title: 'Technology - BBC News', transition: 0, referrer: 'https://www.bbc.com/news' },
   { days: 10, hours: 5, minutes: -1, url: 'https://example.com/go/invoice', title: 'Redirecting', transition: 0, redirect: true, referrer: 'https://example.com/invoice-portal' },
-  { days: 18, hours: 5, minutes: -10, url: 'https://github.com/', title: 'GitHub', transition: 8, reload: true, referrer: 'https://github.com/', outOfOrder: true },
+  { days: 18, hours: 5, minutes: -10, url: 'https://github.com/', title: 'GitHub', transition: 8, reload: true, source: 3, referrer: 'https://github.com/', outOfOrder: true },
 ];
 
 const byTime = (a, b) => whenMs(a.days, a.hours, a.minutes) - whenMs(b.days, b.hours, b.minutes);
