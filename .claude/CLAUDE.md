@@ -26,7 +26,7 @@ components/
   event/                # Event type icons
   fileupload/           # File upload (with local config)
   history/              # Main feature (context + table + toolbar)
-  how/                  # Landing page content
+  guide/                # Getting started page (/getting-started): section nav + content
   topbar/               # Header/navigation
   ui/                   # shadcn/ui primitives
 config/                 # Feature-level configuration
@@ -40,6 +40,7 @@ public/                 # Static assets, compiled worker
 
 ## Key Files
 
+- `components/guide/` / `app/getting-started/` - The Getting started page. `nav.ts` lists the sections once (side menu, phone strip, page order); `Sections.tsx` holds the content. The `?` key and the Command palette open it
 - `components/history/table/HistoryTable.tsx` - Main data table with two-line rows (title + details)
 - `components/history/context/HistoryContext.tsx` - Global state for history data, filters, pagination
 - `components/history/toolbar/ToolBar.tsx` - Search, filter, date picker, sort controls
