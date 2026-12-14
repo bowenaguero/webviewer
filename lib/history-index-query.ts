@@ -1,6 +1,7 @@
 import { type HistoryIndex, STAT_FIELDS } from './history-index';
 import { annotationIdentity, parseAnnotationKey } from './annotations';
 import { type Criteria, seenMax, textMatches } from './history-query';
+import { maskForKinds } from './time-sanity';
 
 type Sortable = ArrayLike<number>;
 
@@ -92,7 +93,8 @@ export function matchedMarkKeys(index: HistoryIndex, keys: string[]) {
 }
 
 export function matchPositions(index: HistoryIndex, criteria: Criteria, flags: Uint8Array | null) {
-  const { visitTime, type, entry } = index.columns;
+  const { visitTime, type, entry, flags: timeFlags } = index.columns;
+  const oddMask = criteria.odd ? maskForKinds(criteria.odd.split(',')) : 0;
   let low = 0;
   let high = index.meta.count;
   if (criteria.start != null && criteria.end != null) {
@@ -110,6 +112,7 @@ export function matchPositions(index: HistoryIndex, criteria: Criteria, flags: U
   for (let i = low; i < high; i += 1) {
     if (mask && !mask[type[i]]) continue;
     if (flags && !flags[entry[i]]) continue;
+    if (oddMask && !(timeFlags[i] & oddMask)) continue;
     if (marked && !marked.has(i)) continue;
     if (maxSeen != null && seenValues[i] > maxSeen) continue;
     let inRange = true;

@@ -11,6 +11,7 @@ import { useIocMatch } from '@/hooks/useIocs';
 import { useAnnotation } from '@/hooks/useAnnotations';
 import { useHistoryFilters } from '../context/HistoryContext';
 import { IocBadge } from '../ioc';
+import { TimeFlagBadge } from '../timechecks';
 import { NoteBadge } from '../notes';
 import { CloseButton } from '@/components/ui/close-button';
 import { closeDialog, useDialogMotion } from '@/lib/dialog-motion';
@@ -76,8 +77,11 @@ const HistoryCard = memo(function HistoryCard({
           <TypeBadge eventType={item.eventType} />
           <span className={`truncate text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>{when}</span>
         </div>
-        <NoteBadge annotation={annotation} />
-        <IocBadge hit={iocHit} />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <TimeFlagBadge flags={item.timeFlags} />
+          <NoteBadge annotation={annotation} />
+          <IocBadge hit={iocHit} />
+        </div>
       </div>
       <p className="mt-1 truncate text-sm text-gray-100">{title}</p>
       <HighlightedText

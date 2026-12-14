@@ -26,6 +26,8 @@ export interface Criteria {
   ranges?: Record<string, RangeBounds | null | undefined>;
   ioc?: { version: number } | null;
   marks?: string[] | null;
+  // Timestamp check kinds to show, as view-state ids. Empty or missing shows every row.
+  odd?: string | null;
   iocMatcher?: IocMatcher | null;
   parsed?: ParsedQuery;
   _regex?: RegExp | null;

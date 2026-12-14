@@ -62,6 +62,7 @@ export function criteriaFromLocation(mode = 'page'): Criteria {
     types: view.types,
     seen: view.seen,
     ioc: view.ioc && version ? { version } : null,
+    odd: view.odd || null,
     marks: view.mark ? markKeys(getAnnotationState().items, view.mark) : null,
     ranges: view.ranges,
     span: view.span,
@@ -72,7 +73,7 @@ export function criteriaFromLocation(mode = 'page'): Criteria {
 
 export function queryHistory<T = unknown>(criteria: Criteria): Promise<T> {
   const id = ++nextId;
-  const cancellable = !['all', 'summary', 'count', 'timeline', 'marks'].includes(criteria?.mode as string);
+  const cancellable = !['all', 'summary', 'count', 'timeline', 'marks', 'timechecks'].includes(criteria?.mode as string);
   if (cancellable) {
     for (const [oldId, waiter] of pending) {
       if (!waiter.cancellable) continue;
