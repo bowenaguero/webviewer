@@ -9,12 +9,11 @@ import {
   DropdownMenuTrigger,
 } from '../../ui/dropdown-menu';
 import { useHistoryData, useHistoryFilters } from '../context/HistoryContext';
-import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
-import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
-import type { HistoryRow } from '@/lib/types';
+import { type ExportKind, exportHistory } from '@/lib/export-history';
+import { toast } from 'sonner';
 import { downloadFindings } from '@/lib/annotations-store';
 import { useAnnotations } from '@/hooks/useAnnotations';
-import { Download, FileBraces, FileText, NotebookText } from 'lucide-react';
+import { Database, Download, FileBraces, FileSpreadsheet, FileText, NotebookText } from 'lucide-react';
 
 const ExportMenu = memo(function ExportMenu() {
   const { totalCount } = useHistoryData();
@@ -22,18 +21,12 @@ const ExportMenu = memo(function ExportMenu() {
   const { items } = useAnnotations();
 
   const exportAs = useCallback(
-    async (kind: 'csv' | 'json') => {
-      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(criteriaFromLocation('all'));
-      const stamp = new Date().toISOString().slice(0, 10);
-      if (kind === 'csv') {
-        downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');
-        return;
+    async (kind: ExportKind) => {
+      try {
+        await exportHistory(kind, timeZone);
+      } catch {
+        toast.error('Export failed');
       }
-      downloadTextFile(
-        `history-${stamp}.json`,
-        historyToJson(rows, timeZone),
-        'application/json',
-      );
     },
     [timeZone],
   );
@@ -57,6 +50,14 @@ const ExportMenu = memo(function ExportMenu() {
         <DropdownMenuItem onClick={() => exportAs('json')}>
           <FileBraces className="size-4" aria-hidden="true" />
           Download JSON
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => exportAs('xlsx')}>
+          <FileSpreadsheet className="size-4" aria-hidden="true" />
+          Download XLSX
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => exportAs('sqlite')}>
+          <Database className="size-4" aria-hidden="true" />
+          Download SQLite
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!items.length} onClick={() => downloadFindings(timeZone)}>
           <NotebookText className="size-4" aria-hidden="true" />

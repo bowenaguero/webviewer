@@ -51,7 +51,7 @@ Browser history lives in SQLite files that differ by browser, store time in diff
 - Pin rows, add tags, and write notes. They are keyed to the event, so they survive a re-import.
 - Save an investigation as a small JSON file (notes, IOC list, filters), or as a `.wvi` file that also holds the history and reopens without the original file.
 - Save sessions in your browser and reopen them from the start page or the Sessions page.
-- Export results to CSV or JSON. CSV export neutralizes spreadsheet formulas.
+- Export results to CSV, JSON, XLSX or SQLite. Each row carries its timestamp warnings, pin, tags, note and the page chain that led to it. CSV export neutralizes spreadsheet formulas; XLSX cells are plain text.
 
 ## Supported files
 

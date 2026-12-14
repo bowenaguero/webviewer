@@ -3,9 +3,8 @@
 import { Command } from 'cmdk';
 import type { LucideIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
-import type { HistoryRow } from '@/lib/types';
-import { criteriaFromLocation, queryHistory } from '@/lib/history-client';
-import { downloadTextFile, historyToCsv, historyToJson } from '@/lib/export';
+import { toast } from 'sonner';
+import { type ExportKind, exportHistory } from '@/lib/export-history';
 import { useHistoryFilters, useHistoryPagination } from './context/HistoryContext';
 import { openIocSheet } from './ioc';
 import { useDensity } from './useDensity';
@@ -17,7 +16,9 @@ import {
   Crosshair,
   Eraser,
   Eye,
+  Database,
   FileBraces,
+  FileSpreadsheet,
   FileText,
   Rows3,
   Search,
@@ -46,16 +47,8 @@ export default function CommandPalette() {
     setOpen(false);
   };
 
-  const exportAs = (kind: 'csv' | 'json') => {
-    run(async () => {
-      const { rows } = await queryHistory<{ rows: HistoryRow[] }>(criteriaFromLocation('all'));
-      const stamp = new Date().toISOString().slice(0, 10);
-      if (kind === 'csv') {
-        downloadTextFile(`history-${stamp}.csv`, historyToCsv(rows, timeZone), 'text/csv');
-        return;
-      }
-      downloadTextFile(`history-${stamp}.json`, historyToJson(rows, timeZone), 'application/json');
-    });
+  const exportAs = (kind: ExportKind) => {
+    run(() => exportHistory(kind, timeZone).catch(() => toast.error('Export failed')));
   };
 
   return (
@@ -115,6 +108,8 @@ export default function CommandPalette() {
         <Command.Group heading="Share" className="px-2 py-1 text-[11px] text-gray-400">
           <PaletteItem icon={FileText} onSelect={() => exportAs('csv')}>Download results as CSV</PaletteItem>
           <PaletteItem icon={FileBraces} onSelect={() => exportAs('json')}>Download results as JSON</PaletteItem>
+          <PaletteItem icon={FileSpreadsheet} onSelect={() => exportAs('xlsx')}>Download results as XLSX</PaletteItem>
+          <PaletteItem icon={Database} onSelect={() => exportAs('sqlite')}>Download results as SQLite</PaletteItem>
           <PaletteItem
             icon={CircleQuestionMark}
             onSelect={() =>

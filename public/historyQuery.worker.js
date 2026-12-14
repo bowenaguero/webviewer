@@ -1038,9 +1038,15 @@
     const positions = matchPositions(index, active, entryFlags(index, active));
     const toIds = (picked2) => picked2.map((position) => index.columns.ids[position]);
     if (criteria.mode === "all") {
-      const ids2 = toIds(pickPositions(positions, active, ALL_ROWS_CAP));
+      const pickedAll = pickPositions(positions, active, ALL_ROWS_CAP);
+      const rows2 = await readAllRows(db, toIds(pickedAll));
+      pickedAll.forEach((position, at) => {
+        const flags = index.columns.flags[position];
+        const row = rows2[at];
+        if (flags && row) row.timeFlags = flags;
+      });
       return {
-        rows: await readAllRows(db, ids2),
+        rows: rows2,
         total: positions.length,
         truncated: positions.length > ALL_ROWS_CAP
       };
