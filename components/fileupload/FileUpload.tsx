@@ -505,7 +505,7 @@ const FileUpload = memo(function FileUpload() {
               <Upload className="size-10 text-gray-300" aria-hidden="true" />
               <p className="text-sm text-gray-400">
                 {isDragActive ? 'Release to read this' : 'Drop a history file or profile folder'}
-                <span className="mt-1 block text-xs text-gray-500">or a zip of one, or a saved session</span>
+                <span className="mt-1 block text-xs text-gray-500">Zips and exported sessions work too</span>
               </p>
             </>
           )}
