@@ -492,15 +492,28 @@ function writeSafari() {
     'INSERT INTO history_items (url, visit_count, should_recompute_derived_visit_counts, visit_count_score) VALUES (?, 1, 0, 100)',
   );
   const insertVisit = db.prepare(
-    'INSERT INTO history_visits (history_item, visit_time, title, origin) VALUES (?, ?, ?, 0)',
+    'INSERT INTO history_visits (history_item, visit_time, title, redirect_source, origin) VALUES (?, ?, ?, ?, 0)',
   );
+  // Safari keeps no general referrer. Only a redirect is linked: the new visit points back
+  // at the visit that sent it (redirect_source), and that visit points forward (redirect_destination).
+  const setDestination = db.prepare('UPDATE history_visits SET redirect_destination = ? WHERE id = ?');
   const items = new Map();
+  const visitIdsByUrl = new Map();
   for (const visit of story) {
     if (!items.has(visit.url)) {
       const info = insertItem.run(visit.url);
       items.set(visit.url, Number(info.lastInsertRowid));
     }
-    insertVisit.run(items.get(visit.url), safariTime(visit.days, visit.hours, visit.minutes), visit.title);
+    const source = visit.redirect ? parentOf(visit, visitIdsByUrl) : 0;
+    const info = insertVisit.run(
+      items.get(visit.url),
+      safariTime(visit.days, visit.hours, visit.minutes),
+      visit.title,
+      source || null,
+    );
+    const id = Number(info.lastInsertRowid);
+    if (source) setDestination.run(id, source);
+    remember(visitIdsByUrl, visit, id);
   }
   finish(db);
 }
