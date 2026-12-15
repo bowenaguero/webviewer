@@ -20,6 +20,11 @@ export interface SendToLink {
 
 const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
 const IPV6 = /^[0-9a-f:]+$/i;
+const WEB_URL = /^(?:https?|ftp):/i;
+
+export function isWebItem(item: Item) {
+  return !item?.url || WEB_URL.test(item.url);
+}
 
 export function hostOf(item: Item) {
   const host = String(item?.domain || '').replace(/^\[|\]$/g, '');
@@ -92,6 +97,7 @@ export const SEND_TO_PROVIDERS: Record<string, SendToProvider> = {
 };
 
 export function sendToLinks(item: Item): SendToLink[] {
+  if (!isWebItem(item)) return [];
   return Object.entries(SEND_TO_PROVIDERS).flatMap(([key, provider]) => {
     const target = provider.target(item);
     if (!target) return [];
