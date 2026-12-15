@@ -111,3 +111,28 @@ describe('Chrome sample file', () => {
     expect(found.some((row) => row.additionalFields.visitSource === 'This device')).toBe(true);
   });
 });
+
+describe('Safari redirect chains', () => {
+  it('links a redirected visit to the visit it came from', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'safari-'));
+    dirs.push(dir);
+    const file = path.join(dir, 'History.db');
+    const db = new Database(file);
+    db.exec(`
+      CREATE TABLE history_items (id INTEGER PRIMARY KEY, url TEXT, domain_expansion TEXT, visit_count INTEGER);
+      CREATE TABLE history_visits (id INTEGER PRIMARY KEY, history_item INTEGER, visit_time REAL, title TEXT, load_successful BOOLEAN, http_non_get BOOLEAN, synthesized BOOLEAN, redirect_source INTEGER, redirect_destination INTEGER, origin INTEGER, generation INTEGER, attributes INTEGER, score INTEGER);
+      INSERT INTO history_items VALUES (1, 'https://example.com/portal', NULL, 1), (2, 'https://example.com/go', NULL, 1);
+      INSERT INTO history_visits (id, history_item, visit_time, title, redirect_source, redirect_destination, origin) VALUES
+        (10, 1, 700000000, 'Portal', NULL, 11, 0),
+        (11, 2, 700000001, 'Go', 10, NULL, 1);
+    `);
+    db.close();
+    const [portal, redirect] = rows(file);
+    expect(portal.fromVisit).toBeUndefined();
+    expect(portal.referrer).toBeUndefined();
+    expect(redirect.visitId).toBe(11);
+    expect(redirect.fromVisit).toBe(10);
+    expect(redirect.transition).toBe('Redirect');
+    expect(portal.visitId).toBe(10);
+  });
+});

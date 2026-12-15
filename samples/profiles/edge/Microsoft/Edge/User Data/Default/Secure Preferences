@@ -1,0 +1,87 @@
+{
+  "extensions": {
+    "settings": {
+      "abcdefghijklmnopabcdefghijklmnop": {
+        "active_permissions": {
+          "api": [
+            "storage",
+            "activeTab"
+          ],
+          "explicit_host": []
+        },
+        "from_webstore": true,
+        "install_time": "13409931600000000",
+        "location": 1,
+        "manifest": {
+          "name": "Page Notes",
+          "version": "2.4.1",
+          "permissions": [
+            "storage",
+            "activeTab"
+          ],
+          "update_url": "https://clients2.google.com/service/update2/crx"
+        },
+        "path": "abcdefghijklmnopabcdefghijklmnop\\2.4.1_0",
+        "state": 1
+      },
+      "bcdefghijklmnopabcdefghijklmnopa": {
+        "active_permissions": {
+          "api": [
+            "tabs",
+            "storage"
+          ],
+          "explicit_host": []
+        },
+        "from_webstore": true,
+        "install_time": "13411227600000000",
+        "location": 1,
+        "manifest": {
+          "name": "Tab Saver",
+          "version": "1.9.0",
+          "permissions": [
+            "tabs",
+            "storage"
+          ],
+          "update_url": "https://clients2.google.com/service/update2/crx"
+        },
+        "path": "bcdefghijklmnopabcdefghijklmnopa\\1.9.0_0",
+        "state": 1
+      },
+      "cdefghijklmnopabcdefghijklmnopab": {
+        "active_permissions": {
+          "api": [
+            "cookies",
+            "webRequest",
+            "storage"
+          ],
+          "explicit_host": [
+            "https://example.com/*",
+            "https://www.example.com/*"
+          ]
+        },
+        "from_webstore": false,
+        "install_time": "13412610000000000",
+        "location": 4,
+        "manifest": {
+          "name": "Invoice Helper",
+          "version": "0.3.0",
+          "permissions": [
+            "cookies",
+            "webRequest",
+            "storage"
+          ]
+        },
+        "path": "C:\\Users\\analyst\\Documents\\invoice-helper",
+        "state": 1
+      },
+      "nmmhkkegccagdldgiimedpiccmgmieda": {
+        "location": 5,
+        "manifest": {
+          "name": "Built-in viewer",
+          "version": "1.0"
+        },
+        "state": 1
+      }
+    }
+  }
+}

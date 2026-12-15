@@ -310,7 +310,9 @@ export const BROWSER_QUERIES: Record<string, Record<string, string>> = {
       history_items.url,
       history_visits.title,
       history_items.url as eventEntity,
-      history_visits.origin as referrer,
+      history_visits.id AS visitId,
+      history_visits.redirect_source AS fromVisit,
+      CASE WHEN history_visits.redirect_source IS NOT NULL THEN 1 END AS transition,
       'URL' as eventEntityType,
       'Visit' as eventType,
       'Safari' as browser
