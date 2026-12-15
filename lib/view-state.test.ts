@@ -63,4 +63,10 @@ describe('view state', () => {
     });
     expect(params.toString()).toBe('');
   });
+
+  it('treats dates without a span as a custom range', () => {
+    expect(parseViewState(new URLSearchParams('from=2026-01-10&to=2026-01-12'))).toMatchObject({ span: 'custom' });
+    expect(parseViewState(new URLSearchParams('from=2026-01-10&span=7d'))).toMatchObject({ span: '7d' });
+    expect(parseViewState(new URLSearchParams(''))).toMatchObject({ span: null });
+  });
 });
