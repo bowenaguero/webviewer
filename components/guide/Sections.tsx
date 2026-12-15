@@ -421,6 +421,10 @@ export default function Sections() {
         <Rows>
           <Row term={<Kbd>?</Kbd>}>Open this page.</Row>
           <Row term={<Kbd>/</Kbd>}>Jump to search.</Row>
+          <Row term={<Kbd>O</Kbd>}>
+            Open the overview: top sites, when it happened, downloads,
+            extensions, and searches.
+          </Row>
           <Row
             term={
               <span className="inline-flex gap-1.5">

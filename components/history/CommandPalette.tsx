@@ -9,6 +9,7 @@ import { GUIDE_PATH } from '@/components/guide';
 import { type ExportKind, exportHistory } from '@/lib/export-history';
 import { useHistoryFilters, useHistoryPagination } from './context/HistoryContext';
 import { openIocSheet } from './ioc';
+import { openOverview } from './overview';
 import { useDensity } from './useDensity';
 import { CloseButton } from '@/components/ui/close-button';
 import {
@@ -17,6 +18,7 @@ import {
   CircleQuestionMark,
   Crosshair,
   Eraser,
+  LayoutDashboard,
   Eye,
   Database,
   FileBraces,
@@ -84,6 +86,9 @@ export default function CommandPalette() {
             onSelect={() => run(() => document.querySelector<HTMLElement>('[data-wipe-trigger]')?.click())}
           >
             Start over
+          </PaletteItem>
+          <PaletteItem icon={LayoutDashboard} onSelect={() => run(() => openOverview())}>
+            Open the overview
           </PaletteItem>
           <PaletteItem icon={Crosshair} onSelect={() => run(() => openIocSheet())}>
             Open the IOC list

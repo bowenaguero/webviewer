@@ -14,6 +14,7 @@ import SettingsMenu from './SettingsMenu';
 import WipeDataButton from './WipeDataButton';
 import CountUp from '@/components/motion/CountUp';
 import { SessionsMenu } from '@/components/sessions';
+import { OverviewButton } from '../overview';
 import { useAnnotations } from '@/hooks/useAnnotations';
 import { useDismiss } from '@/hooks/useDismiss';
 import { useIocMatchCount } from '@/hooks/useIocs';
@@ -76,6 +77,7 @@ const ToolBar = memo(function ToolBar() {
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <TimeWarningsButton variant="toolbar" />
+            <OverviewButton />
             <IocMenu />
             <SessionsMenu />
             <FilterBy variant="mobile" />

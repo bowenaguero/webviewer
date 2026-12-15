@@ -56,6 +56,7 @@ public/                 # Static assets, compiled worker
 - `lib/browser-parser/queries.ts` also reads Chromium `visit_source` (This device, Synced, Extension, Imported), visit duration, and the page's visit and typed counts; `lib/artifacts.ts` `visitFields` shows the counts in row detail (visit and typed counts, time on page, under More), and `visitSourceTag` tags a row that was not made on this device (Synced, Extension, Imported), and `VisitSourceBanner` explains the tag in the expanded row. A file without `visit_source` falls back to `CHROMIUM_VISITS_BASIC`
 - `lib/visit-source.ts` - Visit source kinds (This device, Synced, Extension, Imported), labels, and the one-byte `source` index column. The `src` view param (`?src=synced,imported`) filters on it. Filters menu section Visit source (shown only when the file has a non-device source), filter chip, count badge, and the query worker `sources` summary mode
 - `lib/time-sanity.ts` - Timestamp checks: no timestamp (0 or all ones), future, before the browser existed, odd format, site time in a Google URL ahead of the visit (from Hindsight's Time Discrepancy Finder), clock stepped back, before its referrer, download finished before it started. One flag byte per row in the index (`flags` column), computed when the index is built; row badge, Timestamp warnings filter, and the Timestamp warnings button read it
+- `lib/overview.ts` / `components/history/overview/` / `hooks/useOverview.ts` - The Overview sheet (toolbar button, `o` key, Command palette): a TLDR of the whole file. The query worker `overview` mode reads the column index once (top apex hosts, hourly activity, newest downloads, extensions and searches) and `readHabits` folds hours into the chosen time zone. It opens once per new file (`backtrack.overview.seen` / `.auto` in localStorage); every row in it clears the filters and applies one
 - `lib/history-index-query.ts` - Filters, paging, and summaries over the column index
 - `workers/history-query/index.ts` - Query worker. Loads the stored index once, reads only the visible rows by id
 
@@ -159,7 +160,7 @@ npm run build        # Production build (builds worker first)
 npm run build:worker # Build web worker only
 npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit
-npm run test:run     # Unit tests (281 tests)
+npm run test:run     # Unit tests
 npm run test:e2e     # E2E tests (Playwright)
 node scripts/generate-large-history.mjs --rows 3000000 --years 4 --out tmp/history-3m.db
 node scripts/bench-large-history.mjs --file tmp/history-3m.db --url http://localhost:3000

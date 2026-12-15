@@ -12,6 +12,16 @@ export default defineConfig({
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // The overview opens by itself on a new file. Most specs are about the table, so they start with that off.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://localhost:3000',
+          localStorage: [{ name: 'backtrack.overview.auto', value: 'off' }],
+        },
+      ],
+    },
   },
 
   projects: [

@@ -25,6 +25,7 @@ Browser history lives in SQLite files that differ by browser, store time in diff
 ## Features
 
 **See the whole picture**
+- An **Overview** that opens with a new file: the top sites, when the browsing happened (by hour and weekday, in UTC or local time), the newest downloads, extensions and searches, and what is worth a look. Every line is a shortcut into the table. Press `o` to open it again.
 - Visits, downloads, searches, typed URLs, bookmarks, and form entries on one time-sorted table.
 - An **Activity over time** chart. Drag across it to show only that window.
 - A **How we got here** view on every row that traces the redirect and link chain that led to the page or download, with the time between steps.
