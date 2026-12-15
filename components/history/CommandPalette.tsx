@@ -24,6 +24,7 @@ import {
   FileBraces,
   FileSpreadsheet,
   FileText,
+  GitCompare,
   Rows3,
   Search,
   Trash2,
@@ -118,6 +119,9 @@ export default function CommandPalette() {
           <PaletteItem icon={FileBraces} onSelect={() => exportAs('json')}>Download results as JSON</PaletteItem>
           <PaletteItem icon={FileSpreadsheet} onSelect={() => exportAs('xlsx')}>Download results as XLSX</PaletteItem>
           <PaletteItem icon={Database} onSelect={() => exportAs('sqlite')}>Download results as SQLite</PaletteItem>
+          <PaletteItem icon={GitCompare} onSelect={() => run(() => router.push('/compare'))}>
+            Compare saved sessions
+          </PaletteItem>
           <PaletteItem
             icon={CircleQuestionMark}
             onSelect={() =>
