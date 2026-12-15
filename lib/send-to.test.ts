@@ -33,6 +33,12 @@ describe('sendToLinks', () => {
     expect(links.browserling).toBe('https://www.browserling.com/browse/win10/chrome/https://example.com/a');
   });
 
+  it('offers nothing for browser-internal and local pages', () => {
+    expect(sendToLinks({ domain: 'settings', url: 'chrome://settings/' })).toEqual([]);
+    expect(sendToLinks({ domain: 'abc', url: 'chrome-extension://abc/page.html' })).toEqual([]);
+    expect(sendToLinks({ domain: '', url: 'file:///C:/notes.txt' })).toEqual([]);
+  });
+
   it('adds AbuseIPDB and host lookups for an IP address', () => {
     const links = byKey({ domain: '198.51.100.7', url: 'http://198.51.100.7/x' });
     expect(links.abuseipdb).toBe('https://www.abuseipdb.com/check/198.51.100.7');

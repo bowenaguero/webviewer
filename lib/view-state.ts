@@ -66,6 +66,9 @@ export function parseViewState(params: URLSearchParams): ViewState {
   const per = Number(params.get('per'));
   const page = Number(params.get('page'));
   const sort = params.get('sort');
+  const from = params.get('from') || null;
+  const to = params.get('to') || null;
+  const span = params.get('span') as string;
   return {
     q: params.get('q') || '',
     sort: sort === 'asc' ? 'asc' : 'desc',
@@ -77,9 +80,9 @@ export function parseViewState(params: URLSearchParams): ViewState {
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 1,
     per: PAGE_SIZES.has(per) ? per : 15,
     types: (params.get('types') || '').split(',').map((type) => type.trim()).filter(Boolean),
-    from: params.get('from') || null,
-    to: params.get('to') || null,
-    span: SPANS.has(params.get('span') as string) ? params.get('span') : null,
+    from,
+    to,
+    span: SPANS.has(span) ? span : from || to ? 'custom' : null,
     win: parseWindow(params.get('win')),
     ranges: parseRanges(params.get('rf')),
   };
