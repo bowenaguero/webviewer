@@ -893,6 +893,229 @@
     };
   }
 
+  // lib/file-types.ts
+  var KINDS = [
+    { label: "Executable", runs: true, exts: ["exe", "msi", "scr", "com", "dll", "app", "apk", "jar"] },
+    { label: "Script", runs: true, exts: ["bat", "cmd", "ps1", "vbs", "js", "sh", "py", "wsf", "hta"] },
+    { label: "Disk image", runs: true, exts: ["iso", "img", "dmg", "vhd"] },
+    { label: "Shortcut", runs: true, exts: ["lnk", "url"] },
+    { label: "Archive", exts: ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz"] },
+    { label: "Document", exts: ["pdf", "doc", "docx", "docm", "rtf", "txt", "odt"] },
+    { label: "Spreadsheet", exts: ["xls", "xlsx", "xlsm", "csv", "ods"] },
+    { label: "Presentation", exts: ["ppt", "pptx", "pptm", "odp"] },
+    { label: "Image", exts: ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"] },
+    { label: "Media", exts: ["mp3", "mp4", "mov", "avi", "mkv", "wav", "webm"] }
+  ];
+  var BY_EXTENSION = new Map(
+    KINDS.flatMap((kind) => kind.exts.map((ext) => [ext, { label: kind.label, runs: Boolean(kind.runs) }]))
+  );
+  function fileKind(ext) {
+    const key = String(ext || "").toLowerCase();
+    if (!key) return null;
+    return BY_EXTENSION.get(key) || { label: "Other", runs: false };
+  }
+
+  // lib/overview.ts
+  var TOP_SITES = 8;
+  var RECENT_ITEMS = 5;
+  var HOUR_MS = 60 * 60 * 1e3;
+  var UNUSABLE_TIME = TIME_FLAG.missing | TIME_FLAG.future | TIME_FLAG.early;
+  var INTERNAL_PAGE = /^(about|chrome|chrome-extension|chrome-untrusted|brave|edge|moz-extension|opera|vivaldi|view-source|devtools|file|data|blob):/i;
+  var isVisitType = (name) => name === "Visit" || name === "Search";
+  function typeCode(index, name) {
+    return index.meta.types.indexOf(name);
+  }
+  function extensionOf2(entry) {
+    const name = entry.fileName || entry.filePath || "";
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  }
+  function isPage(entry) {
+    if (entry.url && INTERNAL_PAGE.test(entry.url)) return false;
+    const host = entry.apexDomain || entry.domain;
+    return Boolean(host) && host !== "Unknown";
+  }
+  function newest(index, code, each) {
+    if (code < 0) return;
+    const { type } = index.columns;
+    for (let i = type.length - 1; i >= 0; i -= 1) {
+      if (type[i] === code && each(i) === false) return;
+    }
+  }
+  function summarizeSites(index, visitCodes) {
+    const { type, entry, visitTime, flags, apex_domain_unique_urls: unique } = index.columns;
+    const perEntry = new Uint32Array(index.entries.length);
+    const lastByEntry = new Float64Array(index.entries.length);
+    const pagesByEntry = new Uint32Array(index.entries.length);
+    let visits = 0;
+    let earliest = null;
+    let latest = null;
+    let anyEarliest = null;
+    let anyLatest = null;
+    const hourly = [];
+    for (let i = 0; i < type.length; i += 1) {
+      const time = flags[i] & UNUSABLE_TIME ? 0 : visitTime[i];
+      if (time > 0) {
+        if (anyEarliest == null) anyEarliest = time;
+        anyLatest = time;
+      }
+      if (!visitCodes.has(type[i])) continue;
+      if (time > 0) {
+        if (earliest == null) earliest = time;
+        latest = time;
+      }
+      const code = entry[i];
+      perEntry[code] += 1;
+      if (time > lastByEntry[code]) lastByEntry[code] = time;
+      if (unique[i] > pagesByEntry[code]) pagesByEntry[code] = unique[i];
+      visits += 1;
+      if (time > 0) {
+        const hour = Math.floor(time / HOUR_MS);
+        if (hourly.length && hourly[hourly.length - 2] === hour) hourly[hourly.length - 1] += 1;
+        else hourly.push(hour, 1);
+      }
+    }
+    const bySite = /* @__PURE__ */ new Map();
+    for (let code = 0; code < perEntry.length; code += 1) {
+      if (!perEntry[code]) continue;
+      const item = index.entries[code];
+      if (!isPage(item)) continue;
+      const host = item.apexDomain || item.domain;
+      const site = bySite.get(host) || { host, visits: 0, pages: 0, last: 0 };
+      site.visits += perEntry[code];
+      site.pages = Math.max(site.pages, pagesByEntry[code]);
+      site.last = Math.max(site.last, lastByEntry[code]);
+      bySite.set(host, site);
+    }
+    const sites = [...bySite.values()];
+    sites.sort((a, b) => b.visits - a.visits || b.last - a.last || a.host.localeCompare(b.host));
+    return {
+      visits,
+      earliest: earliest ?? anyEarliest,
+      latest: latest ?? anyLatest,
+      hourly,
+      sites: sites.length,
+      onceSites: sites.filter((site) => site.visits === 1).length,
+      topSites: sites.slice(0, TOP_SITES)
+    };
+  }
+  function summarizeDownloads(index) {
+    const { entry, visitTime } = index.columns;
+    const code = typeCode(index, "Download");
+    const kinds = /* @__PURE__ */ new Map();
+    let total = 0;
+    let runnable = 0;
+    const recent = [];
+    const typeColumn = index.columns.type;
+    for (let i = 0; i < typeColumn.length; i += 1) {
+      if (typeColumn[i] !== code) continue;
+      total += 1;
+      const kind = fileKind(extensionOf2(index.entries[entry[i]]));
+      const label = kind?.label || "Other";
+      kinds.set(label, (kinds.get(label) || 0) + 1);
+      if (kind?.runs) runnable += 1;
+    }
+    newest(index, code, (position) => {
+      const item = index.entries[entry[position]];
+      const kind = fileKind(extensionOf2(item));
+      recent.push({
+        id: index.columns.ids[position],
+        time: visitTime[position],
+        name: item.fileName || item.title || item.filePath || item.url || "Download",
+        host: item.domain && item.domain !== "Unknown" ? item.domain : "",
+        kind: kind?.label || "Other",
+        runs: Boolean(kind?.runs)
+      });
+      return recent.length < RECENT_ITEMS;
+    });
+    return {
+      total,
+      runnable,
+      kinds: [...kinds].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+      recent
+    };
+  }
+  function summarizeExtensions(index) {
+    const { entry, visitTime, ids } = index.columns;
+    const code = typeCode(index, "Extension");
+    const recent = [];
+    let total = 0;
+    for (let i = 0; i < index.columns.type.length; i += 1) if (index.columns.type[i] === code) total += 1;
+    newest(index, code, (position) => {
+      const item = index.entries[entry[position]];
+      recent.push({
+        id: ids[position],
+        time: visitTime[position],
+        name: item.title || item.eventEntity || "Extension"
+      });
+      return recent.length < RECENT_ITEMS;
+    });
+    return { total, recent };
+  }
+  function summarizeSearches(index) {
+    const { entry, visitTime, type } = index.columns;
+    const codes = new Set(["Search", "Keyword"].map((name) => typeCode(index, name)).filter((code) => code >= 0));
+    const terms = /* @__PURE__ */ new Map();
+    const termOf = (code) => {
+      let term = terms.get(code);
+      if (term === void 0) {
+        term = searchTermOf(index.entries[code]);
+        terms.set(code, term);
+      }
+      return term;
+    };
+    const seen = /* @__PURE__ */ new Set();
+    const recent = [];
+    let total = 0;
+    for (let i = type.length - 1; i >= 0; i -= 1) {
+      if (!codes.has(type[i])) continue;
+      const term = termOf(entry[i]);
+      if (!term) continue;
+      total += 1;
+      const key = term.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (recent.length < RECENT_ITEMS) recent.push({ term, time: visitTime[i] });
+    }
+    return { total, distinct: seen.size, recent };
+  }
+  function buildOverview(index) {
+    const visitCodes = new Set(
+      index.meta.types.map((name, code) => isVisitType(name) ? code : -1).filter((code) => code >= 0)
+    );
+    const typeCounts = new Array(index.meta.types.length).fill(0);
+    const browserCounts = new Array(index.meta.browsers.length).fill(0);
+    const { type, browser } = index.columns;
+    for (let i = 0; i < type.length; i += 1) {
+      typeCounts[type[i]] += 1;
+      browserCounts[browser[i]] += 1;
+    }
+    let browserName = null;
+    let best = 0;
+    browserCounts.forEach((count, code) => {
+      if (index.meta.browsers[code] && count > best) {
+        browserName = index.meta.browsers[code];
+        best = count;
+      }
+    });
+    const sites = summarizeSites(index, visitCodes);
+    return {
+      total: index.meta.count,
+      browser: browserName,
+      earliest: sites.earliest,
+      latest: sites.latest,
+      visits: sites.visits,
+      sites: sites.sites,
+      onceSites: sites.onceSites,
+      topSites: sites.topSites,
+      hourly: sites.hourly,
+      counts: index.meta.types.map((name, code) => ({ type: name, count: typeCounts[code] })).filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count),
+      downloads: summarizeDownloads(index),
+      extensions: summarizeExtensions(index),
+      searches: summarizeSearches(index)
+    };
+  }
+
   // lib/timeline.ts
   var TIMELINE_BUCKETS = 60;
   var MINUTE = 60 * 1e3;
@@ -1079,6 +1302,16 @@
     if (criteria.mode === "warm") return { warm: true };
     if (criteria.mode === "timechecks") {
       return { timeChecks: summarizeTimeFlags(index.columns.flags, index.columns.visitTime) };
+    }
+    if (criteria.mode === "overview") {
+      const overview = buildOverview(index);
+      const rows2 = await readRows(db, overview.extensions.recent.map((item) => item.id));
+      overview.extensions.recent.forEach((item, at) => {
+        const extra = rows2[at]?.additionalFields;
+        if (typeof extra?.status === "string") item.status = extra.status;
+        if (typeof extra?.version === "string") item.version = extra.version;
+      });
+      return { overview };
     }
     if (criteria.mode === "sources") return { sources: summarizeSources(index.columns.source) };
     if (criteria.mode === "marks") return { matched: matchedMarkKeys(index, criteria.marks || []) };

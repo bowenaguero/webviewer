@@ -18,6 +18,7 @@ import {
   pickPositions,
   summarizeIndex,
 } from '../../lib/history-index-query';
+import { buildOverview } from '../../lib/overview';
 import { buildIndexTimeline } from '../../lib/timeline';
 import { summarizeTimeFlags } from '../../lib/time-sanity';
 import { summarizeSources } from '../../lib/visit-source';
@@ -172,6 +173,17 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
   if (criteria.mode === 'warm') return { warm: true };
   if (criteria.mode === 'timechecks') {
     return { timeChecks: summarizeTimeFlags(index.columns.flags, index.columns.visitTime) };
+  }
+  if (criteria.mode === 'overview') {
+    const overview = buildOverview(index);
+    // The index holds names but not an extension's version or state, so read those few rows.
+    const rows = (await readRows(db, overview.extensions.recent.map((item) => item.id))) as (HistoryRow | undefined)[];
+    overview.extensions.recent.forEach((item, at) => {
+      const extra = rows[at]?.additionalFields;
+      if (typeof extra?.status === 'string') item.status = extra.status;
+      if (typeof extra?.version === 'string') item.version = extra.version;
+    });
+    return { overview };
   }
   if (criteria.mode === 'sources') return { sources: summarizeSources(index.columns.source) };
   if (criteria.mode === 'marks') return { matched: matchedMarkKeys(index, criteria.marks || []) };
