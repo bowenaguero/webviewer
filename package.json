@@ -5,6 +5,7 @@
   "scripts": {
     "build:worker": "node scripts/build-worker.mjs",
     "generate:samples": "node scripts/generate-samples.mjs",
+    "generate:profiles": "node scripts/generate-samples.mjs && node scripts/generate-profiles.mjs",
     "dev": "npm run build:worker && next dev --webpack",
     "build": "npm run build:worker && NODE_ENV=production next build --webpack",
     "start": "next start",

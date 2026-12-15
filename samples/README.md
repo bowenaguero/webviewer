@@ -20,3 +20,13 @@ node scripts/generate-samples.mjs
 ```
 
 The script refuses to write a file that contains an email address, an IP address, or a token-shaped secret. `lib/sample-scan.test.js` checks the committed files the same way.
+
+## Whole profiles
+
+`samples/profiles/` holds whole profile folders laid out the way each browser keeps them on disk (Chrome, Edge, Firefox, Safari), for testing the folder upload. Drop one on the upload box.
+
+```bash
+npm run generate:profiles
+```
+
+This runs the sample generator first and then copies its files into the folder layouts, so a browser schema change is made once in `scripts/generate-samples.mjs` and regenerated. Layouts live in `scripts/generate-profiles.mjs`.

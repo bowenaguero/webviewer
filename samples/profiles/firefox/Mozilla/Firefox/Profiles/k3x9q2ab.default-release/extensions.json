@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 36,
+  "addons": [
+    {
+      "id": "{6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f}",
+      "version": "4.2.0",
+      "type": "extension",
+      "active": true,
+      "userDisabled": false,
+      "appDisabled": false,
+      "installDate": 1766062800000,
+      "updateDate": 1766062800000,
+      "location": "app-profile",
+      "sourceURI": "https://addons.mozilla.org/firefox/downloads/file/1/reader-plus.xpi",
+      "defaultLocale": {
+        "name": "Reader Plus"
+      },
+      "userPermissions": {
+        "permissions": [
+          "storage"
+        ],
+        "origins": []
+      }
+    },
+    {
+      "id": "{7a2d3e4f-5b6c-4d7e-9f80-1b2c3d4e5f60}",
+      "version": "1.1.3",
+      "type": "extension",
+      "active": true,
+      "userDisabled": false,
+      "appDisabled": false,
+      "installDate": 1767877200000,
+      "updateDate": 1767877200000,
+      "location": "app-profile",
+      "sourceURI": "https://addons.mozilla.org/firefox/downloads/file/2/quick-capture.xpi",
+      "defaultLocale": {
+        "name": "Quick Capture"
+      },
+      "userPermissions": {
+        "permissions": [
+          "storage"
+        ],
+        "origins": []
+      }
+    },
+    {
+      "id": "{8b3e4f50-6c7d-4e8f-a091-2c3d4e5f6071}",
+      "version": "0.3.0",
+      "type": "extension",
+      "active": true,
+      "userDisabled": false,
+      "appDisabled": false,
+      "installDate": 1768136400000,
+      "updateDate": 1768136400000,
+      "location": "app-temporary",
+      "sourceURI": "",
+      "defaultLocale": {
+        "name": "Invoice Helper"
+      },
+      "userPermissions": {
+        "permissions": [
+          "cookies",
+          "webRequest"
+        ],
+        "origins": [
+          "https://example.com/*"
+        ]
+      }
+    },
+    {
+      "id": "{9c4f5061-7d8e-4f90-b1a2-3d4e5f607182}",
+      "type": "theme",
+      "location": "app-builtin",
+      "active": true,
+      "installDate": 0
+    }
+  ]
+}
