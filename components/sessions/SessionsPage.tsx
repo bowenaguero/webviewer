@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, FolderOpen, Search } from 'lucide-react';
+import { ArrowLeft, FolderOpen, GitCompare, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,7 @@ export default function SessionsPage() {
     const needle = query.trim().toLowerCase();
     return (sessions ?? []).filter((session) => !needle || session.name.toLowerCase().includes(needle));
   }, [sessions, query]);
+  const comparable = (sessions ?? []).filter((session) => session.rows > 0).length;
   const used = (sessions ?? []).reduce((sum, session) => sum + session.bytes, 0);
 
   const manage = {
@@ -73,7 +74,17 @@ export default function SessionsPage() {
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back
         </Link>
-        <h1 className="text-2xl font-semibold text-gray-50">Saved sessions</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold text-gray-50">Saved sessions</h1>
+          {comparable >= 2 && (
+            <Button asChild variant="outline" className="h-11 border-white/20 bg-transparent text-gray-100 md:h-9">
+              <Link href="/compare">
+                <GitCompare className="size-4" aria-hidden="true" />
+                Compare
+              </Link>
+            </Button>
+          )}
+        </div>
         <p className="mt-1 text-sm text-gray-400">Kept in this browser only. Nothing is uploaded.</p>
       </div>
       <StorageMeter used={used} />
