@@ -40,5 +40,7 @@ export function firefoxTransition(raw: unknown): string {
 
 export function describeTransition(raw: unknown, browser?: string): string {
   if (raw == null) return '';
+  // Safari only records redirects (redirect_source); every other visit has no transition.
+  if (browser === 'Safari') return raw ? 'Redirect' : '';
   return browser === 'Firefox' ? firefoxTransition(raw) : chromiumTransition(raw);
 }
