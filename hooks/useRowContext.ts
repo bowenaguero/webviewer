@@ -24,11 +24,17 @@ function useAsync<T>(key: unknown, load: () => Promise<T>, keepPrevious = false)
 }
 
 export function useVisitPath(item: HistoryRow) {
-  return useAsync(item, () => buildVisitPath(item, getVisit));
+  return useAsync(item, () => buildVisitPath(item, (visitId) => getVisit(visitId, item.profile ?? 0)));
 }
 
 export function useDownloadOrigin(item: HistoryRow) {
-  return useAsync(item, () => buildDownloadOrigin(item, { getVisit, findVisit }));
+  return useAsync(item, () => {
+    const profile = item.profile ?? 0;
+    return buildDownloadOrigin(item, {
+      getVisit: (visitId) => getVisit(visitId, profile),
+      findVisit: (url, before) => findVisit(url, before, profile),
+    });
+  });
 }
 
 export function useAroundTime(time: number, minutes: number) {

@@ -1,4 +1,5 @@
 import BrowserMark from '@/components/fileupload/BrowserMark';
+import ProfileList from '@/components/fileupload/ProfileList';
 import ProfileSummary, { profileFacts } from '@/components/fileupload/ProfileSummary';
 import { cn } from '@/lib/utils';
 import {
@@ -67,6 +68,7 @@ export default function FileSummary({ summary, browserLabel, canReplace = true }
       {range && profileFacts(summary).length < 2 && <p className="mt-1 font-mono text-xs text-gray-400">{range}</p>}
 
       <ProfileSummary summary={summary} />
+      <ProfileList summary={summary} editable={canReplace} />
 
       {files.length > 0 && (
         <details open={!collapsible || undefined} className="group mt-4 w-full max-w-sm">

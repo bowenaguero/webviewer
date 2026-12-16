@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useHistoryData,
   useHistoryFilters,
   useHistoryPagination,
 } from '../context/HistoryContext';
@@ -45,16 +46,19 @@ export default function FilterChips() {
     setOdd,
     src,
     setSrc,
+    prof,
+    setProf,
     timeWindow,
     setDateBounds,
     timeZone,
   } = useHistoryFilters();
   const { setPage } = useHistoryPagination();
+  const { profiles } = useHistoryData();
   const { total: iocTotal } = useIocs();
   const [parent] = useAutoAnimate({ duration: 180, easing: 'ease-out' });
   const clauses = parseQuery(search).clauses;
   const showIoc = iocOnly && iocTotal > 0;
-  if (!clauses.length && !showIoc && !timeWindow && !mark && (!odd || odd === 'any') && !src) return null;
+  if (!clauses.length && !showIoc && !timeWindow && !mark && (!odd || odd === 'any') && !src && !prof) return null;
 
   return (
     <div
@@ -83,6 +87,12 @@ export default function FilterChips() {
         <Chip
           label={`Visit source: ${src.split(',').map((kind) => SOURCE_LABELS[kind as SourceKind]).join(', ')}`}
           onRemove={() => setSrc('')}
+        />
+      )}
+      {prof && (
+        <Chip
+          label={`Profile: ${prof.split(',').map((code) => profiles[Number(code)]?.name ?? code).join(', ')}`}
+          onRemove={() => setProf('')}
         />
       )}
       {clauses.map((clause, index) => (

@@ -30,6 +30,8 @@ export interface Criteria {
   odd?: string | null;
   // Visit source kinds to show, as view-state ids. Empty or missing shows every row.
   src?: string | null;
+  // Profile codes to show, as view-state ids. Empty or missing shows every profile.
+  prof?: string | null;
   iocMatcher?: IocMatcher | null;
   parsed?: ParsedQuery;
   _regex?: RegExp | null;

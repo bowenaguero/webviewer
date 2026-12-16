@@ -64,6 +64,7 @@ export function criteriaFromLocation(mode = 'page'): Criteria {
     ioc: view.ioc && version ? { version } : null,
     odd: view.odd || null,
     src: view.src || null,
+    prof: view.prof || null,
     marks: view.mark ? markKeys(getAnnotationState().items, view.mark) : null,
     ranges: view.ranges,
     span: view.span,
