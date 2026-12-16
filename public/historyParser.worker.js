@@ -303,7 +303,9 @@
       history_items.url,
       history_visits.title,
       history_items.url as eventEntity,
-      history_visits.origin as referrer,
+      history_visits.id AS visitId,
+      history_visits.redirect_source AS fromVisit,
+      CASE WHEN history_visits.redirect_source IS NOT NULL THEN 1 END AS transition,
       'URL' as eventEntityType,
       'Visit' as eventType,
       'Safari' as browser
@@ -10375,6 +10377,7 @@
   }
   function describeTransition(raw, browser) {
     if (raw == null) return "";
+    if (browser === "Safari") return raw ? "Redirect" : "";
     return browser === "Firefox" ? firefoxTransition(raw) : chromiumTransition(raw);
   }
 
@@ -11289,6 +11292,7 @@
     const entryCodes = growable(Uint32Array);
     const flags = growable(Uint8Array);
     const sources = growable(Uint8Array);
+    const profiles = growable(Uint8Array);
     const visitIds = growable(Uint32Array);
     const fromVisits = growable(Uint32Array);
     const formats = growable(Uint8Array);
@@ -11314,6 +11318,7 @@
         times.push(time);
         flags.push(rowTimeFlags(row, time, now));
         sources.push(sourceCode(row.additionalFields?.visitSource));
+        profiles.push(0);
         visitIds.push(positiveId(row.visitId));
         fromVisits.push(positiveId(row.fromVisit));
         formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);
@@ -11348,7 +11353,8 @@
           browser: reorder(browserColumn, order),
           entry: reorder(entryCodes.finish(), order),
           flags: reorder(flagColumn, order),
-          source: reorder(sources.finish(), order)
+          source: reorder(sources.finish(), order),
+          profile: reorder(profiles.finish(), order)
         };
         for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
         return {

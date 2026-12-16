@@ -44,6 +44,8 @@ export type IndexColumns = {
   flags: Uint8Array;
   // Where the visit was made. See visit-source.
   source: Uint8Array;
+  // Which loaded profile the row came from. See profiles.
+  profile: Uint8Array;
 } & Record<StatField, Uint32Array>;
 
 export interface HistoryIndex {
@@ -154,6 +156,7 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
   const entryCodes = growable(Uint32Array);
   const flags = growable(Uint8Array);
   const sources = growable(Uint8Array);
+  const profiles = growable(Uint8Array);
   // Kept only until finish(), which uses them to compare records with each other.
   const visitIds = growable(Uint32Array);
   const fromVisits = growable(Uint32Array);
@@ -181,6 +184,7 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
       times.push(time);
       flags.push(rowTimeFlags(row, time, now));
       sources.push(sourceCode(row.additionalFields?.visitSource));
+      profiles.push(0);
       visitIds.push(positiveId(row.visitId));
       fromVisits.push(positiveId(row.fromVisit));
       // An unset time is a marker, not a format, so it takes no part in the format check.
@@ -217,6 +221,7 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
         entry: reorder(entryCodes.finish(), order),
         flags: reorder(flagColumn, order),
         source: reorder(sources.finish(), order),
+        profile: reorder(profiles.finish(), order),
       };
       for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
       return {
@@ -302,6 +307,8 @@ export function indexFromRecords(records: IndexRecord[]): HistoryIndex | null {
     if (!record) return null;
     columns[name] = record.data;
   }
+  // An index stored before profiles existed has one profile.
+  columns.profile = byId.get('col:profile')?.data ?? new Uint8Array(meta.count);
   const entries: IndexEntry[] = [];
   for (let chunk = 0; chunk < meta.entryChunks; chunk += 1) {
     const record = byId.get(`entries:${chunk}`);
@@ -310,6 +317,35 @@ export function indexFromRecords(records: IndexRecord[]): HistoryIndex | null {
   }
   const { version, stamp, count, types, browsers } = meta;
   return { meta: { version, stamp, count, types, browsers }, columns: columns as IndexColumns, entries };
+}
+
+// Marks every row of an index as coming from one profile, before it is merged into another.
+export function assignProfile(index: HistoryIndex, code: number) {
+  index.columns.profile.fill(code);
+  return index;
+}
+
+// The index without one profile's rows, and the ids of the rows it dropped. Other profiles keep
+// their codes.
+export function withoutProfile(index: HistoryIndex, code: number, stamp: string) {
+  const { profile, ids } = index.columns;
+  const keep: number[] = [];
+  const dropped: number[] = [];
+  for (let i = 0; i < profile.length; i += 1) {
+    if (profile[i] === code) dropped.push(ids[i]);
+    else keep.push(i);
+  }
+  const columns = {} as Record<keyof IndexColumns, NumericArray>;
+  for (const name of Object.keys(index.columns) as (keyof IndexColumns)[]) {
+    const source = index.columns[name];
+    const next = new (source.constructor as TypedArrayConstructor<NumericArray>)(keep.length);
+    for (let i = 0; i < keep.length; i += 1) next[i] = source[keep[i]];
+    columns[name] = next;
+  }
+  return {
+    index: { meta: { ...index.meta, stamp, count: keep.length }, columns: columns as IndexColumns, entries: index.entries },
+    dropped,
+  };
 }
 
 export function indexTransferables(index: HistoryIndex): ArrayBuffer[] {

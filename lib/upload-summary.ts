@@ -1,4 +1,5 @@
 import type { ProfileInfo } from './profile/info';
+import type { ProfileMeta } from './profiles';
 import type { LooseRow } from './types';
 
 export interface EventTypeCount {
@@ -27,6 +28,8 @@ export type StoredSummary = Partial<RowsSummary> & {
   fileName?: string | null;
   profile?: ProfileInfo;
   files?: UploadedFile[];
+  // Set once a second profile is added. Row profile codes index into this list.
+  profiles?: ProfileMeta[];
   stamp?: string;
 };
 

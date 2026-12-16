@@ -209,6 +209,7 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
       const flags = index.columns.flags[position];
       const row = rows[at];
       if (flags && row) row.timeFlags = flags;
+      if (row) row.profile = index.columns.profile[position];
     });
     return {
       rows,
@@ -224,6 +225,7 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
     const flags = index.columns.flags[position];
     const row = rows[at];
     if (flags && row) row.timeFlags = flags;
+    if (row) row.profile = index.columns.profile[position];
   });
   return {
     rows,

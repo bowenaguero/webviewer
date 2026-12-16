@@ -606,6 +606,7 @@
     const entryCodes = growable(Uint32Array);
     const flags = growable(Uint8Array);
     const sources = growable(Uint8Array);
+    const profiles = growable(Uint8Array);
     const visitIds = growable(Uint32Array);
     const fromVisits = growable(Uint32Array);
     const formats = growable(Uint8Array);
@@ -631,6 +632,7 @@
         times.push(time);
         flags.push(rowTimeFlags(row, time, now));
         sources.push(sourceCode(row.additionalFields?.visitSource));
+        profiles.push(0);
         visitIds.push(positiveId(row.visitId));
         fromVisits.push(positiveId(row.fromVisit));
         formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);
@@ -665,7 +667,8 @@
           browser: reorder(browserColumn, order),
           entry: reorder(entryCodes.finish(), order),
           flags: reorder(flagColumn, order),
-          source: reorder(sources.finish(), order)
+          source: reorder(sources.finish(), order),
+          profile: reorder(profiles.finish(), order)
         };
         for (const field of STAT_FIELDS) columns[field] = reorder(stats[field].finish(), order);
         return {
@@ -700,6 +703,7 @@
       if (!record) return null;
       columns[name] = record.data;
     }
+    columns.profile = byId.get("col:profile")?.data ?? new Uint8Array(meta.count);
     const entries = [];
     for (let chunk = 0; chunk < meta.entryChunks; chunk += 1) {
       const record = byId.get(`entries:${chunk}`);
@@ -725,6 +729,13 @@
     const time = Number(key.slice(first + 1, second));
     if (!Number.isFinite(time)) return null;
     return { type: key.slice(0, first), time, identity: key.slice(second + 1) };
+  }
+
+  // lib/profiles.ts
+  function profileMask(raw) {
+    let mask = 0;
+    for (const code of raw.split(",")) if (code !== "") mask |= 1 << Number(code);
+    return mask;
   }
 
   // lib/history-index-query.ts
@@ -803,9 +814,10 @@
     return [...found];
   }
   function matchPositions(index, criteria, flags) {
-    const { visitTime, type, entry, flags: timeFlags, source } = index.columns;
+    const { visitTime, type, entry, flags: timeFlags, source, profile } = index.columns;
     const oddMask = criteria.odd ? maskForKinds(criteria.odd.split(",")) : 0;
     const sourceBits = criteria.src ? sourceMask(criteria.src.split(",")) : 0;
+    const profileBits = criteria.prof ? profileMask(criteria.prof) : 0;
     let low = 0;
     let high = index.meta.count;
     if (criteria.start != null && criteria.end != null) {
@@ -824,6 +836,7 @@
       if (flags && !flags[entry[i]]) continue;
       if (oddMask && !(timeFlags[i] & oddMask)) continue;
       if (sourceBits && !(sourceBits & 1 << source[i])) continue;
+      if (profileBits && !(profileBits & 1 << profile[i])) continue;
       if (marked && !marked.has(i)) continue;
       if (maxSeen != null && seenValues[i] > maxSeen) continue;
       let inRange = true;
@@ -1333,6 +1346,7 @@
         const flags = index.columns.flags[position];
         const row = rows2[at];
         if (flags && row) row.timeFlags = flags;
+        if (row) row.profile = index.columns.profile[position];
       });
       return {
         rows: rows2,
@@ -1347,6 +1361,7 @@
       const flags = index.columns.flags[position];
       const row = rows[at];
       if (flags && row) row.timeFlags = flags;
+      if (row) row.profile = index.columns.profile[position];
     });
     return {
       rows,

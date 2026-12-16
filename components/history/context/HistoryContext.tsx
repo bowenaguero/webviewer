@@ -27,6 +27,7 @@ import { useAnnotations, useLoadAnnotations } from '@/hooks/useAnnotations';
 import { parseMark } from '@/lib/annotations';
 import { parseTimeFlagParam } from '@/lib/time-sanity';
 import { parseSourceParam } from '@/lib/visit-source';
+import { type ProfileMeta, parseProfileParam } from '@/lib/profiles';
 import type { RangeFilters } from '@/config/filters';
 import type { HistoryRow, TimeZoneMode } from '@/lib/types';
 import type { TimelineWindow } from '@/lib/timeline';
@@ -45,6 +46,7 @@ interface HistoryData {
   totalCount: number;
   dbTotal: number;
   stamp: string;
+  profiles: ProfileMeta[];
   eventTypes: string[];
   dateRange: { minDate: Date; maxDate: Date };
   ready: boolean;
@@ -77,6 +79,8 @@ interface HistoryFilters {
   setOdd: (value: string) => void;
   src: string;
   setSrc: (value: string) => void;
+  prof: string;
+  setProf: (value: string) => void;
   resetListing: () => void;
   filteredEventTypes: { value: string[] };
   setFilteredEventTypes: (value?: { value: string[] }) => void;
@@ -103,6 +107,7 @@ const HistoryDataContext = createContext<HistoryData | null>(null);
 const HistoryFiltersContext = createContext<HistoryFilters | null>(null);
 const HistoryPaginationContext = createContext<HistoryPagination | null>(null);
 
+const NO_PROFILES: ProfileMeta[] = [];
 const LOCATION_EVENT = 'backtrack:location';
 const TIME_ZONE_EVENT = 'backtrack:time-zone';
 
@@ -263,6 +268,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
         mark: '',
         odd: '',
         src: '',
+        prof: '',
         ranges: empty.ranges,
       });
       return previous;
@@ -304,6 +310,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       mark: '',
       odd: '',
       src: '',
+      prof: '',
       once: false,
       sort: 'desc',
       per: 15,
@@ -324,6 +331,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
   const setMark = useCallback((value: string) => writeView({ mark: parseMark(value), page: 1 }), []);
   const setOdd = useCallback((value: string) => writeView({ odd: parseTimeFlagParam(value), page: 1 }), []);
   const setSrc = useCallback((value: string) => writeView({ src: parseSourceParam(value), page: 1 }), []);
+  const setProf = useCallback((value: string) => writeView({ prof: parseProfileParam(value), page: 1 }), []);
   const setOnce = useCallback((value: boolean) => writeView({ seen: value ? 1 : null, page: 1 }), []);
   const showField = useCallback((field: QueryField, value: string) => {
     const current = parseViewState(new URLSearchParams(window.location.search));
@@ -343,6 +351,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       mark: '',
       odd: '',
       src: '',
+      prof: '',
       ranges: empty.ranges,
       sort: 'desc',
       per: 15,
@@ -360,6 +369,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       totalCount,
       dbTotal,
       stamp: summary?.stamp || '',
+      profiles: summary?.profiles ?? NO_PROFILES,
       eventTypes,
       dateRange,
       ready: !loading,
@@ -395,6 +405,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setOdd,
       src: view.src,
       setSrc,
+      prof: view.prof,
+      setProf,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,
@@ -433,6 +445,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
       setOdd,
       view.src,
       setSrc,
+      view.prof,
+      setProf,
       resetListing,
       filteredEventTypes,
       setFilteredEventTypes,

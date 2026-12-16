@@ -11,6 +11,7 @@ describe('view state', () => {
       mark: 'tag:suspect',
       odd: 'future,early',
       src: 'synced,imported',
+      prof: '0,2',
       page: 3,
       per: 50,
       types: ['Download', 'Visit'],

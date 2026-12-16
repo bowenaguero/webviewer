@@ -3,6 +3,7 @@
 import { Chip, Disclosure } from '../DetailParts';
 import RowContext, { RowNearby } from '../RowContext';
 import IocBanner from './IocBanner';
+import { ProfileLine } from '../profileMark';
 import { TimeFlagBanner } from '../../timechecks';
 import UrlLine from './UrlLine';
 import VisitSourceBanner from './VisitSourceBanner';
@@ -56,6 +57,7 @@ export default function ColumnsDetail({
   return (
     <div className="flex flex-col text-gray-100">
       <div className="empty:hidden [&>*]:mb-3 [&>*]:mt-0">
+        <ProfileLine item={item} />
         <IocBanner hit={iocHit} />
         <TimeFlagBanner flags={item.timeFlags} />
         <VisitSourceBanner item={item} />

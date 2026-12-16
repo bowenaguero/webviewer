@@ -19,6 +19,7 @@ import { COL_WIDTHS } from './config';
 import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import TypeBadge from './TypeBadge';
+import { leftEdge, useRowProfile } from './profileMark';
 import VisitSourceBadge from './VisitSourceBadge';
 import type { HistoryRow as HistoryRowData } from '@/lib/types';
 
@@ -34,6 +35,7 @@ const HistoryRow = memo(function HistoryRow({
   const { search, timeZone, filteredEventTypes } = useHistoryFilters();
   const { density } = useDensity();
   const iocHit = useIocMatch(item);
+  const profile = useRowProfile(item);
   const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   const when = formatTimestamp(item.visitTime, timeZone);
@@ -84,9 +86,9 @@ const HistoryRow = memo(function HistoryRow({
         }`}
       >
         <TableCell
-          className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums text-gray-400 ${GeistMono.className} ${
-            iocHit ? 'shadow-[inset_3px_0_0_#e879f9]' : ''
-          }`}
+          style={leftEdge(profile?.color ?? null, Boolean(iocHit))}
+          title={profile ? `Profile: ${profile.name}` : undefined}
+          className={`${COL_WIDTHS.time} px-3 ${pad} whitespace-nowrap text-xs tabular-nums text-gray-400 ${GeistMono.className}`}
         >
           {when}
         </TableCell>
