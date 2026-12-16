@@ -60,16 +60,17 @@ export function guessBrowserLabel(fileName: unknown) {
   return null;
 }
 
-export function formatFileSize(bytes: unknown) {
-  const count = Number(bytes) || 0;
-  const format = (value: number, unit: string) =>
-    `${new Intl.NumberFormat(undefined, {
-      maximumFractionDigits: value < 10 ? 1 : 0,
-    }).format(value)}\u00A0${unit}`;
+const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
-  if (count < 1024) return format(count, 'B');
-  if (count < 1024 * 1024) return format(count / 1024, 'KB');
-  return format(count / (1024 * 1024), 'MB');
+export function formatFileSize(bytes: unknown) {
+  let value = Math.max(0, Number(bytes) || 0);
+  let unit = 0;
+  while (value >= 1024 && unit < SIZE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const digits = value < 10 && unit > 0 ? 1 : 0;
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(value)}\u00A0${SIZE_UNITS[unit]}`;
 }
 
 export function stageLabel(stage: string) {

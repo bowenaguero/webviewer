@@ -29,6 +29,13 @@ describe('formatFileSize', () => {
     expect(formatFileSize(512)).toBe('512\u00A0B');
     expect(formatFileSize(1536)).toMatch(/KB$/);
     expect(formatFileSize(2 * 1024 * 1024)).toMatch(/MB$/);
+    expect(formatFileSize(10 * 1024 ** 3)).toBe('10\u00A0GB');
+    expect(formatFileSize(1.5 * 1024 ** 3)).toBe('1.5\u00A0GB');
+  });
+
+  it('treats bad input as zero', () => {
+    expect(formatFileSize(undefined)).toBe('0\u00A0B');
+    expect(formatFileSize(-5)).toBe('0\u00A0B');
   });
 });
 
