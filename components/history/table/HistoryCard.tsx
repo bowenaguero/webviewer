@@ -6,7 +6,7 @@ import HighlightedText from './HighlightedText';
 import RowDetail, { moveHistoryRow } from './RowDetail';
 import UrlLine from './detail/UrlLine';
 import TypeBadge from './TypeBadge';
-import ProfileTag from './ProfileTag';
+import { leftEdge, useRowProfile } from './profileMark';
 import VisitSourceBadge from './VisitSourceBadge';
 import type { HistoryRow as HistoryRowData } from '@/lib/types';
 import { useIocMatch } from '@/hooks/useIocs';
@@ -35,6 +35,7 @@ const HistoryCard = memo(function HistoryCard({
   const { search, timeZone, filteredEventTypes } = useHistoryFilters();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const iocHit = useIocMatch(item);
+  const profile = useRowProfile(item);
   const annotation = useAnnotation(item);
   const [open, setOpen] = useState(false);
   useDialogMotion(dialogRef);
@@ -72,6 +73,7 @@ const HistoryCard = memo(function HistoryCard({
           moveHistoryRow(event.currentTarget, -1);
         }
       }}
+      style={leftEdge(profile?.color ?? null, false)}
       className={`cursor-pointer rounded-md border bg-[#121214] p-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-200 ${
         iocHit ? 'border-fuchsia-300/45' : 'border-white/10'
       }`}
@@ -82,7 +84,6 @@ const HistoryCard = memo(function HistoryCard({
           <span className={`truncate text-xs tabular-nums text-gray-400 ${GeistMono.className}`}>{when}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <ProfileTag item={item} />
           <VisitSourceBadge item={item} />
             <TimeFlagBadge flags={item.timeFlags} />
           <NoteBadge annotation={annotation} />
