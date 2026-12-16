@@ -6,6 +6,7 @@ import Timeline from '../timeline/Timeline';
 import { TimeWarningsButton } from '../timechecks';
 import FilterBy from './FilterBy';
 import FilterChips from './FilterChips';
+import ProfileStrip from './ProfileStrip';
 import InvestigationDialogs from './InvestigationDialogs';
 import ItemsPerPage from './ItemsPerPage';
 import RangeMenu from './RangeMenu';
@@ -87,6 +88,7 @@ const ToolBar = memo(function ToolBar() {
         </div>
       </div>
       <TimeWarningsButton variant="mobile" />
+      <ProfileStrip />
       <FilterChips />
       <InvestigationDialogs />
       <Timeline />

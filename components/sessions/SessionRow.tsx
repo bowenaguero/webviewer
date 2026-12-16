@@ -8,7 +8,7 @@ import {
   savedWhen,
 } from '@/lib/saved-sessions';
 import { formatFileSize } from '@/lib/upload-summary';
-import { Download, Pencil, Trash2 } from 'lucide-react';
+import { Check, Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 export function sessionMeta(session: SavedSessionInfo) {
@@ -25,6 +25,12 @@ export function sessionMeta(session: SavedSessionInfo) {
 interface RowProps {
   session: SavedSessionInfo;
   onOpen: (session: SavedSessionInfo) => void;
+  // Ticking sessions to open together.
+  selected?: boolean;
+  onToggle?: (session: SavedSessionInfo) => void;
+  // Joins the history that is open. `inView` says this session already is.
+  onAdd?: (session: SavedSessionInfo) => void;
+  inView?: boolean;
   manage?: {
     onRename: (session: SavedSessionInfo, name: string) => void;
     onDelete: (session: SavedSessionInfo) => void;
@@ -35,7 +41,7 @@ interface RowProps {
 const iconButton =
   'size-11 text-gray-300 hover:bg-white/10 hover:text-gray-50 md:size-8';
 
-export default function SessionRow({ session, onOpen, manage }: RowProps) {
+export default function SessionRow({ session, onOpen, selected, onToggle, onAdd, inView, manage }: RowProps) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(session.name);
   const [confirming, setConfirming] = useState(false);
@@ -73,9 +79,28 @@ export default function SessionRow({ session, onOpen, manage }: RowProps) {
 
   return (
     <li className="flex items-center gap-1 pr-1">
+      {onToggle && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={Boolean(selected)}
+          aria-label={`Select ${session.name}`}
+          onClick={() => onToggle(session)}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200 md:size-9"
+        >
+          <span
+            className={`inline-flex size-4 items-center justify-center rounded-[4px] border ${
+              selected ? 'border-gray-100 bg-gray-100 text-gray-900' : 'border-gray-500'
+            }`}
+          >
+            {selected && <Check className="size-3" aria-hidden="true" />}
+          </span>
+        </button>
+      )}
       <button
         type="button"
         onClick={() => onOpen(session)}
+        id={`session-${session.id}`}
         aria-label={`Open ${session.name}`}
         className="group min-h-11 min-w-0 flex-1 rounded-sm px-3 py-2 text-left hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-200"
       >
@@ -86,6 +111,19 @@ export default function SessionRow({ session, onOpen, manage }: RowProps) {
           {savedWhen(session.savedAt)} · {sessionMeta(session)}
         </span>
       </button>
+      {onAdd && inView && <span className="shrink-0 px-2 text-xs text-gray-400">In view</span>}
+      {onAdd && !inView && (
+        <Button
+          type="button"
+          variant="outline"
+          aria-describedby={`session-${session.id}`}
+          className="h-11 shrink-0 gap-1 border-white/20 bg-transparent px-2 text-xs text-gray-100 md:h-8"
+          onClick={() => onAdd(session)}
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+          Add to view
+        </Button>
+      )}
       {manage && !confirming && (
         <>
           <Button

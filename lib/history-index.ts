@@ -144,6 +144,10 @@ function reorder<T extends NumericArray>(column: T, order: Uint32Array | null): 
   return next;
 }
 
+function profileCode(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value < 256 ? value : 0;
+}
+
 function positiveId(value: unknown) {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 0xffffffff ? value : 0;
 }
@@ -184,7 +188,7 @@ export function createIndexBuilder({ now = Date.now() }: { now?: number } = {}) 
       times.push(time);
       flags.push(rowTimeFlags(row, time, now));
       sources.push(sourceCode(row.additionalFields?.visitSource));
-      profiles.push(0);
+      profiles.push(profileCode(row.profile));
       visitIds.push(positiveId(row.visitId));
       fromVisits.push(positiveId(row.fromVisit));
       // An unset time is a marker, not a format, so it takes no part in the format check.
@@ -317,12 +321,6 @@ export function indexFromRecords(records: IndexRecord[]): HistoryIndex | null {
   }
   const { version, stamp, count, types, browsers } = meta;
   return { meta: { version, stamp, count, types, browsers }, columns: columns as IndexColumns, entries };
-}
-
-// Marks every row of an index as coming from one profile, before it is merged into another.
-export function assignProfile(index: HistoryIndex, code: number) {
-  index.columns.profile.fill(code);
-  return index;
 }
 
 // The index without one profile's rows, and the ids of the rows it dropped. Other profiles keep

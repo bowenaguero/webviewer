@@ -35,7 +35,7 @@ export interface HistoryRow {
   timeFormat?: number;
   // Set on a page of results when a timestamp check flagged the row. See time-sanity.
   timeFlags?: number;
-  // Which loaded profile the row came from (a code into the summary's profiles). Set on a page of results.
+  // Which profile the row came from (a code into the summary profiles). Stored on rows of every profile after the first, and set on every row of a page of results.
   profile?: number;
   transition?: string;
   fileName?: string;

@@ -4,21 +4,26 @@ import { useRef, useState } from 'react';
 import { useDismiss } from '@/hooks/useDismiss';
 import Link from 'next/link';
 import { Archive, FolderOpen, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useSavedSessions } from '@/hooks/useSavedSessions';
+import { tickedInOrder, useSessionSelection, useSessionsInView } from '@/hooks/useSessionSelection';
 import { requestOpenInvestigation, requestSaveInvestigation } from '@/components/history/toolbar/InvestigationDialogs';
-import { openSavedSession } from './openSaved';
+import { openSavedSession, openSavedSessions } from './openSaved';
 import SessionList from './SessionList';
 
 const RECENTS = 5;
 
 export default function SessionsMenu() {
   const sessions = useSavedSessions();
+  const { selected, toggle, clear } = useSessionSelection();
+  const inView = useSessionsInView();
   const [open, setOpen] = useState(false);
   const root = useDismiss(open, () => setOpen(false));
   const fileInput = useRef<HTMLInputElement>(null);
 
   const recents = (sessions ?? []).slice(0, RECENTS);
   const total = sessions?.length ?? 0;
+  const ticked = tickedInOrder(sessions ?? [], selected);
 
   return (
     <div ref={root} className="relative">
@@ -37,20 +42,44 @@ export default function SessionsMenu() {
           id="saved-sessions-menu"
           className="absolute right-0 top-full z-40 mt-1 w-[min(22rem,calc(100vw-1.5rem))] max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:w-auto rounded-md border border-white/15 bg-[#16161a] p-1 shadow-xl"
         >
-          <p className="px-3 pb-1 pt-2 text-xs font-medium text-gray-400">Recent sessions</p>
+          <p className="px-3 pb-1 pt-2 text-xs font-medium text-gray-400">
+            Recent sessions{recents.length > 1 ? ' · tick two or more to open together' : ''}
+          </p>
           {recents.length ? (
             <SessionList
               label="Recent sessions"
               sessions={recents}
+              selection={selected}
+              onToggle={toggle}
+              inView={inView}
+              onAdd={(session) => {
+                setOpen(false);
+                void openSavedSessions([session], true);
+              }}
               onOpen={(session) => {
                 setOpen(false);
-                openSavedSession(session);
+                void openSavedSession(session);
               }}
             />
           ) : (
             <p className="px-3 pb-3 text-sm text-gray-400">
               {sessions ? 'Nothing saved yet. Save this session to come back to it in one click.' : 'Loading…'}
             </p>
+          )}
+          {ticked.length > 1 && (
+            <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/10 p-2">
+              <span className="text-sm text-gray-300">{ticked.length} selected</span>
+              <Button
+                className="h-11 md:h-9"
+                onClick={() => {
+                  setOpen(false);
+                  clear();
+                  void openSavedSessions(ticked);
+                }}
+              >
+                Open {ticked.length} together
+              </Button>
+            </div>
           )}
           <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/10 p-1">
             <button

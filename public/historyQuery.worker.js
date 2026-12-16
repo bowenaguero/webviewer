@@ -595,6 +595,9 @@
     for (let i = 0; i < order.length; i += 1) next[i] = column[order[i]];
     return next;
   }
+  function profileCode(value) {
+    return typeof value === "number" && Number.isInteger(value) && value > 0 && value < 256 ? value : 0;
+  }
   function positiveId(value) {
     return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 4294967295 ? value : 0;
   }
@@ -632,7 +635,7 @@
         times.push(time);
         flags.push(rowTimeFlags(row, time, now));
         sources.push(sourceCode(row.additionalFields?.visitSource));
-        profiles.push(0);
+        profiles.push(profileCode(row.profile));
         visitIds.push(positiveId(row.visitId));
         fromVisits.push(positiveId(row.fromVisit));
         formats.push(row.timeFormat && row.timeFormat < 5 ? row.timeFormat : 0);

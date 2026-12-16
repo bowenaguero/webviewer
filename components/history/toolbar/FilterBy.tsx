@@ -17,8 +17,6 @@ import NotesFilter from './NotesFilter';
 import SeenOnceSwitch from './SeenOnceSwitch';
 import { TimeChecksFilter } from '../timechecks';
 import VisitSourceFilter, { hasOtherSources } from './VisitSourceFilter';
-import { liveProfiles } from '@/lib/profiles';
-import ProfileFilter from './ProfileFilter';
 import { useVisitSources } from '@/hooks/useVisitSources';
 
 const SHEET_ID = 'mobile-filters';
@@ -45,16 +43,6 @@ function VisitSourceSection() {
   );
 }
 
-function ProfileSection() {
-  const { profiles } = useHistoryData();
-  if (liveProfiles(profiles).length < 2) return null;
-  return (
-    <Section title="Profiles">
-      <ProfileFilter />
-    </Section>
-  );
-}
-
 function FilterBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
@@ -65,9 +53,9 @@ function FilterBadge({ count }: { count: number }) {
 }
 
 function useActiveFilterCount() {
-  const { filteredEventTypes, seen, mark, odd, src, prof } = useHistoryFilters();
+  const { filteredEventTypes, seen, mark, odd, src } = useHistoryFilters();
   return (
-    (filteredEventTypes.value || []).length + (seen != null ? 1 : 0) + (mark ? 1 : 0) + (odd ? 1 : 0) + (src ? 1 : 0) + (prof ? 1 : 0)
+    (filteredEventTypes.value || []).length + (seen != null ? 1 : 0) + (mark ? 1 : 0) + (odd ? 1 : 0) + (src ? 1 : 0)
   );
 }
 
@@ -244,7 +232,6 @@ function FilterSections({
       <Section title="Notes">
         <NotesFilter size={size} />
       </Section>
-      <ProfileSection />
       <VisitSourceSection />
       <Section title="Timestamp warnings">
         <TimeChecksFilter />

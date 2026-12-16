@@ -18,7 +18,9 @@ import {
   storageRoom,
 } from '@/lib/saved-sessions';
 import { formatFileSize } from '@/lib/upload-summary';
-import { openSavedSession } from './openSaved';
+import { tickedInOrder, useSessionSelection } from '@/hooks/useSessionSelection';
+import { compactCount } from '@/lib/saved-sessions';
+import { openSavedSession, openSavedSessions } from './openSaved';
 import SessionList from './SessionList';
 
 function StorageMeter({ used }: { used: number }) {
@@ -46,12 +48,14 @@ function StorageMeter({ used }: { used: number }) {
 
 export default function SessionsPage() {
   const sessions = useSavedSessions();
+  const { selected, toggle, clear } = useSessionSelection();
   const [query, setQuery] = useState('');
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return (sessions ?? []).filter((session) => !needle || session.name.toLowerCase().includes(needle));
   }, [sessions, query]);
   const comparable = (sessions ?? []).filter((session) => session.rows > 0).length;
+  const ticked = tickedInOrder(sessions ?? [], selected);
   const used = (sessions ?? []).reduce((sum, session) => sum + session.bytes, 0);
 
   const manage = {
@@ -117,7 +121,49 @@ export default function SessionsPage() {
         <p className="text-sm text-gray-400">No session matches “{query}”.</p>
       ) : (
         <div className="rounded-lg border border-white/10 bg-[#121214]">
-          <SessionList label="Saved sessions" sessions={shown} onOpen={openSavedSession} manage={manage} />
+          {sessions.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2 text-sm">
+              {ticked.length ? (
+                <>
+                  <span className="font-medium text-gray-50">{ticked.length} selected</span>
+                  <span className="text-gray-400">· {compactCount(ticked.reduce((sum, item) => sum + item.rows, 0))} events</span>
+                  <span className="flex-1" />
+                  <Button variant="ghost" className="h-11 text-gray-300 md:h-9" onClick={clear}>
+                    Clear
+                  </Button>
+                  {ticked.length === 2 && ticked.every((item) => item.rows > 0) && (
+                    <Button asChild variant="outline" className="h-11 border-white/20 bg-transparent text-gray-100 md:h-9">
+                      <Link href={`/compare?a=${ticked[0].id}&b=${ticked[1].id}`}>
+                        <GitCompare className="size-4" aria-hidden="true" />
+                        Compare
+                      </Link>
+                    </Button>
+                  )}
+                  {ticked.length > 1 && (
+                    <Button
+                      className="h-11 md:h-9"
+                      onClick={() => {
+                        clear();
+                        void openSavedSessions(ticked);
+                      }}
+                    >
+                      Open together
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <span className="text-gray-400">Tick two or more sessions to open them together, each as its own profile.</span>
+              )}
+            </div>
+          )}
+          <SessionList
+            label="Saved sessions"
+            sessions={shown}
+            onOpen={openSavedSession}
+            manage={manage}
+            selection={selected}
+            onToggle={toggle}
+          />
         </div>
       )}
       <InvestigationDialogs />
