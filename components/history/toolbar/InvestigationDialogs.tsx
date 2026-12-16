@@ -14,7 +14,8 @@ import {
   fileKind,
   openLightInvestigation,
   peekSession,
-  restoreSession,
+  restoreSessions,
+  type SessionSource,
   saveToBrowser,
   saveToFile,
 } from '@/lib/investigation-io';
@@ -35,14 +36,25 @@ import db from '@/lib/db';
 export const SAVE_EVENT = 'backtrack:save-investigation';
 export const OPEN_EVENT = 'backtrack:open-investigation';
 
-let pendingFile: Blob | null = null;
+interface OpenJob {
+  sources: SessionSource[];
+  // Join the history that is open instead of replacing it.
+  add: boolean;
+}
+
+let pendingJob: OpenJob | null = null;
 
 export function requestSaveInvestigation() {
   window.dispatchEvent(new Event(SAVE_EVENT));
 }
 
-export function requestOpenInvestigation(file: Blob) {
-  pendingFile = file;
+export function requestOpenInvestigation(file: Blob, name = '', id?: string) {
+  return requestOpenSessions([{ blob: file, name, id }]);
+}
+
+// Several saved sessions as one history (each its own profile), or added to the one open now.
+export function requestOpenSessions(sources: SessionSource[], add = false) {
+  pendingJob = { sources, add };
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
 
@@ -202,12 +214,12 @@ function SaveDialog() {
 
 function OpenDialog() {
   const ref = useRef<HTMLDialogElement>(null);
-  const [file, setFile] = useState<Blob | null>(null);
+  const [job, setJob] = useState<OpenJob | null>(null);
   const [peek, setPeek] = useState<SessionPeek | null>(null);
   const [rows, setRows] = useState({ done: 0, total: 0 });
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
-  const autoOpen = useRef<Blob | null>(null);
+  const autoOpen = useRef<OpenJob | null>(null);
   useDialogMotion(ref);
 
   const finish = useCallback(
@@ -233,22 +245,28 @@ function OpenDialog() {
 
   useEffect(() => {
     const onOpen = async () => {
-      const next = pendingFile;
-      pendingFile = null;
+      const next = pendingJob;
+      pendingJob = null;
       if (!next) return;
       setError('');
       setPeek(null);
       try {
-        if ((await fileKind(next)) === 'light') {
-          finish(await openLightInvestigation(next));
+        const [only] = next.sources;
+        if (next.sources.length === 1 && !next.add && (await fileKind(only.blob)) === 'light') {
+          finish(await openLightInvestigation(only.blob));
           return;
         }
-        const found = await peekSession(next);
+        const found = { rows: 0, notes: 0, fileName: null as string | null };
+        for (const source of next.sources) {
+          const one = await peekSession(source.blob);
+          found.rows += one.rows;
+          found.notes += one.notes;
+        }
         const loaded = (await db.summary.get('current'))?.total ?? 0;
-        // Nothing loaded, or nothing in the session to replace it with: skip the question.
-        if (!loaded || !found.rows) autoOpen.current = next;
+        // Adding keeps what is open, and an empty page or an empty session has nothing to ask about.
+        if (next.add || !loaded || !found.rows) autoOpen.current = next;
         setPeek(found);
-        setFile(next);
+        setJob(next);
         ref.current?.showModal();
       } catch (caught) {
         console.error(caught);
@@ -262,20 +280,23 @@ function OpenDialog() {
   const close = () => closeDialog(ref.current);
 
   const replace = useCallback(async () => {
-    if (!file) return;
+    if (!job) return;
     setWorking(true);
     setError('');
-    const result = await restoreSession(file, (done, total) => setRows({ done, total }));
+    const result = await restoreSessions(job.sources, {
+      add: job.add,
+      onProgress: (done, total) => setRows({ done, total }),
+    });
     setWorking(false);
     if (finish(result)) closeDialog(ref.current);
-  }, [file, finish]);
+  }, [job, finish]);
 
   useEffect(() => {
-    if (file && autoOpen.current === file) {
+    if (job && autoOpen.current === job) {
       autoOpen.current = null;
       replace();
     }
-  }, [file, replace]);
+  }, [job, replace]);
 
   const confirmNeeded = !working;
   return (
@@ -288,12 +309,12 @@ function OpenDialog() {
     >
       <CloseButton label="Close open session" onClick={close} disabled={working} className="absolute right-3 top-3" />
       <h2 id="open-title" className="pr-12 text-base font-medium text-balance">
-        {working && !confirmNeeded ? 'Opening the session' : 'Open this session?'}
+        {working && !confirmNeeded ? 'Opening the session' : job && job.sources.length > 1 ? 'Open these sessions together?' : 'Open this session?'}
       </h2>
       {peek && confirmNeeded && (
         <p className="mt-2 text-sm text-gray-400">
-          This session holds {plural(peek.rows, 'event', 'events')} and {plural(peek.notes, 'note', 'notes')}.
-          Opening it replaces the history loaded now.
+          {job && job.sources.length > 1 ? 'These sessions hold' : 'This session holds'} {plural(peek.rows, 'event', 'events')} and {plural(peek.notes, 'note', 'notes')}.
+          Opening {job && job.sources.length > 1 ? 'them' : 'it'} replaces the history loaded now.
         </p>
       )}
       {working && (

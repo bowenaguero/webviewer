@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assignProfile,
   createIndexBuilder,
   indexFromRecords,
   indexRecords,
@@ -12,11 +11,11 @@ import { liveProfiles, parseProfileParam, profileMask, profileName, withCounts }
 import { parseViewState, serializeViewState } from './view-state';
 import type { LooseRow } from './types';
 
-function build(rows: LooseRow[], firstId: number, profile?: number) {
+// Rows carry their profile, as saved rows do; the index reads it from there.
+function build(rows: LooseRow[], firstId: number, profile = 0) {
   const builder = createIndexBuilder();
-  rows.forEach((row, at) => builder.add(row, firstId + at));
-  const index = builder.finish('s');
-  return profile == null ? index : assignProfile(index, profile);
+  rows.forEach((row, at) => builder.add({ ...row, profile }, firstId + at));
+  return builder.finish('s');
 }
 
 const rowsA: LooseRow[] = [

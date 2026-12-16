@@ -8,15 +8,14 @@ import TrackProgress from '@/components/fileupload/TrackProgress';
 import { GettingStartedLink } from '@/components/guide';
 import SampleMenu, { type SampleChoice } from '@/components/fileupload/SampleMenu';
 import ProfileChooser from '@/components/fileupload/ProfileChooser';
-import { liveProfiles } from '@/lib/profiles';
-import type { ImportItem } from '@/hooks/useHistoryWorker';
 import InvestigationDialogs from '@/components/history/toolbar/InvestigationDialogs';
 import { Button } from '@/components/ui/button';
 import useHasStoredHistory from '@/hooks/useHasStoredHistory';
 import { useHistoryWorker } from '@/hooks/useHistoryWorker';
 import db from '@/lib/db';
 import { isJsonHeader, isSqliteHeader } from '@/lib/sqlite';
-import { describeOpened, openLightInvestigation, restoreSession } from '@/lib/investigation-io';
+import { describeOpened, openLightInvestigation, restoreSessions } from '@/lib/investigation-io';
+import { liveProfiles } from '@/lib/profiles';
 import { looksLikeInvestigation } from '@/lib/investigation';
 import { isGzipHeader } from '@/lib/session-file';
 import { pickQuip } from '@/lib/start-over-quips';
@@ -41,7 +40,7 @@ import {
   describeProfile,
 } from '@/lib/profile';
 import { useDropzone } from 'react-dropzone';
-import { ArrowRight, FilePlus2, FileWarning, FolderOpen, FolderSearch, Upload, UserRoundPlus } from 'lucide-react';
+import { ArrowRight, FilePlus2, FileWarning, FolderOpen, FolderSearch, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RecentSessions } from '@/components/sessions';
@@ -102,7 +101,6 @@ const FileUpload = memo(function FileUpload() {
   const {
     parseHistory,
     parseProfile,
-    parseImports,
     progress,
     error,
     summary,
@@ -122,14 +120,6 @@ const FileUpload = memo(function FileUpload() {
   const droppedFolder = useRef(false);
   const [choices, setChoices] = useState<DetectedProfile[] | null>(null);
   const addingRef = useRef(false);
-  // True while the next import is another profile joining the open ones, not a replacement.
-  const profileModeRef = useRef(false);
-  const addProfileInputRef = useRef<HTMLInputElement>(null);
-  const takeProfileMode = () => {
-    const mode = profileModeRef.current;
-    profileModeRef.current = false;
-    return mode;
-  };
   const [fileMeta, setFileMeta] = useState<{ name: string; size: number; browser: string | null } | null>(null);
   const [localError, setLocalError] = useState<{ title: string; detail: string } | null>(null);
   const [restore, setRestore] = useState<{ name: string; percent: number } | null>(null);
@@ -137,6 +127,7 @@ const FileUpload = memo(function FileUpload() {
   const [noticeFading, setNoticeFading] = useState(false);
   const lastQuip = useRef<string>(undefined);
   const fromRecents = useRef(false);
+  const recentId = useRef<string | undefined>(undefined);
 
   const restoring = restore !== null;
   const parsing = isProcessing || restoring;
@@ -175,9 +166,10 @@ const FileUpload = memo(function FileUpload() {
     const fileName = file.name ?? 'Saved session';
     if (session) setRestore({ name: fileName, percent: 2 });
     const result = session
-      ? await restoreSession(file, (rows, total) =>
-          setRestore({ name: fileName, percent: Math.min(98, 2 + (rows / Math.max(total, 1)) * 96) }),
-        )
+      ? await restoreSessions([{ blob: file, name: fromRecents.current ? fileName : '', id: recentId.current }], {
+          onProgress: (rows, total) =>
+            setRestore({ name: fileName, percent: Math.min(98, 2 + (rows / Math.max(total, 1)) * 96) }),
+        })
       : await openLightInvestigation(file);
     setRestore(null);
     if (!result.ok) {
@@ -206,6 +198,7 @@ const FileUpload = memo(function FileUpload() {
       setNotice('');
       setLocalError(null);
       fromRecents.current = true;
+      recentId.current = session.id;
       await openSaved(Object.assign(blob, { name: session.name }), true);
     },
     [openSaved],
@@ -216,7 +209,6 @@ const FileUpload = memo(function FileUpload() {
       setNotice('');
       setLocalError(null);
       addingRef.current = Boolean(options?.append);
-      const profile = takeProfileMode();
       setFileMeta({
         name: file.name,
         size: file.size,
@@ -235,7 +227,7 @@ const FileUpload = memo(function FileUpload() {
         });
         return;
       }
-      await parseHistory(file, { ...options, profile });
+      await parseHistory(file, options);
     },
     [parseHistory, openSaved],
   );
@@ -246,13 +238,12 @@ const FileUpload = memo(function FileUpload() {
       setNotice('');
       setLocalError(null);
       addingRef.current = false;
-      const add = takeProfileMode();
       setFileMeta({
         name: profileLabel(profile),
         size: profile.sources.reduce((sum, source) => sum + source.file.size, 0),
         browser: describeProfile(profile).family,
       });
-      await parseProfile(profile, { profile: add });
+      await parseProfile(profile);
     },
     [parseProfile],
   );
@@ -277,72 +268,23 @@ const FileUpload = memo(function FileUpload() {
     [loadProfile],
   );
 
-  // Several profiles dropped or picked together are opened side by side, each as its own profile.
-  const startImports = useCallback(
-    async (items: ImportItem[]) => {
-      setChoices(null);
-      setNotice('');
-      setLocalError(null);
-      addingRef.current = false;
-      const add = takeProfileMode();
-      setFileMeta({
-        name: `${items.length} profiles`,
-        size: items.reduce(
-          (sum, item) => sum + ('sources' in item ? item.sources.reduce((inner, source) => inner + source.file.size, 0) : item.size),
-          0,
-        ),
-        browser: null,
-      });
-      await parseImports(items, { profile: add });
-    },
-    [parseImports],
-  );
-
   const readPicked = useCallback(
     async (files: File[]) => {
       setNotice('Looking for browser files…');
       try {
         const entries: ProfileEntry[] = [];
-        const renamed: File[] = [];
-        const seen = new Map<string, number>();
         for (const file of files) {
           const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-          if (isZipHeader(header)) {
-            entries.push(...(await entriesFromZip(file)));
-            continue;
-          }
-          const [entry] = entriesFromFiles([file]);
-          if (!entry) {
-            if (isSqliteHeader(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) renamed.push(file);
-            continue;
-          }
-          // Two files with the same name (two History files) belong to two different profiles.
-          const count = seen.get(entry.path) ?? 0;
-          seen.set(entry.path, count + 1);
-          entries.push(count && !entry.path.includes('/') ? { ...entry, path: `Selected files ${count + 1}/${entry.path}` } : entry);
+          if (isZipHeader(header)) entries.push(...(await entriesFromZip(file)));
+          else entries.push(...entriesFromFiles([file]));
         }
-        const items: ImportItem[] = [...detectProfiles(entries), ...renamed];
-        if (items.length === 0) {
-          setNotice('');
-          profileModeRef.current = false;
-          setLocalError({
-            title: 'No browser profile found',
-            detail:
-              'Choose the profile folder itself (Default, Profile 1, or the Firefox profile) or a zip of it. Backtrack looks for History, places.sqlite, Cookies, Bookmarks and similar files.',
-          });
-          return;
-        }
-        setNotice('');
-        if (items.length > 1) await startImports(items);
-        else if ('sources' in items[0]) await loadProfile(items[0]);
-        else await readFile(items[0]);
+        await readProfile(entries);
       } catch {
         setNotice('');
-        profileModeRef.current = false;
         setLocalError({ title: 'That zip could not be read', detail: 'Choose a zip of the profile folder, or the folder itself.' });
       }
     },
-    [loadProfile, readFile, startImports],
+    [readProfile],
   );
 
   const onDrop = useCallback(
@@ -388,7 +330,7 @@ const FileUpload = memo(function FileUpload() {
     return [];
   }, []);
 
-  const pickFolder = useCallback(async (add: boolean) => {
+  const chooseFolder = useCallback(async () => {
     setNotice('');
     setLocalError(null);
     let entries: ProfileEntry[];
@@ -408,21 +350,9 @@ const FileUpload = memo(function FileUpload() {
       });
       return;
     }
-    profileModeRef.current = add;
     await readProfile(entries);
   }, [readProfile]);
-  const chooseFolder = useCallback(() => pickFolder(false), [pickFolder]);
 
-
-  const onAddProfiles = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = '';
-    if (!files.length) return;
-    profileModeRef.current = true;
-    await readPicked(files);
-  };
-
-  const addProfileFolder = () => void pickFolder(true);
 
   const onAddFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const [file] = event.target.files ?? [];
@@ -501,6 +431,7 @@ const FileUpload = memo(function FileUpload() {
     ? displaySummary?.browser || fileMeta?.browser || 'Browser history'
     : fileMeta?.browser;
 
+  // An extra file (Login Data, Cookies…) cannot say which profile it belongs to.
   const manyProfiles = liveProfiles(displaySummary?.profiles).length > 1;
   const saving = status === 'saving';
   const showSaved = status === 'saved';
@@ -633,22 +564,6 @@ const FileUpload = memo(function FileUpload() {
                   Add another file
                 </Button>
               )}
-              <Button
-                variant="outline"
-                onClick={() => addProfileInputRef.current?.click()}
-                className="h-11 border-white/20 bg-transparent text-gray-100 hover:bg-white/[0.06] sm:h-9 sm:border-transparent! sm:bg-transparent! sm:text-xs sm:text-gray-400 sm:shadow-none sm:hover:text-gray-100"
-              >
-                <UserRoundPlus className="size-4" aria-hidden="true" />
-                Add another profile
-              </Button>
-              <Button
-                variant="outline"
-                onClick={addProfileFolder}
-                className="hidden h-9 border-transparent bg-transparent text-xs text-gray-400 shadow-none hover:bg-white/[0.06] hover:text-gray-100 sm:inline-flex [@media(pointer:coarse)]:hidden"
-              >
-                <FolderSearch className="size-4" aria-hidden="true" />
-                Add profile folder
-              </Button>
               <WipeDataButton onWiped={handleWiped} className="h-11 justify-center sm:h-9 sm:text-xs" />
             </div>
             {succeeded ? (
@@ -667,16 +582,6 @@ const FileUpload = memo(function FileUpload() {
               </Button>
             )}
           </div>
-        )}
-        {showSaved && (
-          <input
-            ref={addProfileInputRef}
-            type="file"
-            multiple
-            hidden
-            aria-label="Add another browser profile"
-            onChange={onAddProfiles}
-          />
         )}
         {showSaved && (
           <input
@@ -701,15 +606,7 @@ const FileUpload = memo(function FileUpload() {
       )}
 
       {choices && !parsing && (
-        <ProfileChooser
-          profiles={choices}
-          onChoose={loadProfile}
-          onChooseAll={() => void startImports(choices)}
-          onCancel={() => {
-            profileModeRef.current = false;
-            setChoices(null);
-          }}
-        />
+        <ProfileChooser profiles={choices} onChoose={loadProfile} onCancel={() => setChoices(null)} />
       )}
 
       <InvestigationDialogs />

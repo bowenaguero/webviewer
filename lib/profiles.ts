@@ -23,6 +23,8 @@ export interface ProfileMeta {
   browser?: string | null;
   fileName?: string | null;
   total: number;
+  // The saved session this profile was opened from, so the Sessions menu can tell what is in view.
+  sessionId?: string;
   // A removed profile keeps its code, so the codes stored on rows stay valid.
   removed?: boolean;
 }
@@ -46,9 +48,34 @@ export function profileName({
   const account = info?.accounts?.[0];
   const where = info?.profileName || info?.folder?.split(/[/\\]/).filter(Boolean).pop() || fileName || '';
   const base = [browser, account || where].filter(Boolean).join(' · ') || `Profile ${taken.length + 1}`;
+  return uniqueName(base, taken);
+}
+
+// "Dev box", then "Dev box (2)", so two profiles never share a name.
+export function uniqueName(base: string, taken: readonly string[]) {
   let name = base;
   for (let n = 2; taken.includes(name); n += 1) name = `${base} (${n})`;
   return name;
+}
+
+// The profiles of what is loaded. A history opened from one file has no list yet, so its one
+// profile is named from what the file says.
+export function profilesOf(summary?: {
+  profiles?: ProfileMeta[];
+  profile?: ProfileInfo;
+  browser?: string | null;
+  fileName?: string | null;
+  total?: number;
+} | null): ProfileMeta[] {
+  if (summary?.profiles?.length) return summary.profiles;
+  return [
+    {
+      name: profileName({ info: summary?.profile, browser: summary?.browser, fileName: summary?.fileName }),
+      browser: summary?.browser,
+      fileName: summary?.fileName,
+      total: summary?.total ?? 0,
+    },
+  ];
 }
 
 export function parseProfileParam(raw?: string | null) {
