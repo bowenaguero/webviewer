@@ -220,6 +220,13 @@ const FileUpload = memo(function FileUpload() {
         await openSaved(file, isGzipHeader(header));
         return;
       }
+      if (file.size === 0) {
+        setLocalError({
+          title: 'This file is empty',
+          detail: 'Choose a History, places.sqlite, or History.db file.',
+        });
+        return;
+      }
       if (!isSqliteHeader(header) && !isJsonHeader(header)) {
         setLocalError({
           title: 'This file is not a SQLite database',

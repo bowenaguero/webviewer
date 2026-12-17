@@ -46,8 +46,8 @@ const ToolBar = memo(function ToolBar() {
   return (
     <div className="mt-3 flex flex-col gap-2 md:mt-6 md:gap-3">
       <div className="sticky top-0 z-30 -mx-3 flex flex-col gap-2 bg-gray-900 px-3 py-2 md:static md:mx-0 md:bg-transparent md:p-0">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-40 flex-1">
             <SearchBar />
           </div>
           <RangeMenu />

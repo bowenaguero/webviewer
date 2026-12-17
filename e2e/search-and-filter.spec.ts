@@ -18,6 +18,13 @@ test.describe('Search Functionality', () => {
     await waitForTableLoad(page);
   });
 
+  test('opens the last page when the link names a page past the end', async ({ page }) => {
+    await page.goto('/viewer?q=github&page=9');
+    await waitForTableLoad(page);
+    await expect(page).not.toHaveURL(/page=/);
+    await expect(page.locator('table tbody tr[data-history-row]').first()).toBeVisible();
+  });
+
   test('returns to the first page when the search changes', async ({ page }) => {
     const pageTwo = page.getByRole('button', { name: 'Page 2' });
     await pageTwo.click();
