@@ -45,7 +45,7 @@ const RangeSliderFilter = memo(function RangeSliderFilter({
             onChange={(e) => handleInputChange(0, e.target.value)}
             className="w-12 px-1 py-0.5 text-right text-gray-300 bg-gray-800 border border-gray-700 rounded text-xs focus:outline-none focus:border-blue-500"
           />
-          <span className="text-gray-600">–</span>
+          <span className="text-gray-400">–</span>
           <input
             type="number"
             value={value[1]}
