@@ -126,7 +126,7 @@ const OverviewButton = memo(function OverviewButton({ variant = 'toolbar' }: { v
           className={menuTriggerClass}
         >
           <LayoutDashboard className="size-4" aria-hidden="true" />
-          <span className="max-sm:sr-only">Overview</span>
+          <span>Overview</span>
         </button>
       ) : (
         <button

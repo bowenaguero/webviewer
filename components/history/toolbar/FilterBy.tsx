@@ -106,7 +106,7 @@ const FilterBy = memo(function FilterBy({ variant = 'desktop' }: { variant?: 'de
         }}
       >
         <SlidersHorizontal className="size-4" aria-hidden="true" />
-        <span className="max-sm:sr-only">Filters</span>
+        <span>Filters</span>
         <FilterBadge count={activeCount} />
       </button>
     );

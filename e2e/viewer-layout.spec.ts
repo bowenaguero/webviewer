@@ -78,10 +78,15 @@ test.describe('Viewer layout and accessibility', () => {
       }
     });
 
-    test('keeps the result count and filters on one row', async ({ page }) => {
-      const status = await page.getByRole('status').first().boundingBox();
-      const filters = await page.getByRole('button', { name: 'Filters' }).boundingBox();
-      expect(Math.abs(status!.y + status!.height / 2 - (filters!.y + filters!.height / 2))).toBeLessThan(12);
+    test('labels the toolbar actions under the result count', async ({ page }) => {
+      const row = await page.locator('[data-results-row]').boundingBox();
+      for (const name of ['Overview', 'Sessions', 'Filters']) {
+        const button = page.getByRole('button', { name, exact: true });
+        await expect(button).toContainText(name);
+        const box = await button.boundingBox();
+        expect(box!.y).toBeGreaterThanOrEqual(row!.y);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+      }
     });
 
     test('shows the whole search hint', async ({ page }) => {

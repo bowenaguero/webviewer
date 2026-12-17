@@ -152,7 +152,7 @@ export default function SessionsPage() {
                   )}
                 </>
               ) : (
-                <span className="text-gray-400">Tick two or more sessions to open them together, each as its own profile.</span>
+                <span className="text-gray-400">Select a session to open it. Tick two or more to open them together, each as its own profile.</span>
               )}
             </div>
           )}
