@@ -44,6 +44,16 @@ test.describe('Homepage', () => {
     await expect(page.getByText('This file is not a SQLite database')).toBeVisible();
   });
 
+  test('says an empty file is empty', async ({ page }) => {
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'History',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.alloc(0),
+    });
+    await expect(page.getByText('This file is empty')).toBeVisible();
+    await expect(page.getByText('This file is not a SQLite database')).toHaveCount(0);
+  });
+
   test.describe('getting started page', () => {
     test('opens from the start page and goes back home', async ({ page }) => {
       await page.getByRole('main').getByRole('link', { name: 'Getting started' }).click();

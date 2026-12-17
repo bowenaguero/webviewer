@@ -175,6 +175,11 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     queryHistory<PageResult>(criteriaFromLocation('page'))
       .then((result) => {
         if (cancelled) return;
+        const lastPage = Math.max(1, Math.ceil((result.total || 0) / view.per));
+        if (view.page > lastPage) {
+          writeView({ page: lastPage });
+          return;
+        }
         setCurrentItems(result.rows || []);
         setTotalCount(result.total || 0);
         setDbTotal(result.dbTotal || 0);
@@ -201,7 +206,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [locationSearch, timeZone, iocVersion, markVersion]);
+  }, [locationSearch, timeZone, iocVersion, markVersion, view.page, view.per]);
 
   const dateRange = useMemo(() => {
     if (summary?.earliest == null || summary?.latest == null) {
