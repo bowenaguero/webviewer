@@ -76,7 +76,7 @@ const ToolBar = memo(function ToolBar() {
             )}
             <ItemsPerPage />
           </div>
-          <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:justify-between">
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 max-sm:w-full max-sm:justify-between">
             <TimeWarningsButton variant="toolbar" />
             <OverviewButton />
             <IocMenu />
