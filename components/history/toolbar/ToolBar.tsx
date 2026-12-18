@@ -76,7 +76,7 @@ const ToolBar = memo(function ToolBar() {
             )}
             <ItemsPerPage />
           </div>
-          <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:justify-between">
+          <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:flex-wrap max-sm:justify-between">
             <TimeWarningsButton variant="toolbar" />
             <OverviewButton />
             <IocMenu />
@@ -121,7 +121,7 @@ function MoreMenu() {
   );
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative max-sm:ml-auto">
       <button
         type="button"
         aria-label="More actions"

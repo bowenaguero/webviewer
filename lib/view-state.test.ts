@@ -70,4 +70,13 @@ describe('view state', () => {
     expect(parseViewState(new URLSearchParams('from=2026-01-10&span=7d'))).toMatchObject({ span: '7d' });
     expect(parseViewState(new URLSearchParams(''))).toMatchObject({ span: null });
   });
+
+  it('ignores dates that are not real days and puts a reversed range in order', () => {
+    expect(parseViewState(new URLSearchParams('from=garbage'))).toMatchObject({ from: null, to: null, span: null });
+    expect(parseViewState(new URLSearchParams('from=2026-02-31&to=2026-01-12'))).toMatchObject({ from: null, to: '2026-01-12' });
+    expect(parseViewState(new URLSearchParams('from=2026-01-15&to=2026-01-10'))).toMatchObject({
+      from: '2026-01-10',
+      to: '2026-01-15',
+    });
+  });
 });
