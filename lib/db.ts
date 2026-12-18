@@ -6,6 +6,7 @@ import type { SavedSession } from './saved-sessions';
 import type { IocRecord } from './ioc/store';
 import type { SummaryRecord } from './upload-summary';
 import type { HistoryRow } from './types';
+import type { ExtensionInfo } from './extension-lookup';
 
 type HistoryDatabase = Dexie & {
   history: Table<HistoryRow & { id?: number }, number>;
@@ -14,6 +15,7 @@ type HistoryDatabase = Dexie & {
   index: Table<IndexRecord, string>;
   annotations: Table<Annotation, string>;
   sessions: Table<SavedSession, string>;
+  extensions: Table<ExtensionInfo, string>;
 };
 
 const indexedDb = new Dexie('browserHistory') as HistoryDatabase;
@@ -98,6 +100,18 @@ indexedDb.version(10).stores({
   index: 'id',
   annotations: 'key',
   sessions: 'id, savedAt',
+});
+
+// Version 11 remembers extension names looked up online, so an ID is asked about once per
+// browser. Start over leaves it alone: it holds store data, not the user's history.
+indexedDb.version(11).stores({
+  history: '++id, url, visitTime, visitId',
+  summary: 'id',
+  iocs: 'id',
+  index: 'id',
+  annotations: 'key',
+  sessions: 'id, savedAt',
+  extensions: 'id',
 });
 
 if (typeof indexedDB !== 'undefined') {

@@ -7,6 +7,7 @@ import { ProfileLine } from '../profileMark';
 import { TimeFlagBanner } from '../../timechecks';
 import UrlLine from './UrlLine';
 import VisitSourceBanner from './VisitSourceBanner';
+import ExtensionLookup from './ExtensionLookup';
 import NotesDrawer from './NotesDrawer';
 import { RowActions } from './RowActions';
 import type { DetailFact } from './model';
@@ -61,6 +62,7 @@ export default function ColumnsDetail({
         <IocBanner hit={iocHit} />
         <TimeFlagBanner flags={item.timeFlags} />
         <VisitSourceBanner item={item} />
+        <ExtensionLookup item={item} />
       </div>
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
         <div className="hidden min-w-0 flex-1 md:block">
