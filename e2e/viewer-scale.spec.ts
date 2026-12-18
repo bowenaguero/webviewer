@@ -83,7 +83,7 @@ test.describe('Viewer scale', () => {
       );
     });
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Getting started' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Getting started' })).toBeVisible();
     await page.waitForFunction(async () => {
       const databases = await indexedDB.databases();
       return databases.some((entry) => entry.name === 'browserHistory' && entry.version! >= 5);

@@ -21,7 +21,7 @@ test.describe('Control names', () => {
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
     await expectNamedIconButtons(page);
 
-    await page.getByRole('banner').getByRole('button', { name: 'Getting started' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Getting started' }).click();
     await expectNamedIconButtons(page);
   });
 });

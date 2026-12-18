@@ -94,9 +94,10 @@ test.describe('IOC matching', () => {
     await expect(dialog.getByText('That domain and its subdomains.')).toBeVisible();
     await page.getByRole('button', { name: 'Close IOC matching' }).click();
 
-    await page.getByRole('banner').getByRole('button', { name: 'Getting started' }).click();
-    await expect(page.getByRole('heading', { name: 'Match against a threat list' })).toBeVisible();
-    await page.getByRole('button', { name: 'Close getting started' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Getting started' }).click();
+    await expect(page).toHaveURL(/\/getting-started$/);
+    await expect(page.getByRole('heading', { name: 'Match IOCs' })).toBeVisible();
+    await page.goBack();
 
     await loadList(page, 'nothing-here.example');
     await page.getByRole('switch', { name: 'Show matching rows only' }).click();

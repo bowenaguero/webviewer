@@ -48,6 +48,18 @@ function numberOrNull(value: unknown) {
   return Number.isFinite(number) ? number : null;
 }
 
+function parseDay(value: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value ? null : value;
+}
+
+function parseDays(params: URLSearchParams) {
+  const first = parseDay(params.get('from'));
+  const second = parseDay(params.get('to'));
+  return first && second && first > second ? { from: second, to: first } : { from: first, to: second };
+}
+
 function parseRanges(raw?: string | null) {
   const ranges = emptyRanges();
   if (!raw) return ranges;
@@ -68,8 +80,7 @@ export function parseViewState(params: URLSearchParams): ViewState {
   const per = Number(params.get('per'));
   const page = Number(params.get('page'));
   const sort = params.get('sort');
-  const from = params.get('from') || null;
-  const to = params.get('to') || null;
+  const { from, to } = parseDays(params);
   const span = params.get('span') as string;
   return {
     q: params.get('q') || '',
