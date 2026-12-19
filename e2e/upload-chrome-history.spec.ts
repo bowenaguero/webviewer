@@ -38,7 +38,6 @@ test.describe('Chrome History Upload', () => {
     await expect(page.getByText('Drop a history file or profile folder')).toBeVisible();
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'GitHub' })).toBeVisible();
-    await expect(footer.getByRole('link', { name: 'Coffee' })).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toHaveCount(0);
     await expect(page.getByRole('main').getByRole('link', { name: 'Getting started' })).toBeVisible();
     await expect(page.getByRole('banner').getByRole('link', { name: 'Getting started' })).toHaveCount(0);

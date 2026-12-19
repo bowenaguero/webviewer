@@ -39,14 +39,6 @@ export default function Home() {
           >
             GitHub
           </a>
-          <a
-            href="https://buymeacoffee.com/bowenaguero"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-11 items-center rounded-sm px-3 text-gray-200 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
-          >
-            Coffee
-          </a>
         </div>
       </footer>
     </div>

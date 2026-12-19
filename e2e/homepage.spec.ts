@@ -23,10 +23,7 @@ test.describe('Homepage', () => {
 
   test('has no logo on the start page and keeps the footer links at touch size', async ({ page }) => {
     await expect(page.getByRole('link', { name: 'Home' })).toHaveCount(0);
-    for (const locator of [
-      page.getByRole('link', { name: 'GitHub' }),
-      page.getByRole('link', { name: 'Coffee' }),
-    ]) {
+    for (const locator of [page.getByRole('link', { name: 'GitHub' })]) {
       const box = await locator.boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(44);
       expect(box!.height).toBeGreaterThanOrEqual(44);
