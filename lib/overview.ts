@@ -1,5 +1,6 @@
 import type { HistoryIndex, IndexEntry } from './history-index';
 import { fileKind } from './file-types';
+import { type Finding, downloadFindings } from './look-first';
 import { searchTermOf } from './search-terms';
 import { TIME_FLAG } from './time-sanity';
 import { calendarDayKey, utcDayKey } from './time';
@@ -66,6 +67,8 @@ export interface Overview {
   };
   extensions: { total: number; recent: OverviewExtension[] };
   searches: { total: number; distinct: number; recent: OverviewSearch[] };
+  // What to open first. The worker adds extension findings once it has read those rows.
+  findings: Finding[];
 }
 
 const isVisitType = (name: string) => name === 'Visit' || name === 'Search';
@@ -277,6 +280,7 @@ export function buildOverview(index: HistoryIndex): Overview {
     downloads: summarizeDownloads(index),
     extensions: summarizeExtensions(index),
     searches: summarizeSearches(index),
+    findings: downloadFindings(index),
   };
 }
 

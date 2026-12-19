@@ -130,8 +130,8 @@
     const text = (value || "").replace(/\s+/g, " ").trim();
     return text ? text.slice(0, MAX_TERM) : "";
   }
-  function firstParam(params, names) {
-    for (const name of names) {
+  function firstParam(params, names2) {
+    for (const name of names2) {
       const value = clean(params.get(name));
       if (value) return value;
     }
@@ -550,15 +550,15 @@
   }
   function interner() {
     const codes = /* @__PURE__ */ new Map();
-    const names = [];
+    const names2 = [];
     return {
-      names,
+      names: names2,
       code(name) {
         let code = codes.get(name);
         if (code === void 0) {
-          code = names.length;
+          code = names2.length;
           codes.set(name, code);
-          names.push(name);
+          names2.push(name);
         }
         return code;
       }
@@ -909,6 +909,86 @@
     };
   }
 
+  // lib/extension-risk.ts
+  var HIGH = {
+    debugger: "Debugger: can read and change any page and its network traffic",
+    webRequestBlocking: "Can block or rewrite web requests as they happen",
+    proxy: "Can route browser traffic through a proxy",
+    nativeMessaging: "Can talk to programs installed on this computer",
+    declarativeNetRequestFeedback: "Can see which requests it matched on any site",
+    management: "Can list, disable or remove other extensions",
+    vpnProvider: "Can set up a VPN and route traffic through it",
+    privacy: "Can change browser privacy settings"
+  };
+  var MEDIUM = {
+    cookies: "Can read and change cookies",
+    history: "Can read and delete browsing history",
+    webNavigation: "Can see every page you open",
+    tabs: "Can see the address and title of every open tab",
+    downloads: "Can start and read downloads",
+    clipboardRead: "Can read the clipboard",
+    clipboardWrite: "Can write to the clipboard",
+    bookmarks: "Can read and change bookmarks",
+    topSites: "Can read your most visited sites",
+    browsingData: "Can clear browsing data",
+    scripting: "Can run code in pages",
+    tabCapture: "Can record tab audio and video",
+    desktopCapture: "Can record the screen",
+    pageCapture: "Can save pages as they are shown",
+    contentSettings: "Can change site settings such as scripts and cookies",
+    geolocation: "Can read your location",
+    webRequest: "Can watch web requests on the sites it can reach",
+    declarativeNetRequest: "Can block or redirect requests",
+    declarativeNetRequestWithHostAccess: "Can block or redirect requests on the sites it can reach",
+    identity: "Can read the signed-in account",
+    "identity.email": "Can read the account email address"
+  };
+  var BROAD_HOST = /^(\*|https?:\/\/\*|\*:\/\/\*|<all_urls>|file:\/\/\/?\*?)(\/\*)?$/i;
+  var TOP_LEVEL_WILDCARD = /^(\*|https?|\*):\/\/\*\.?(com|net|org|io|co)?\/\*$/i;
+  function isBroadHost(pattern) {
+    const value = pattern.trim();
+    return value === "<all_urls>" || BROAD_HOST.test(value) || TOP_LEVEL_WILDCARD.test(value);
+  }
+  function strings(value) {
+    return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+  }
+  function assessExtension(permissions, hosts) {
+    const perms = strings(permissions);
+    const sites = strings(hosts);
+    const reasons = [];
+    if (sites.some(isBroadHost)) {
+      reasons.push({ level: "high", text: "Can read and change data on every site you visit" });
+    }
+    const insecure = sites.filter((host) => /^http:\/\//i.test(host) && !isBroadHost(host));
+    if (insecure.length) {
+      reasons.push({ level: "medium", text: `Reaches ${insecure.length} site${insecure.length === 1 ? "" : "s"} over plain HTTP` });
+    }
+    for (const permission of perms) {
+      const high = HIGH[permission];
+      if (high) reasons.push({ level: "high", text: `${permission}: ${high}` });
+    }
+    for (const permission of perms) {
+      const medium = MEDIUM[permission];
+      if (medium && !HIGH[permission]) reasons.push({ level: "medium", text: `${permission}: ${medium}` });
+    }
+    if (!reasons.length) return null;
+    return { level: reasons.some((reason) => reason.level === "high") ? "high" : "medium", reasons };
+  }
+  var MANY_MEDIUM = 4;
+  function extensionRisk(item) {
+    if (item?.eventType !== "Extension") return null;
+    const extra = item.additionalFields || {};
+    const risk = assessExtension(extra.permissions, extra.hosts);
+    if (risk && risk.level === "medium" && risk.reasons.length >= MANY_MEDIUM) {
+      return { ...risk, level: "high" };
+    }
+    return risk;
+  }
+  var RISK_LABEL = {
+    high: "High risk",
+    medium: "Review"
+  };
+
   // lib/file-types.ts
   var KINDS = [
     { label: "Executable", runs: true, exts: ["exe", "msi", "scr", "com", "dll", "app", "apk", "jar"] },
@@ -931,6 +1011,144 @@
     return BY_EXTENSION.get(key) || { label: "Other", runs: false };
   }
 
+  // lib/look-first.ts
+  var MAX_ITEMS_PER_GROUP = 4;
+  var MAX_EXTENSION_ROWS = 2e3;
+  var IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+  function isIpHost(host) {
+    const value = String(host || "").replace(/^\[|\]$/g, "");
+    return IPV4.test(value) || value.includes(":") && /^[0-9a-f:]+$/i.test(value);
+  }
+  var LOOKS_SAFE = /* @__PURE__ */ new Set(["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "rtf", "jpg", "jpeg", "png", "gif", "zip", "mp3", "mp4"]);
+  function disguisedName(name) {
+    const parts = name.split(/[/\\]/).pop()?.toLowerCase().split(".") || [];
+    if (parts.length < 3) return false;
+    const last = parts[parts.length - 1];
+    const before = parts[parts.length - 2];
+    return Boolean(fileKind(last)?.runs) && LOOKS_SAFE.has(before);
+  }
+  function downloadName(entry) {
+    return entry.fileName || entry.title || entry.filePath || entry.url || "Download";
+  }
+  function extensionOf2(entry) {
+    const name = entry.fileName || entry.filePath || "";
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  }
+  var downloadJump = (name) => ({ type: "Download", clause: { field: "title", value: name } });
+  function names(list) {
+    const shown = list.slice(0, 3).join(", ");
+    return list.length > 3 ? `${shown} and ${list.length - 3} more` : shown;
+  }
+  function downloadFindings(index) {
+    const code = index.meta.types.indexOf("Download");
+    if (code < 0) return [];
+    const { type, entry } = index.columns;
+    const disguised = [];
+    const fromIp = [];
+    const insecure = [];
+    let runnable = 0;
+    const seen = /* @__PURE__ */ new Set();
+    for (let i = type.length - 1; i >= 0; i -= 1) {
+      if (type[i] !== code) continue;
+      const item = index.entries[entry[i]];
+      const runs = Boolean(fileKind(extensionOf2(item))?.runs);
+      if (runs) runnable += 1;
+      const name = downloadName(item);
+      if (seen.has(`${entry[i]}`)) continue;
+      seen.add(`${entry[i]}`);
+      if (disguisedName(name)) disguised.push(name);
+      if (runs && isIpHost(item.domain)) fromIp.push(name);
+      if (runs && /^http:\/\//i.test(item.url || "")) insecure.push(name);
+    }
+    const out = [];
+    if (disguised.length) {
+      out.push({
+        key: "download-disguised",
+        severity: "high",
+        group: "download",
+        label: disguised.length === 1 ? "download is a program named like a document" : "downloads are programs named like documents",
+        count: disguised.length,
+        detail: names(disguised),
+        jump: disguised.length === 1 ? downloadJump(disguised[0]) : { type: "Download" }
+      });
+    }
+    if (fromIp.length) {
+      out.push({
+        key: "download-ip",
+        severity: "high",
+        group: "download",
+        label: fromIp.length === 1 ? "program was downloaded from a bare IP address" : "programs were downloaded from bare IP addresses",
+        count: fromIp.length,
+        detail: names(fromIp),
+        jump: fromIp.length === 1 ? downloadJump(fromIp[0]) : { type: "Download" }
+      });
+    }
+    if (insecure.length) {
+      out.push({
+        key: "download-http",
+        severity: "review",
+        group: "download",
+        label: insecure.length === 1 ? "program was downloaded over plain HTTP" : "programs were downloaded over plain HTTP",
+        count: insecure.length,
+        detail: names(insecure),
+        jump: insecure.length === 1 ? downloadJump(insecure[0]) : { type: "Download" }
+      });
+    }
+    if (runnable) {
+      out.push({
+        key: "download-runs",
+        severity: "review",
+        group: "download",
+        label: runnable === 1 ? "download can run code" : "downloads can run code",
+        count: runnable,
+        jump: { type: "Download" }
+      });
+    }
+    return out;
+  }
+  function extensionIds(index) {
+    const code = index.meta.types.indexOf("Extension");
+    if (code < 0) return [];
+    const ids = [];
+    const { type, ids: rowIds } = index.columns;
+    for (let i = 0; i < type.length && ids.length < MAX_EXTENSION_ROWS; i += 1) {
+      if (type[i] === code) ids.push(rowIds[i]);
+    }
+    return ids;
+  }
+  function extensionFindings(rows) {
+    const risky = rows.flatMap((row) => {
+      const risk = extensionRisk(row);
+      const name = row?.title || row?.eventEntity;
+      return risk && name ? [{ name, risk }] : [];
+    });
+    risky.sort((a, b) => Number(b.risk.level === "high") - Number(a.risk.level === "high") || a.name.localeCompare(b.name));
+    const out = risky.slice(0, MAX_ITEMS_PER_GROUP).map(({ name, risk }) => {
+      const top = risk.reasons.find((reason) => reason.level === risk.level) || risk.reasons[0];
+      return {
+        key: `extension-${name}`,
+        severity: risk.level === "high" ? "high" : "review",
+        group: "extension",
+        label: `${name}: ${RISK_LABEL[risk.level].toLowerCase()} extension`,
+        count: 1,
+        detail: top.text + (risk.reasons.length > 1 ? ` (+${risk.reasons.length - 1} more)` : ""),
+        jump: { type: "Extension", clause: { field: "title", value: name } }
+      };
+    });
+    if (risky.length > out.length) {
+      out.push({
+        key: "extension-more",
+        severity: "review",
+        group: "extension",
+        label: "extensions have risky permissions",
+        count: risky.length,
+        jump: { type: "Extension" }
+      });
+    }
+    return out;
+  }
+
   // lib/overview.ts
   var TOP_SITES = 8;
   var RECENT_ITEMS = 5;
@@ -941,7 +1159,7 @@
   function typeCode(index, name) {
     return index.meta.types.indexOf(name);
   }
-  function extensionOf2(entry) {
+  function extensionOf3(entry) {
     const name = entry.fileName || entry.filePath || "";
     const dot = name.lastIndexOf(".");
     return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
@@ -1026,14 +1244,14 @@
     for (let i = 0; i < typeColumn.length; i += 1) {
       if (typeColumn[i] !== code) continue;
       total += 1;
-      const kind = fileKind(extensionOf2(index.entries[entry[i]]));
+      const kind = fileKind(extensionOf3(index.entries[entry[i]]));
       const label = kind?.label || "Other";
       kinds.set(label, (kinds.get(label) || 0) + 1);
       if (kind?.runs) runnable += 1;
     }
     newest(index, code, (position) => {
       const item = index.entries[entry[position]];
-      const kind = fileKind(extensionOf2(item));
+      const kind = fileKind(extensionOf3(item));
       recent.push({
         id: index.columns.ids[position],
         time: visitTime[position],
@@ -1128,7 +1346,8 @@
       counts: index.meta.types.map((name, code) => ({ type: name, count: typeCounts[code] })).filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count),
       downloads: summarizeDownloads(index),
       extensions: summarizeExtensions(index),
-      searches: summarizeSearches(index)
+      searches: summarizeSearches(index),
+      findings: downloadFindings(index)
     };
   }
 
@@ -1327,6 +1546,8 @@
         if (typeof extra?.status === "string") item.status = extra.status;
         if (typeof extra?.version === "string") item.version = extra.version;
       });
+      const extensionRows = await readRows(db, extensionIds(index));
+      overview.findings.push(...extensionFindings(extensionRows));
       return { overview };
     }
     if (criteria.mode === "sources") return { sources: summarizeSources(index.columns.source) };
