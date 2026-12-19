@@ -18,6 +18,7 @@ import {
   pickPositions,
   summarizeIndex,
 } from '../../lib/history-index-query';
+import { extensionFindings, extensionIds } from '../../lib/look-first';
 import { buildOverview } from '../../lib/overview';
 import { buildIndexTimeline } from '../../lib/timeline';
 import { summarizeTimeFlags } from '../../lib/time-sanity';
@@ -183,6 +184,9 @@ async function answer(db: IDBDatabase, criteria: Criteria) {
       if (typeof extra?.status === 'string') item.status = extra.status;
       if (typeof extra?.version === 'string') item.version = extra.version;
     });
+    // Permissions live on the row, not in the index, so read the Extension rows to rate them.
+    const extensionRows = (await readRows(db, extensionIds(index))) as (HistoryRow | undefined)[];
+    overview.findings.push(...extensionFindings(extensionRows));
     return { overview };
   }
   if (criteria.mode === 'sources') return { sources: summarizeSources(index.columns.source) };
